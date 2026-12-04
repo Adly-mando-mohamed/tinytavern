@@ -1,0 +1,7 @@
+{
+  "name": "@tinytavern/termux-ollama",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Expo module for controlling the existing Termux Ollama server",
+  "main": "index.ts"
+}
