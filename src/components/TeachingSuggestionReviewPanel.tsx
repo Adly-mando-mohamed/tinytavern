@@ -37,7 +37,9 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
 
   const approve = (item: PendingSuggestion) => Alert.alert(
     'اعتماد الاقتراح',
-    'بعد الاعتماد، قد تستخدم كل الشخصيات هذا الرد عند ورود العبارة نفسها. هل راجعت أنه عام ولا يحتوي على معلومات شخصية؟',
+    item.entry.status === 'disabled' || item.entry.status === 'archived'
+      ? 'الرد سيُعتمد، لكن المدخل نفسه معطّل أو مؤرشف؛ لن يظهر في المحادثات حتى تستعيد المدخل من المكتبة. هل راجعت أن الرد عام؟'
+      : 'بعد الاعتماد، قد تستخدم كل الشخصيات هذا الرد عند ورود العبارة نفسها. هل راجعت أنه عام ولا يحتوي على معلومات شخصية؟',
     [
       { text: 'رجوع', style: 'cancel' },
       { text: 'اعتماد', onPress: async () => {
@@ -78,6 +80,7 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
           <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • المصدر: تعليم المستخدم • النطاق: المكتبة المشتركة</Paragraph>
           {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
+          {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
           <View style={styles.actions}>
             <Button mode="contained" onPress={() => approve(item)}>اعتماد وإتاحة</Button>
             <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
