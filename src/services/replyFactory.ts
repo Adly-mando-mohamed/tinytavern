@@ -488,6 +488,7 @@ export class ReplyFactoryService {
     const isUsable = (entry: FactoryEntry, reply: FactoryReply) =>
       entry.status !== 'draft' && entry.status !== 'pending_review' && entry.status !== 'disabled' && entry.status !== 'archived' &&
       reply.status !== 'draft' && reply.status !== 'pending_review' && reply.status !== 'disabled' && reply.status !== 'archived' &&
+      !reply.id.startsWith('reply_question_v4_') &&
       reply.isEnabled !== false;
     let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.some(reply => isUsable(item, reply)));
 
