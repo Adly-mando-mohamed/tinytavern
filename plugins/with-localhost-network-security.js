@@ -18,7 +18,19 @@ const NETWORK_SECURITY_CONFIG = `<?xml version="1.0" encoding="utf-8"?>
 
 module.exports = function withLocalhostNetworkSecurity(config) {
   config = withAndroidManifest(config, (mod) => {
-    const application = mod.modResults.manifest.application?.[0];
+    const manifest = mod.modResults.manifest;
+    manifest['uses-permission'] = manifest['uses-permission'] || [];
+    if (!manifest['uses-permission'].some((item) => item.$?.['android:name'] === 'com.termux.permission.RUN_COMMAND')) {
+      manifest['uses-permission'].push({ $: { 'android:name': 'com.termux.permission.RUN_COMMAND' } });
+    }
+    manifest.queries = manifest.queries || [];
+    const hasTermuxQuery = manifest.queries.some((query) =>
+      query.package?.some((item) => item.$?.['android:name'] === 'com.termux')
+    );
+    if (!hasTermuxQuery) {
+      manifest.queries.push({ package: [{ $: { 'android:name': 'com.termux' } }] });
+    }
+    const application = manifest.application?.[0];
     if (!application) throw new Error('TinyTavern Android manifest has no application element.');
     application.$ = application.$ || {};
     application.$['android:networkSecurityConfig'] = '@xml/network_security_config';
