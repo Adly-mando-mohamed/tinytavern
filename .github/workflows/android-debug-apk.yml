@@ -81,14 +81,31 @@ jobs:
 
       - name: Build installable debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
       - name: Verify APK and calculate checksum
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle$'
+          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle
+          sha256sum "$APK" | tee android-debug-apk.sha256
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tinytavern-android-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android-debug-apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/'
+          if unzip -Z1 "$APK" | grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/'; then
+            echo "::error::APK contains non-ARM64 native libraries; expected an ARM64-only build."
+            exit 1
+          fi
           ls -lh "$APK"
           sha256sum "$APK" | tee android-debug-apk.sha256
 
