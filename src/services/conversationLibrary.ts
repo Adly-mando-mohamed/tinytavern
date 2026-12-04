@@ -139,9 +139,9 @@ export class ConversationLibraryService {
   }): Promise<OpeningMessage | null> {
     return this.enqueue(async () => {
       const entries = (await this.readOpeningMessages()).filter(item => item.enabled);
-      const openedKey = 'tinytavern_opening_seen_' + options.characterId;
-      const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
-      const isReturning = options.isReturning || hasOpenedBefore;
+      // The caller derives this from the actual saved chat history. A cleared/empty
+      // conversation must start fresh even if this character was opened in the past.
+      const isReturning = options.isReturning;
       const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.allowRomantic === true || options.category === 'romantic');
       const preferred = isReturning
         ? nonRomantic.filter(item => item.category === 'return' || item.category === 'resume')
@@ -156,7 +156,6 @@ export class ConversationLibraryService {
       const alternatives = usable.filter(item => item.id !== lastId);
       const selected = (alternatives.length ? alternatives : usable)[Math.floor(Math.random() * (alternatives.length || usable.length))];
       await AsyncStorage.setItem(key, selected.id);
-      await AsyncStorage.setItem(openedKey, '1');
       return selected;
     });
   }
