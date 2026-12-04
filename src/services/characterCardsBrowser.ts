@@ -1,4 +1,5 @@
 import { ServerCharacterCardsResponse, ServerCharacterCard, CharacterCard, StoredCharacter, StoredBook, BookCard } from '../types';
+import { CharacterCardService } from './characterCard';
 
 const BASE_URL = 'https://81a0-117-54-230-234.ngrok-free.app';
 
@@ -30,8 +31,12 @@ export class CharacterCardsBrowserService {
 
   static parseCharacterMetadata(metadata: string): CharacterCard | null {
     try {
-      const parsed = JSON.parse(metadata);
-      return parsed as CharacterCard;
+      const parsed: unknown = JSON.parse(metadata);
+      if (!CharacterCardService.validateCharacterCard(parsed)) return null;
+      const data = parsed.data;
+      const requiredTextFields = ['name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example'] as const;
+      if (!requiredTextFields.every(field => typeof data[field] === 'string')) return null;
+      return parsed;
     } catch (error) {
       console.error('Error parsing character metadata:', error);
       return null;
