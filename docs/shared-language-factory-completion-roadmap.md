@@ -25,6 +25,7 @@ Status date: 2026-12-04
 
 - [x] Shared deterministic response/knowledge service established for ordinary character chat.
 - [x] Starter Egyptian Arabic phrase/topic material expanded; starter revisions preserve user-customized and deleted content.
+- [x] Add explicit tombstones for deleted built-in starter entries/replies so future starter-version migrations do not silently restore content the user removed (source-level; not runtime-tested).
 - [x] Initial gender-template handling and normalization.
 - [x] Initial negation guards for exact, contained, and fuzzy matching; still needs a curated regression corpus and broader semantic review.
 - [x] Conversation question variants retained for backward compatibility and migrated into a fully managed independent question bank.
