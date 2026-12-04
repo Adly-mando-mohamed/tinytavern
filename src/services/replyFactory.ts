@@ -432,7 +432,7 @@ export class ReplyFactoryService {
         for (const seedEntry of seeded) {
           for (const seedReply of seedEntry.replies) seededReplyText.set(seedReply.id, seedReply.text);
         }
-        const merged = current.map(entry => {
+        const merged: FactoryEntry[] = current.map((entry): FactoryEntry => {
           const isBuiltIn = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
           const personalTrigger = this.isCharacterSpecificTrigger(entry.trigger);
           const quarantineEntry = personalTrigger &&
@@ -445,7 +445,7 @@ export class ReplyFactoryService {
               ? 'مدخل قديم يحتاج مراجعة الخصوصية'
               : entry.sourceLabel || (isBuiltIn ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
             schemaVersion: 1,
-            replies: entry.replies.map(reply => {
+            replies: entry.replies.map((reply): FactoryReply => {
               const seededText = seededReplyText.get(reply.id);
               const legacyRevision = this.LEGACY_REPLY_REVISIONS[reply.id];
               const isUnmodifiedBuiltInReply = seededText === reply.text ||
@@ -454,7 +454,7 @@ export class ReplyFactoryService {
               const personalReply = !isUnmodifiedBuiltInReply && this.isCharacterSpecificReply(reply.text);
               const quarantineReply = !isUnmodifiedBuiltInReply && (personalTrigger || personalReply) &&
                 (reply.status === undefined || reply.status === 'approved');
-              const replyOrigin = isUnmodifiedBuiltInReply
+              const replyOrigin: FactoryContentOrigin = isUnmodifiedBuiltInReply
                 ? 'built_in'
                 : reply.origin === 'built_in' ? 'legacy_unclassified'
                 : reply.origin || 'legacy_unclassified';
