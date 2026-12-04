@@ -129,6 +129,9 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
         <Paragraph>
           Start or stop the Ollama already installed in Termux. Models stay in Termux and are never removed.
         </Paragraph>
+        <Paragraph selectable>
+          One-time Termux setup: mkdir -p ~/.termux && touch ~/.termux/termux.properties && if grep -q '^allow-external-apps=' ~/.termux/termux.properties; then sed -i 's/^allow-external-apps=.*/allow-external-apps=true/' ~/.termux/termux.properties; else echo 'allow-external-apps=true' >> ~/.termux/termux.properties; fi && termux-reload-settings
+        </Paragraph>
         <Paragraph>
           Termux: {status?.installed ? 'Installed' : 'Not detected'} · Permission: {status?.permissionGranted ? 'Granted' : 'Not granted'} · Server: {serverRunning ? 'Running' : 'Not detected'}
         </Paragraph>
@@ -141,6 +144,8 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
           <View style={{ gap: 8, marginTop: 8 }}>
             <Button mode="contained" onPress={startServer}>Start Ollama and load models</Button>
             <Button mode="outlined" onPress={stopServer} disabled={!serverRunning}>Stop Ollama</Button>
+            {status?.installed && <Button mode="text" onPress={() => TermuxOllamaService.openTermux()}>Open Termux setup</Button>}
+            {!status?.permissionGranted && <Button mode="text" onPress={() => TermuxOllamaService.openPermissionSettings()}>Grant Android permission</Button>}
             <Button mode="text" onPress={refreshStatus}>Refresh status</Button>
           </View>
         )}
