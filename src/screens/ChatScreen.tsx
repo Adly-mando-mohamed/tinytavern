@@ -426,7 +426,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               setTeachingMessageId(pairedAssistant.id);
               setTeachingResponse('');
               setTeachingScope(null);
-              responseContent = 'ممكن تعلّمني أرد عليك بإيه؟';
+              responseContent = await TeachingQuestionBankService.getRandomPrompt(content) || 'ممكن تعلّمني أرد عليك بإيه؟';
             }
           }
 
