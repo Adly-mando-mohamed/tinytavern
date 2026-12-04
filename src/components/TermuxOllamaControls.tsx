@@ -89,6 +89,7 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
         return;
       }
       await onModelsRefresh();
+      await new OllamaService(host, port).getModels();
       Alert.alert('Ollama ready', 'The local server is running and its models have been loaded.');
     } catch (error) {
       Alert.alert('Termux error', error instanceof Error ? error.message : 'Could not start Ollama.');
