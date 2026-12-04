@@ -68,6 +68,11 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   useEffect(() => {
     const requestId = ++bookLoadRequestRef.current;
     setLoading(false);
+    illustrationContextRef.current = null;
+    setIllustrationModalVisible(false);
+    setRegenerateModalVisible(false);
+    setCurrentMessageForIllustration(null);
+    setRegenerateImageUri(null);
     if (selectedBook) {
       loadMessagesWithFirstPage(selectedBook, requestId);
     } else {
@@ -1105,6 +1110,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
             setRegenerateModalVisible(false);
             setCurrentMessageForIllustration(null);
             setRegenerateImageUri(null);
+            illustrationContextRef.current = null;
           }}
           onImageGenerated={handleRegeneratedIllustration}
           messageContent={currentMessageForIllustration ? 
