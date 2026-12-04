@@ -4,12 +4,15 @@ on:
   push:
     branches:
       - "termux/**"
+      - "feature/**"
     paths:
       - ".github/workflows/android-debug-apk.yml"
       - "app.json"
       - "package.json"
       - "package-lock.json"
       - "src/**"
+      - "modules/**"
+      - "plugins/**"
       - "assets/**"
       - "scripts/**"
   workflow_dispatch:
