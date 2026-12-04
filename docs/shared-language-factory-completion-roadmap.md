@@ -61,6 +61,7 @@ Status date: 2026-12-04
 
 ### C. Separate knowledge workflows
 - [x] Add a dedicated conversation-question bank with separate local storage, CRUD, enable/disable, duplicate checks, and one-time migration of legacy question variants plus built-in starter prompts on fresh installs (source-level; not runtime-tested).
+- [x] Preserve disabled/draft/review lifecycle during question migration by requiring both the legacy parent entry and individual reply to be approved before the migrated question starts enabled (source-level; not runtime-tested).
 - [x] Add a management panel under Read my mind! and route explicit "اسألني سؤال" requests to enabled conversation questions.
 - [x] Exclude migrated conversation questions and their old trigger from ordinary shared-reply matching.
 - [x] Hide the legacy `اسألني سؤال` trigger from the shared-reply library and its dashboard count so users do not mistake the migrated question bank for ordinary shared replies or delete it before migration.
