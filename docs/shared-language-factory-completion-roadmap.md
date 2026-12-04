@@ -175,3 +175,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Persist a selected return greeting before publishing it to the visible chat, and retain the previously loaded message history if greeting persistence fails instead of blanking the conversation (source-level; runtime verification pending).
 
 - [x] Make the suggestion-review approval button label accurately distinguish approving a reply under an already-approved entry from approving a reply alone while its parent remains draft/pending/disabled/archived; do not imply that the parent is activated (source-level; runtime verification pending).
+
+- [x] Prevent profile-loading from triggering a second concurrent chat-history/first-greeting load for the same character. The chat loader now reads the latest profile through a ref while its effect is keyed only to character changes, reducing duplicate greeting selection and competing history writes (source-level; runtime verification pending).
