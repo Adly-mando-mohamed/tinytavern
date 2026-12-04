@@ -448,6 +448,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const saveEditMessage = async () => {
     if (!editingMessage) return;
+    const requestId = characterLoadRequestRef.current;
+    const targetCharacter = selectedCharacter;
+    const targetCharacterId = targetCharacter?.id;
     const content = editingMessage.content.trim();
     if (!content && editingMessage.attachments.length === 0) return;
 
@@ -531,10 +534,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         }
       }
 
-      setMessages(updatedMessages);
-      await saveMessages(updatedMessages);
+      if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
+      await saveMessages(updatedMessages, targetCharacterId);
+      if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
+        setMessages(updatedMessages);
+      }
 
-      if (selectedCharacter && originalMessage.role === 'assistant') {
+      if (targetCharacter && originalMessage.role === 'assistant') {
         let originalPrompt = '';
         for (let index = messageIndex - 1; index >= 0; index -= 1) {
           if (messages[index].role === 'user') {
@@ -547,7 +553,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             try {
               if (originalMessage.replyScope === 'character') {
                 await ReplyFactoryService.addCharacterReply(
-                  selectedCharacter.id,
+                  targetCharacter.id,
                   originalPrompt,
                   content,
                   editingMessage.attachments
@@ -586,7 +592,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       );
     }
 
-    setEditingMessage(null);
+    if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
+      setEditingMessage(null);
+    }
   };
 
   const cancelEditMessage = () => {
@@ -595,33 +603,41 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const persistTaughtReply = async (replyScope: 'shared' | 'character') => {
     if (!selectedCharacter || !unknownPrompt || !teachingMessageId || !teachingResponse.trim()) return;
+    const requestId = characterLoadRequestRef.current;
+    const targetCharacter = selectedCharacter;
+    const targetCharacterId = targetCharacter.id;
+    const prompt = unknownPrompt;
+    const targetMessageId = teachingMessageId;
+    const messageSnapshot = messages;
     try {
       const response = teachingResponse.trim();
       if (replyScope === 'character') {
-        await ReplyFactoryService.addCharacterReply(selectedCharacter.id, unknownPrompt, response);
+        await ReplyFactoryService.addCharacterReply(targetCharacterId, prompt, response);
       } else {
-        await ReplyFactoryService.addReply(unknownPrompt, response, [], 'phrase', 'user_taught', 'pending_review');
+        await ReplyFactoryService.addReply(prompt, response, [], 'phrase', 'user_taught', 'pending_review');
       }
 
       if (replyScope === 'shared') {
         Alert.alert('تم إرسال الاقتراح للمراجعة', 'مش هيظهر في ردود الشخصيات إلا بعد اعتماده من قسم «مقترحات تحتاج مراجعة».');
       }
 
-      const updatedMessages = messages.map(message => message.id === teachingMessageId
+      const updatedMessages = messageSnapshot.map(message => message.id === targetMessageId
         ? { ...message, content: replaceCharacterVariables(
             response,
-            selectedCharacter.name,
+            targetCharacter.name,
             userProfile?.name || 'User',
-            selectedCharacter.card.data.botGender || 'female',
-            selectedCharacter.card.data.userAddressGender || 'neutral'
+            targetCharacter.card.data.botGender || 'female',
+            targetCharacter.card.data.userAddressGender || 'neutral'
           ), attachments: [], ...(replyScope === 'character' ? { replyScope } : {}), timestamp: new Date() }
         : message);
-      setMessages(updatedMessages);
-      await saveMessages(updatedMessages);
-      setTeachingResponse('');
-      setTeachingScope(null);
-      setUnknownPrompt(null);
-      setTeachingMessageId(null);
+      await saveMessages(updatedMessages, targetCharacterId);
+      if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
+        setMessages(updatedMessages);
+        setTeachingResponse('');
+        setTeachingScope(null);
+        setUnknownPrompt(null);
+        setTeachingMessageId(null);
+      }
     } catch (error) {
       Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ الرد.');
     }
