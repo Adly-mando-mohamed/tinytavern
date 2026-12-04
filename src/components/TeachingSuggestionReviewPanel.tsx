@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Paragraph, Title } from 'react-native-paper';
 import { FactoryEntry, FactoryReply, ReplyFactoryService } from '../services/replyFactory';
 import { BookColors, BookTypography } from '../styles/theme';
@@ -78,6 +78,19 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
           <Paragraph style={styles.label}>الرد المقترح</Paragraph>
           <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
+          {item.reply.attachments?.length ? (
+            <View style={styles.attachments}>
+              {item.reply.attachments.map(attachment => (
+                <Image
+                  key={attachment.id}
+                  source={{ uri: attachment.uri }}
+                  style={styles.attachmentImage}
+                  resizeMode="cover"
+                  accessibilityLabel="وسيط مرفق بالاقتراح"
+                />
+              ))}
+            </View>
+          ) : null}
           <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'محتوى يحتاج مراجعة'} • النطاق: المكتبة المشتركة</Paragraph>
           {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
           {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
@@ -102,6 +115,8 @@ const styles = StyleSheet.create({
   label: { color: BookColors.onSurfaceVariant, fontSize: 12, marginTop: 5 },
   trigger: { color: BookColors.onSurface, fontWeight: 'bold', marginBottom: 7 },
   reply: { color: BookColors.onSurface, lineHeight: 22 },
+  attachments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  attachmentImage: { width: 104, height: 104, borderRadius: 10, backgroundColor: BookColors.surfaceVariant },
   meta: { color: BookColors.onSurfaceVariant, fontSize: 11, marginTop: 9 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 10 },
   warning: { color: BookColors.error, fontSize: 12, lineHeight: 18, marginTop: 7 },
