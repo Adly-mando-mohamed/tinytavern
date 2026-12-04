@@ -558,6 +558,13 @@ export class ReplyFactoryService {
           item.attachments.map(attachment => attachment.uri).sort().join('|') === attachmentSignature
         );
         if (duplicate) throw new Error('الرد ده موجود بالفعل تحت العبارة نفسها، ولم تتم إضافة نسخة مكررة.');
+      }
+
+      // Chat edits may originate in a character-private media directory.
+      // Shared replies must own a copy in shared storage so they never depend on that character's files.
+      reply.attachments = await CharacterLearningService.copyAttachmentsToShared(attachments);
+
+      if (entry) {
         entry.replies.push(reply);
         entry.updatedAt = now;
       } else {
@@ -920,6 +927,13 @@ export class ReplyFactoryService {
     assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
   ): Promise<MessageAttachment[]> {
     return CharacterLearningService.savePickedAttachments('__shared__', assets);
+  }
+
+  static saveCharacterPickedAttachments(
+    characterId: string,
+    assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
+  ): Promise<MessageAttachment[]> {
+    return CharacterLearningService.savePickedAttachments(characterId, assets);
   }
   
   private static bigrams(value: string): Set<string> {
