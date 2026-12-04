@@ -191,7 +191,11 @@ export class ReplyFactoryService {
     });
   }
 
-  static savePickedAttachments = CharacterLearningService.savePickedAttachments;
+  static savePickedAttachments(
+    assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
+  ): Promise<MessageAttachment[]> {
+    return CharacterLearningService.savePickedAttachments('__shared__', assets);
+  }
   
   private static bigrams(value: string): Set<string> {
     const compact = value.replace(/\s/g, '');
