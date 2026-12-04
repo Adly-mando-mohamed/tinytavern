@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
   Menu,
   Avatar,
+  SegmentedButtons,
 } from 'react-native-paper';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
@@ -50,6 +51,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [unknownPrompt, setUnknownPrompt] = useState<string | null>(null);
   const [teachingMessageId, setTeachingMessageId] = useState<string | null>(null);
   const [teachingResponse, setTeachingResponse] = useState('');
+  const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
@@ -218,6 +220,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         } else {
           setUnknownPrompt(userMessage.content);
           setTeachingResponse('');
+          setTeachingScope(null);
           needsTeaching = true;
           responseContent = 'ممكن تعلّمني أرد عليك بإيه؟';
         }
@@ -379,6 +382,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             replyScope = learnedReply.scope;
             setUnknownPrompt(null);
             setTeachingMessageId(null);
+            setTeachingScope(null);
           } else {
             const normalized = ReplyFactoryService.normalize(content);
             const tokens = normalized.split(' ').filter(Boolean);
@@ -388,11 +392,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             if (ambiguous) {
               setUnknownPrompt(null);
               setTeachingMessageId(null);
+              setTeachingScope(null);
               responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
             } else {
               setUnknownPrompt(content);
               setTeachingMessageId(pairedAssistant.id);
               setTeachingResponse('');
+              setTeachingScope(null);
               responseContent = 'ممكن تعلّمني أرد عليك بإيه؟';
             }
           }
@@ -450,16 +456,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     setEditingMessage(null);
   };
 
-  const saveTaughtReply = async () => {
+  const persistTaughtReply = async (replyScope: 'shared' | 'character') => {
     if (!selectedCharacter || !unknownPrompt || !teachingMessageId || !teachingResponse.trim()) return;
     try {
       const response = teachingResponse.trim();
-      let replyScope: 'shared' | 'character' = 'shared';
-      if (ReplyFactoryService.isCharacterSpecificReplyText(response)) {
+      if (replyScope === 'character') {
         await ReplyFactoryService.addCharacterReply(selectedCharacter.id, unknownPrompt, response);
-        replyScope = 'character';
       } else {
-        await ReplyFactoryService.addReply(unknownPrompt, response);
+        await ReplyFactoryService.addReply(unknownPrompt, response, [], 'phrase', 'user_taught');
       }
 
       const updatedMessages = messages.map(message => message.id === teachingMessageId
@@ -474,11 +478,35 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       setMessages(updatedMessages);
       await saveMessages(updatedMessages);
       setTeachingResponse('');
+      setTeachingScope(null);
       setUnknownPrompt(null);
       setTeachingMessageId(null);
     } catch (error) {
       Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ الرد.');
     }
+  };
+
+  const saveTaughtReply = async () => {
+    if (!teachingScope) {
+      Alert.alert('اختار مكان الحفظ', 'حدد هل الرد ده معلومة مشتركة لكل الشخصيات ولا خاصة بالشخصية الحالية.');
+      return;
+    }
+    if (!teachingResponse.trim()) return;
+
+    const looksPersonal = ReplyFactoryService.isCharacterSpecificReplyText(teachingResponse);
+    if (teachingScope === 'shared' && looksPersonal) {
+      Alert.alert(
+        'تنبيه خصوصية',
+        'الرد ممكن يحتوي على معلومة شخصية. الأفضل حفظه في ذاكرة الشخصية الحالية. لو متأكد إنه محتوى عام وقابل للمشاركة، تقدر تكمل بعد التنبيه.',
+        [
+          { text: 'إلغاء', style: 'cancel' },
+          { text: 'حفظ خاص', onPress: () => persistTaughtReply('character') },
+          { text: 'مشاركة رغم التنبيه', style: 'destructive', onPress: () => persistTaughtReply('shared') },
+        ]
+      );
+      return;
+    }
+    await persistTaughtReply(teachingScope);
   };
 
   const openAvatarViewer = (avatarUri: string, name: string) => {
@@ -641,6 +669,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                 )}
                 {!isUser && item.id === teachingMessageId && unknownPrompt && (
                   <View style={styles.inlineTeaching}>
+                    <Paragraph style={styles.replyCount}>معاينة الرد المقترح — اختار مكان حفظه قبل الإرسال:</Paragraph>
                     <TextInput
                       value={teachingResponse}
                       onChangeText={setTeachingResponse}
@@ -650,14 +679,22 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                       multiline
                       style={styles.inlineTeachingInput}
                     />
+                    <SegmentedButtons
+                      value={teachingScope || ''}
+                      onValueChange={value => setTeachingScope(value as 'shared' | 'character')}
+                      buttons={[
+                        { value: 'shared', label: 'مشترك لكل الشخصيات' },
+                        { value: 'character', label: 'خاص بالشخصية دي' },
+                      ]}
+                    />
                     <Button
                       compact
                       mode="contained"
                       onPress={saveTaughtReply}
-                      disabled={!teachingResponse.trim()}
+                      disabled={!teachingResponse.trim() || !teachingScope}
                       style={styles.inlineTeachingButton}
                     >
-                      إرسال
+                      حفظ الرد
                     </Button>
                   </View>
                 )}
