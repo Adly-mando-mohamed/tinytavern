@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - "termux/**"
   workflow_dispatch:
 
 permissions:
