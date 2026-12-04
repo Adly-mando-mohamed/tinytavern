@@ -858,7 +858,7 @@ export class ReplyFactoryService {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
-    const privateEntries = await this.readEntries(this.privateKey(characterId));
+    const privateEntries = await this.enqueue(() => this.readEntries(this.privateKey(characterId)));
     const privateEntry = privateEntries.find(item =>
       item.replies.length > 0 &&
       (item.normalizedTrigger === normalized ||
