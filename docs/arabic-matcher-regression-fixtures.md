@@ -74,6 +74,7 @@ Status: documentation only. These cases have not been executed.
 - If the user explicitly submits that edited reply to shared review, its attachment must be copied into shared media storage; the shared record must not point into the character-private directory.
 - Migrating conversation questions must preserve disabled status from either the old parent entry or the individual reply.
 - Deleting a migrated legacy conversation question must leave a tombstone so a later re-migration does not restore it.
+- New shared reply creation or trigger editing must reject the reserved `اسألني سؤال` trigger and direct the user to the separate conversation-question bank.
 
 ## Important known limits
 
