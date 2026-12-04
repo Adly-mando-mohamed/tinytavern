@@ -2,7 +2,7 @@
 
 Branch: `feature/shared-reply-factory`
 Purpose: keep the full agreed scope visible through implementation so work does not drift into premature testing/building.
-Status date: 2026-12-04
+Status date: 2026-12-05
 
 ## Product naming
 
@@ -93,7 +93,7 @@ Status date: 2026-12-04
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
 - [ ] Assess virtualization/performance before the library grows beyond practical ScrollView limits.
 - [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
-- [x] Harden opening-message JSON import: validate category values, cap a single import at 500 items, reject overlong text, and skip duplicates against existing/imported entries (source-level; not runtime-tested).
+- [x] Harden opening-message JSON import: cap input at 2 MB and 500 items, validate category values, reject overlong text, and skip duplicates against existing/imported entries (source-level; not runtime-tested).
 - [x] Keep chat-edit media in the current character's storage and copy media into shared storage when a reply is promoted to the shared library, avoiding shared records that point into a character-private folder (source-level; not runtime-tested).
 - [ ] Review media type support and storage lifecycle; do not label image-only picker support as verified GIF support.
 
