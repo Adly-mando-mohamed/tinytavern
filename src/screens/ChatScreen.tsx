@@ -55,24 +55,30 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [teachingResponse, setTeachingResponse] = useState('');
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const flatListRef = useRef<FlatList>(null);
+  const characterLoadRequestRef = useRef(0);
 
   useEffect(() => {
     loadSettings();
     loadUserProfile();
   }, []);
 
-  // Load messages when selected character changes or user profile loads
+  // Ignore stale asynchronous loads so a fast character switch cannot show another character's chat.
   useEffect(() => {
+    const requestId = ++characterLoadRequestRef.current;
     if (selectedCharacter) {
-      loadMessagesWithFirstMessage(selectedCharacter.id);
+      loadMessagesWithFirstMessage(selectedCharacter.id, requestId);
     } else {
       setMessages([]);
     }
+    return () => {
+      characterLoadRequestRef.current += 1;
+    };
   }, [selectedCharacter, userProfile]);
 
-  const loadMessagesWithFirstMessage = async (characterId: string) => {
+  const loadMessagesWithFirstMessage = async (characterId: string, requestId: number) => {
     try {
       const savedMessages = await StorageService.getMessages(characterId);
+      if (requestId !== characterLoadRequestRef.current) return;
       
       // If no saved messages and we have a character with first_mes, add it
       if (savedMessages.length === 0 && selectedCharacter) {
@@ -85,6 +91,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             /romance|romantic|رومانسي/i.test(selectedCharacter.card.data.personality || '')
           ),
         });
+        if (requestId !== characterLoadRequestRef.current) return;
         const openingText = opening?.text || selectedCharacter.card.data.first_mes;
         if (!openingText) {
           setMessages([]);
@@ -105,15 +112,17 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           timestamp: new Date(),
         };
         
+        if (requestId !== characterLoadRequestRef.current) return;
         setMessages([firstMessage]);
         // Save the first message so it persists
         await StorageService.saveMessages([firstMessage], characterId);
       } else {
+        if (requestId !== characterLoadRequestRef.current) return;
         setMessages(savedMessages);
       }
     } catch (error) {
       console.error('Error loading messages with first message:', error);
-      setMessages([]);
+      if (requestId === characterLoadRequestRef.current) setMessages([]);
     }
   };
 
