@@ -182,3 +182,20 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [ ] Decide whether morning/evening opening categories should be selected using local time or remain part of the general new-chat pool; current selection does not time-filter those categories.
 - [ ] Remove or implement the currently unused lastMessageAt option on opening-message selection; returning/new-chat classification is currently supplied by ChatScreen.
+
+
+## Further storage and interactive-book source review (2026-12-05)
+
+- [x] Interactive-book history now loads only when the selected book changes, not when the user profile finishes loading. Per-load request generations prevent a stale book-history read from replacing the active book's messages.
+- [x] Interactive-story generation captures the originating book ID, settings, messages, and request generation; overlapping generation is blocked; the reader's choice is persisted before provider generation; stale responses are saved only to their originating book and do not replace another book's visible history.
+- [x] Interactive-book restart, message deletion, and editing are guarded against book switches and active story generation. Changes are persisted before updating visible state, and persistence errors are surfaced.
+- [x] Illustration generation and regeneration are bound to the originating book session. New image files are rolled back if their message update cannot be saved; old illustration files are deleted only after the replacement message is persisted.
+- [x] Generated-image metadata writes/deletes/clear operations are serialized. Image IDs/filenames include a random suffix to avoid same-millisecond collisions. Failed image saves roll back their new file; metadata-first deletion avoids stale gallery references; malformed metadata now raises an error instead of being treated as an empty gallery and overwritten.
+- [x] Image-generation timeout timers are cleared in a finally block, including network and response-parsing failures.
+- [x] Character-private learned-reply reads/usage updates/corrections now share a serialized queue; malformed private-learning JSON is surfaced rather than silently replaced by an empty list.
+- [ ] Verify image formats (GIF/APNG/animated WebP) on supported Android/iOS runtimes; source extensions alone do not prove animation compatibility.
+- [ ] Decide whether morning/evening opening messages should be time-filtered and whether the 12-hour return threshold should remain fixed or configurable.
+- [ ] Replace or configure the expired hardcoded ngrok card-browser endpoint only after the user supplies/approves a real server URL; no replacement endpoint has been invented.
+- [ ] Review remaining book illustration modal lifecycle and image gallery behavior on device after validation is approved.
+- [ ] Check dependency advisories through a fresh approved dependency-audit run; no package upgrades or audit fix were applied during source review.
+- [ ] Runtime verification, TypeScript, tests, and cloud APK build remain unrun pending separate user approval.
