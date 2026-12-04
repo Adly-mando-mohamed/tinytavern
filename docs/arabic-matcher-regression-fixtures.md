@@ -75,6 +75,7 @@ Status: documentation only. These cases have not been executed.
 - Migrating conversation questions must preserve disabled status from either the old parent entry or the individual reply.
 - Deleting a migrated legacy conversation question must leave a tombstone so a later re-migration does not restore it.
 - An existing conversation-question bank must import newly introduced built-in question IDs on a later migration version without duplicating existing text or overwriting user edits.
+- Media-only or blank legacy replies must not become blank conversation questions during migration.
 - New shared reply creation or trigger editing must reject the reserved `اسألني سؤال` trigger and direct the user to the separate conversation-question bank.
 
 ## Important known limits
