@@ -13,6 +13,8 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Teaching scope is explicit. Character-only answers are written to the selected character's private store. Shared answers are queued as `pending_review` and cannot match until manually approved.
 - Both shared trigger and response are checked by the personal-content heuristic. The legacy pending-prompt helper was also changed to use the review queue.
 - Ordinary unmatched user messages are not automatically stored as learned content; the teaching UI requires a separate proposed response and explicit scope selection.
+- Editing a previously shared assistant reply also creates a pending-review suggestion; it no longer bypasses the shared approval queue.
+- Fresh installs seed the original starter list first, then the conversation-question bank migrates built-in starter questions from the dedicated `اسألني سؤال` trigger; legacy v4 question IDs are migrated as before.
 
 ## Matcher risks requiring design and regression fixtures
 
@@ -42,6 +44,14 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Define abstention behavior for ambiguous, double-negative, and negated-question constructions.
 - Build a curated fixture table covering masculine/feminine variants, hamza/diacritics, punctuation, exact/contained/fuzzy paths, negation, contrast, exceptions, and private/shared isolation.
 - Run those fixtures only after the user approves the eventual test phase.
+
+## Additional source findings and corrections
+
+- The first conversation-question migration only recognized legacy v4 IDs, which meant the new-install starter replies (`reply_seed_*`) would not populate the separate question bank. The migration now also imports built-in replies from the `اسألني سؤال` entry, while preserving their built-in provenance and enabled/approved state.
+- The Home shortcut now uses the agreed `Read my mind! 📚` brand.
+- The factory now has a character-usage explainer that describes shared/private boundaries without listing private memories, character IDs, or private content.
+- Editing a known shared response now queues a pending-review correction. Character-private corrections remain private, and unknown-scope assistant edits remain conversation-only.
+- Source inspection only; none of these changes have been executed.
 
 ## Privacy review gaps
 
