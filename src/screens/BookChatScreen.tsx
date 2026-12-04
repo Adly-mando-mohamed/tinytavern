@@ -357,6 +357,13 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const deleteMessage = async (messageId: string) => {
+    const bookId = selectedBook?.id;
+    const requestId = bookLoadRequestRef.current;
+    const messageSnapshot = messages;
+    if (storyInProgressRef.current) {
+      Alert.alert('Story is still being generated', 'Wait for the current chapter to finish before deleting a message.');
+      return;
+    }
     Alert.alert(
       'Delete Message',
       'Are you sure you want to delete this message?',
@@ -366,10 +373,17 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const updatedMessages = messages.filter(msg => msg.id !== messageId);
-            setMessages(updatedMessages);
-            setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
-            await saveMessages(updatedMessages);
+            if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+            const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
+            try {
+              await saveMessages(updatedMessages, bookId);
+              if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                setMessages(updatedMessages);
+                setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
+              }
+            } catch (error) {
+              Alert.alert('Unable to delete message', error instanceof Error ? error.message : 'The change could not be saved.');
+            }
           },
         },
       ]
@@ -381,17 +395,26 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const saveEditMessage = async () => {
-    if (!editingMessage) return;
-    
-    const updatedMessages = messages.map(msg => 
-      msg.id === editingMessage.id 
+    if (!editingMessage || storyInProgressRef.current) return;
+    const bookId = selectedBook?.id;
+    const requestId = bookLoadRequestRef.current;
+    const messageId = editingMessage.id;
+    const messageSnapshot = messages;
+    const updatedMessages = messageSnapshot.map(msg =>
+      msg.id === messageId
         ? { ...msg, content: editingMessage.content.trim() }
         : msg
     );
-    
-    setMessages(updatedMessages);
-    await saveMessages(updatedMessages);
-    setEditingMessage(null);
+
+    try {
+      await saveMessages(updatedMessages, bookId);
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setMessages(updatedMessages);
+        setEditingMessage(null);
+      }
+    } catch (error) {
+      Alert.alert('Unable to save edit', error instanceof Error ? error.message : 'The edited message could not be saved.');
+    }
   };
 
   const cancelEditMessage = () => {
