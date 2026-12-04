@@ -106,11 +106,11 @@ class TermuxOllamaModule : Module() {
       mkdir -p "${'$'}state_dir"
       pid_file="${'$'}state_dir/ollama.pid"
       if [ -s "${'$'}pid_file" ]; then
-        old_pid="$(${'$'}cat "${'$'}pid_file" 2>/dev/null || true)"
+        old_pid="${'$'}(cat "${'$'}pid_file" 2>/dev/null || true)"
         case "${'$'}old_pid" in
           ''|*[!0-9]*) rm -f "${'$'}pid_file" ;;
           *)
-            old_cmd="$(${'$'}ps -p "${'$'}old_pid" -o args= 2>/dev/null || true)"
+            old_cmd="${'$'}(ps -p "${'$'}old_pid" -o args= 2>/dev/null || true)"
             case "${'$'}old_cmd" in
               *ollama*serve*) exit 0 ;;
               *) rm -f "${'$'}pid_file" ;;
@@ -123,7 +123,7 @@ class TermuxOllamaModule : Module() {
       fi
       ollama_bin="${'$'}PREFIX/bin/ollama"
       if [ ! -x "${'$'}ollama_bin" ]; then
-        ollama_bin="$(${'$'}command -v ollama || true)"
+        ollama_bin="${'$'}(command -v ollama || true)"
       fi
       if [ -z "${'$'}ollama_bin" ] || [ ! -x "${'$'}ollama_bin" ]; then
         echo "Ollama executable was not found in Termux." >&2
@@ -140,11 +140,11 @@ class TermuxOllamaModule : Module() {
       if [ ! -s "${'$'}pid_file" ]; then
         exit 0
       fi
-      pid="$(${'$'}cat "${'$'}pid_file" 2>/dev/null || true)"
+      pid="${'$'}(cat "${'$'}pid_file" 2>/dev/null || true)"
       case "${'$'}pid" in
         ''|*[!0-9]*) rm -f "${'$'}pid_file"; exit 0 ;;
       esac
-      command_line="$(${'$'}ps -p "${'$'}pid" -o args= 2>/dev/null || true)"
+      command_line="${'$'}(ps -p "${'$'}pid" -o args= 2>/dev/null || true)"
       case "${'$'}command_line" in
         *ollama*serve*) kill "${'$'}pid" 2>/dev/null || true ;;
       esac
