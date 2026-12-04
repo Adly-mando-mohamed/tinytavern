@@ -75,15 +75,16 @@ When metadata is implemented:
 - `FactoryEntryKind` currently has `phrase | topic | fact`.
 - Built-in starter entries are currently phrases/topics; no starter fact has been intentionally seeded.
 - Private learned entries currently use `kind: 'fact'`, which is acceptable only because they are stored under a character-specific key and never enter the shared library.
-- Shared `addReply` currently uses a text heuristic to reject likely personal replies, while the teaching path can infer scope and save immediately. This is not yet the explicit preview-and-confirm scope choice described above; it remains an implementation gap.
+- Shared `addReply` rejects likely personal triggers and replies. The teaching path previews the proposed answer and requires an explicit shared/private choice. Shared teaching answers enter `pending_review`; they are not available to matching until manually approved in the suggestion review panel. Private answers remain in the selected character's private store.
 - `FactoryReply` currently has favorite/enabled flags but no origin/status metadata.
-- The shared editor currently creates active content directly. The lifecycle UI now allows explicit draft/review/approve/disable/archive transitions with confirmation; newly edited content retains its existing active-creation behavior.
+- The shared editor currently creates active content directly. The lifecycle UI allows explicit draft/review/approve/disable/archive transitions with confirmation. Teaching-origin shared replies use the separate pending-review queue and require manual approval before matching.
 
 ## 5. Work still required
 
 - [x] Implement additive metadata types and backward-compatible migration (source-level).
 - [x] Add clear origin/status display and editing controls in the detail view (source-level).
 - [x] Make the teaching flow preview the proposed answer and require explicit shared/private scope confirmation (source-level).
+- [x] Route shared teaching answers to pending review; show trigger, reply, source, shared scope, and duplicate warnings; require explicit approval or archive before matching (source-level).
 - [x] Add matcher gates so draft/pending/disabled/archived content cannot match (source-level).
 - Reconcile the complete original user-supplied Egyptian Arabic content batches before expanding the starter seed. The current available project notes summarize those batches but do not preserve their complete exact wording; do not invent replacements and present them as user-supplied.
 - Keep facts separate from conversation questions, teaching prompts, and character-private facts.
