@@ -66,6 +66,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   // Load a book's history once per book selection; profile hydration must not reload it.
   useEffect(() => {
     const requestId = ++bookLoadRequestRef.current;
+    setLoading(false);
     if (selectedBook) {
       loadMessagesWithFirstPage(selectedBook, requestId);
     } else {
@@ -174,12 +175,18 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
       timestamp: new Date(),
     };
 
-    const newMessages = [...messages, userChoice];
-    setMessages(newMessages);
+    const messageSnapshot = messages;
+    const newMessages = [...messageSnapshot, userChoice];
     setInputText('');
     setLoading(true);
+    let choiceSaved = false;
 
     try {
+      await saveMessages(newMessages, bookId);
+      choiceSaved = true;
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setMessages(newMessages);
+      }
       let responseContent: string = '';
 
       // Create book-specific system prompt with variable replacement
@@ -313,6 +320,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     } catch (error) {
       console.error('Error continuing story:', error);
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        if (!choiceSaved) {
+          setMessages(messageSnapshot);
+          setInputText(choiceText);
+        }
         const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
         Alert.alert('Error', `Failed to continue story: ${errorMessage}`);
       }
