@@ -409,10 +409,19 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         quality: 1,
       });
       if (result.canceled || !result.assets?.length) return;
+      const remainingSlots = Math.max(0, 5 - editingMessage.attachments.length);
+      if (remainingSlots === 0) {
+        Alert.alert('Attachment limit', 'A reply can contain up to five images or GIFs.');
+        return;
+      }
+      const selectedAssets = result.assets.slice(0, remainingSlots);
+      if (selectedAssets.length < result.assets.length) {
+        Alert.alert('Attachment limit', 'Only the first five attachments can be kept in one reply.');
+      }
 
       const savedAttachments = await CharacterLearningService.savePickedAttachments(
         selectedCharacter.id,
-        result.assets
+        selectedAssets
       );
       setEditingMessage(current => current
         ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
