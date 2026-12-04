@@ -44,6 +44,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState<StoredCharacter | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
+  const userProfileRef = useRef(userProfile);
+  userProfileRef.current = userProfile;
   const [menuVisible, setMenuVisible] = useState(false);
   const [messageMenuVisible, setMessageMenuVisible] = useState<string | null>(null);
   const [editingMessage, setEditingMessage] = useState<{ id: string; content: string; attachments: MessageAttachment[] } | null>(null);
@@ -81,7 +83,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     return () => {
       characterLoadRequestRef.current += 1;
     };
-  }, [selectedCharacter, userProfile]);
+  }, [selectedCharacter]);
 
   const loadMessagesWithFirstMessage = async (characterId: string, requestId: number) => {
     let fallbackMessages: Message[] = [];
@@ -92,7 +94,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       
       // If no saved messages and we have a character with first_mes, add it
       if (savedMessages.length === 0 && selectedCharacter) {
-        const userName = userProfile?.name || 'User';
+        const userName = userProfileRef.current?.name || 'User';
         const opening = await ConversationLibraryService.getOpeningMessage({
           characterId,
           isReturning: false,
@@ -151,7 +153,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               content: replaceCharacterVariables(
                 opening.text,
                 selectedCharacter.name,
-                userProfile?.name || 'User',
+                userProfileRef.current?.name || 'User',
                 selectedCharacter.card.data.botGender || 'female',
                 selectedCharacter.card.data.userAddressGender || 'neutral'
               ),
