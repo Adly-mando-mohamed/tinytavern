@@ -35,7 +35,7 @@ import { CharacterCardDetailScreen } from './src/screens/CharacterCardDetailScre
 
 import { BottomNavBar } from './src/components/BottomNavBar';
 
-const Stack = createNativeStackNavigator();
+const Stack = createNativeStackNavigator<any>();
 
 export default function App() {
   const [currentRoute, setCurrentRoute] = useState('Home');
