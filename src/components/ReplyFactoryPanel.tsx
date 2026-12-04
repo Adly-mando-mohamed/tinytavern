@@ -213,6 +213,13 @@ export const ReplyFactoryPanel: React.FC = () => {
           </Card>
 
           <Title style={styles.listTitle}>الردود المحفوظة ({selectedEntry.replies.length})</Title>
+          {selectedEntry.replies.length > 0 && !selectedEntry.replies.some(reply => reply.isEnabled !== false) && (
+            <Card style={styles.card}>
+              <Card.Content>
+                <Paragraph style={styles.empty}>كل الردود هنا معطّلة حاليًا؛ المدخل ده مش هيستخدم في المحادثات لحد ما تفعّل رد واحد على الأقل.</Paragraph>
+              </Card.Content>
+            </Card>
+          )}
           {selectedEntry.replies.map(reply => (
             <Card key={reply.id} style={styles.entryCard}>
               <Card.Content>
@@ -389,7 +396,15 @@ export const ReplyFactoryPanel: React.FC = () => {
                 <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
               </View>
             </View>
-            <Paragraph style={styles.replyCount}>{entry.replies.length} رد محفوظ</Paragraph>
+            <Paragraph style={styles.replyCount}>
+              {entry.replies.filter(reply => reply.isEnabled !== false).length} فعال • {entry.replies.filter(reply => reply.isEnabled === false).length} معطّل • {entry.replies.length} إجمالي
+            </Paragraph>
+            {entry.replies.length > 0 && !entry.replies.some(reply => reply.isEnabled !== false) && (
+              <Paragraph style={styles.empty}>كل الردود معطّلة؛ المدخل غير مستخدم في المحادثات حاليًا.</Paragraph>
+            )}
+            {entry.replies.length === 0 && (
+              <Paragraph style={styles.empty}>مفيش ردود لسه؛ افتح المدخل لإضافة أول رد.</Paragraph>
+            )}
             {entry.replies.map(reply => (
               <View key={reply.id} style={{ marginTop: 6 }}>
                 {editingReply?.entryId === entry.id && editingReply.replyId === reply.id ? (
