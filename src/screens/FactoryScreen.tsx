@@ -37,7 +37,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : 'مصنع اللغة والمعرفة'}
+          {section === 'library' ? 'مكتبة المعرفة' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
@@ -48,7 +48,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
         <ScrollView contentContainerStyle={styles.content}>
           <Card style={styles.introCard}>
             <Card.Content>
-              <Title style={styles.title}>المعرفة المشتركة لكل الشخصيات</Title>
+              <Title style={styles.title}>Read my mind! 📚</Title>
               <Paragraph style={styles.description}>
                 نظّم الكلمات والردود والموضوعات في مكان واحد. تظل هوية كل شخصية وذكرياتها الخاصة منفصلة عن المكتبة المشتركة.
               </Paragraph>
@@ -64,7 +64,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
             </Card.Content>
           </Card>
 
-          <Title style={styles.sectionTitle}>أقسام المصنع</Title>
+          <Title style={styles.sectionTitle}>أقسام Read my mind!</Title>
           <Card style={styles.sectionCard}>
             <Card.Content style={styles.sectionContent}>
               <View style={styles.sectionIcon}><IconButton icon="book-edit-outline" size={25} /></View>
