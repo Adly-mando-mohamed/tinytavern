@@ -13,7 +13,7 @@ interface Props {
   navigation: any;
 }
 
-type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions' | 'suggestions';
+type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions' | 'suggestions' | 'usage';
 
 export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [section, setSection] = useState<FactorySection>('home');
@@ -40,7 +40,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : section === 'suggestions' ? 'مقترحات تحتاج مراجعة' : 'Read my mind! 📚'}
+          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : section === 'suggestions' ? 'مقترحات تحتاج مراجعة' : section === 'usage' ? 'استخدام الشخصيات' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
@@ -53,6 +53,29 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
         <TeachingQuestionBankPanel />
       ) : section === 'suggestions' ? (
         <TeachingSuggestionReviewPanel />
+      ) : section === 'usage' ? (
+        <ScrollView contentContainerStyle={styles.content}>
+          <Card style={styles.introCard}><Card.Content>
+            <Title style={styles.title}>إزاي الشخصيات بتستخدم المكتبة؟</Title>
+            <Paragraph style={styles.description}>المكتبة المشتركة بتوفر كلمات وموضوعات وردود عامة لكل الشخصيات، لكنها لا تخلط ذكرياتهم أو هويتهم.</Paragraph>
+          </Card.Content></Card>
+          <Card style={styles.sectionCard}><Card.Content>
+            <Title style={styles.sectionName}>المحتوى المشترك</Title>
+            <Paragraph style={styles.sectionDescription}>كل شخصية تقدر تستخدم الردود العامة المعتمدة. المسودات والمقترحات المعلّقة والمعطّلة والمؤرشفة لا تدخل في المطابقة.</Paragraph>
+          </Card.Content></Card>
+          <Card style={styles.sectionCard}><Card.Content>
+            <Title style={styles.sectionName}>ذاكرة كل شخصية</Title>
+            <Paragraph style={styles.sectionDescription}>أي رد تحفظه في نطاق شخصية معينة يظل في مساحة تخزين مستقلة مرتبطة بمعرّف الشخصية، ولا يظهر في مكتبة الشخصيات الأخرى.</Paragraph>
+          </Card.Content></Card>
+          <Card style={styles.sectionCard}><Card.Content>
+            <Title style={styles.sectionName}>هوية الشخصية</Title>
+            <Paragraph style={styles.sectionDescription}>الاسم والسمات وطريقة المخاطبة تأتي من بطاقة الشخصية. المكتبة لا تنشئ للشخصية ماضيًا أو تفضيلات أو معلومات شخصية من عندها.</Paragraph>
+          </Card.Content></Card>
+          <Card style={styles.sectionCard}><Card.Content>
+            <Title style={styles.sectionName}>مراجعة المقترحات</Title>
+            <Paragraph style={styles.sectionDescription}>الرد الذي تعلّمه لشخصية واحدة يبقى خاصًا بها. أما ما تختار مشاركته فيدخل قائمة المراجعة ولا يصبح مشتركًا إلا بعد اعتمادك.</Paragraph>
+          </Card.Content></Card>
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Card style={styles.introCard}>
@@ -118,13 +141,14 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
             </Card.Content>
           </Card>
 
-          <Card style={styles.sectionCard}>
+          <Card style={styles.sectionCard} onPress={() => setSection('usage')}>
             <Card.Content style={styles.sectionContent}>
               <View style={styles.sectionIcon}><IconButton icon="account-group-outline" size={25} /></View>
               <View style={styles.sectionText}>
                 <Title style={styles.sectionName}>استخدام الشخصيات</Title>
-                <Paragraph style={styles.sectionDescription}>المكتبة مشتركة، لكن ذاكرة كل شخصية ومعلوماتها الخاصة لا تُعرض هنا.</Paragraph>
+                <Paragraph style={styles.sectionDescription}>افهم الفرق بين المكتبة المشتركة وذاكرة كل شخصية الخاصة.</Paragraph>
               </View>
+              <IconButton icon="chevron-left" onPress={() => setSection('usage')} />
             </Card.Content>
           </Card>
           <Paragraph style={styles.note}>ذاكرة كل شخصية تظل خاصة بها. المقترحات المشتركة لا تصبح متاحة إلا بعد اعتمادها يدويًا.</Paragraph>
