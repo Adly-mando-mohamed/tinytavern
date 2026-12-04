@@ -30,7 +30,10 @@ export const ConversationQuestionBankPanel: React.FC = () => {
 
   const remove = (question: ConversationQuestion) => Alert.alert('حذف السؤال', 'هيتحذف السؤال من بنك المحادثة فقط، من غير ما يؤثر على ذاكرة أي شخصية.', [
     { text: 'إلغاء', style: 'cancel' },
-    { text: 'حذف', style: 'destructive', onPress: async () => { await ConversationQuestionBankService.deleteQuestion(question.id); await load(); } },
+    { text: 'حذف', style: 'destructive', onPress: async () => {
+      try { await ConversationQuestionBankService.deleteQuestion(question.id); await load(); }
+      catch (error) { Alert.alert('تعذر حذف السؤال', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
+    } },
   ]);
 
   return (
@@ -49,7 +52,10 @@ export const ConversationQuestionBankPanel: React.FC = () => {
         <Card key={question.id} style={styles.card}><Card.Content>
           <Paragraph style={styles.question}>{question.text}</Paragraph>
           <View style={styles.actions}>
-            <Button compact onPress={async () => { await ConversationQuestionBankService.setEnabled(question.id, !question.isEnabled); await load(); }}>{question.isEnabled ? 'إيقاف' : 'تفعيل'}</Button>
+            <Button compact onPress={async () => {
+              try { await ConversationQuestionBankService.setEnabled(question.id, !question.isEnabled); await load(); }
+              catch (error) { Alert.alert('تعذر تحديث السؤال', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
+            }}>{question.isEnabled ? 'إيقاف' : 'تفعيل'}</Button>
             <Button compact onPress={() => { setEditingId(question.id); setDraft(question.text); }}>تعديل</Button>
             <IconButton icon="delete-outline" onPress={() => remove(question)} />
           </View>
