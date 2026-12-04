@@ -360,10 +360,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             }
             try {
               await StorageService.clearMessages(targetCharacterId);
+              if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
               setUnknownPrompt(null);
               setTeachingMessageId(null);
               setTeachingResponse('');
+              setTeachingScope(null);
+              setEditingMessage(null);
             } catch (error) {
               Alert.alert('تعذر مسح المحادثة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء مسح المحادثة.');
             }
@@ -399,7 +402,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
             try {
               await saveMessages(updatedMessages, targetCharacterId);
-              setMessages(updatedMessages);
+              if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
+                setMessages(updatedMessages);
+              }
             } catch (error) {
               Alert.alert('تعذر حذف الرسالة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ التعديل.');
             }
