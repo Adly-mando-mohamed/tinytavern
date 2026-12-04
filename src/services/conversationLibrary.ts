@@ -114,12 +114,13 @@ export class ConversationLibraryService {
     isReturning: boolean;
     lastMessageAt?: Date;
     category?: OpeningCategory;
+    allowRomantic?: boolean;
   }): Promise<OpeningMessage | null> {
     const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
     const openedKey = 'tinytavern_opening_seen_' + options.characterId;
     const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
     const isReturning = options.isReturning || hasOpenedBefore;
-    const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.category === 'romantic');
+    const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.allowRomantic === true || options.category === 'romantic');
     const preferred = isReturning
       ? nonRomantic.filter(item => item.category === 'return' || item.category === 'resume')
       : nonRomantic.filter(item => item.category !== 'return' && item.category !== 'resume');
