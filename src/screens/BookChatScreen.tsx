@@ -308,6 +308,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         throw new Error(`Unsupported provider: ${settingsAtStart.provider}`);
       }
 
+      if (!responseContent.trim()) {
+        throw new Error('The model returned an empty story response.');
+      }
+
       if (responseContent) {
         const storyMessage: Message = {
           id: (Date.now() + 1).toString(),
@@ -763,7 +767,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
       // Delete the old image file
       try {
-        await ImageStorageService.deleteImageByUri(regenerateImageUri);
+        await ImageStorageService.deleteImageByUri(oldImageUri);
       } catch (error) {
         console.warn('Failed to delete old image file:', error);
       }
