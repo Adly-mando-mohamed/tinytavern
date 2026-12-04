@@ -153,6 +153,7 @@ export class CharacterLearningService {
           match = candidate;
         }
       }
+      // Keep fuzzy matching conservative so similar but different questions do not share a reply.
       if (bestScore < 0.84) return null;
     }
 
