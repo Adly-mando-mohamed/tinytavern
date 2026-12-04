@@ -497,11 +497,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     if (teachingScope === 'shared' && looksPersonal) {
       Alert.alert(
         'تنبيه خصوصية',
-        'الرد ممكن يحتوي على معلومة شخصية. الأفضل حفظه في ذاكرة الشخصية الحالية. لو متأكد إنه محتوى عام وقابل للمشاركة، تقدر تكمل بعد التنبيه.',
+        'الرد ممكن يحتوي على معلومة شخصية، لذلك مش هنسمح بإضافته للمكتبة المشتركة بهذه الصياغة. تقدر تحفظه في ذاكرة الشخصية الحالية أو تلغي وتعيد صياغته كمعلومة عامة.',
         [
-          { text: 'إلغاء', style: 'cancel' },
-          { text: 'حفظ خاص', onPress: () => persistTaughtReply('character') },
-          { text: 'مشاركة رغم التنبيه', style: 'destructive', onPress: () => persistTaughtReply('shared') },
+          { text: 'إلغاء وإعادة الصياغة', style: 'cancel' },
+          { text: 'حفظ في ذاكرة الشخصية', onPress: () => persistTaughtReply('character') },
         ]
       );
       return;
@@ -679,6 +678,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                       multiline
                       style={styles.inlineTeachingInput}
                     />
+                    {!!teachingResponse.trim() && (
+                      <Paragraph style={styles.replyCount}>المعاينة: {teachingResponse.trim()}</Paragraph>
+                    )}
                     <SegmentedButtons
                       value={teachingScope || ''}
                       onValueChange={value => setTeachingScope(value as 'shared' | 'character')}
