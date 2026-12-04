@@ -129,6 +129,8 @@ export const ReplyFactoryPanel: React.FC = () => {
 
   const normalizedSearch = ReplyFactoryService.normalize(search);
   const filteredEntries = entries.filter(entry => {
+    // Legacy conversation questions are migrated into their own bank and are not shared replies.
+    if (entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')) return false;
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
     if (statusFilter !== 'all') {
       const entryStatus = entry.status || 'approved';
