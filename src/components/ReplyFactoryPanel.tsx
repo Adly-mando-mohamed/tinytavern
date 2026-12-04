@@ -13,7 +13,6 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { MessageAttachment } from '../types';
 import { ReplyFactoryService, FactoryEntry, FactoryEntryKind } from '../services/replyFactory';
-import { CharacterLearningService } from '../services/characterLearning';
 import { BookColors, BookTypography } from '../styles/theme';
 
 const kindLabels: Record<FactoryEntryKind, string> = {
@@ -58,10 +57,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         Alert.alert('حد الوسائط', 'يمكن ربط خمسة ملفات كحد أقصى بكل رد.');
         return;
       }
-      const saved = await CharacterLearningService.savePickedAttachments(
-        '__shared__',
-        result.assets.slice(0, remaining)
-      );
+      const saved = await ReplyFactoryService.savePickedAttachments(result.assets.slice(0, remaining));
       setAttachments(current => [...current, ...saved]);
     } catch (error) {
       console.error('Could not add factory media:', error);
