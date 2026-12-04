@@ -207,6 +207,10 @@ export class ReplyFactoryService {
     return { prompt, scope };
   }
 
+  static isCharacterSpecificReplyText(value: string): boolean {
+    return this.isCharacterSpecificReply(value);
+  }
+
   private static isCharacterSpecificReply(value: string): boolean {
     const normalized = this.normalize(value);
     return /(^| )(اسمي|عمري|ساكن|ساكنه|اسكن|عايش|عايشه|اعيش|اتولدت|ولدت|مولود|مولوده|بحب|احب|بكره|اكره|بفضل|افضل|عندي|معايا|اهلي|عيلتي|مراتي|جوزي|متجوز|متزوجه|ابني|بنتي|اخويا|اختي|امي|ابويا|شغلي|بشتغل|اشتغل|اشتغلت|درست|اتعلمت|اتخرجت|سافرت|زرت|عشت|حياتي|تجربتي)( |$)/.test(normalized) ||
