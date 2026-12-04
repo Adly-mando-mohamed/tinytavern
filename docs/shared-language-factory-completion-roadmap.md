@@ -47,7 +47,7 @@ Status date: 2026-12-04
 ### C. Separate knowledge workflows
 - [ ] Implement a dedicated conversation-question bank and management UI.
 - [ ] Keep teaching prompts/questions separate from conversation questions and unknown-input prompts.
-- [ ] Complete explicit teaching flow: user answer is a proposed bot response only when prompted; preview; choose shared vs character-private scope; confirm save (current auto-scope behavior is not sufficient).
+- [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and warn/confirm when a personal-looking response is deliberately sent to shared storage. Teaching answers are tagged user_taught. Source-level only; not runtime-tested.
 - [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
 
 ### D. Character and content boundaries
@@ -75,4 +75,4 @@ Status date: 2026-12-04
 
 ## Current checkpoint
 
-Reply management, lifecycle metadata, and user-facing entry/reply status controls with confirmation and recovery are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+Reply management, lifecycle metadata/status controls, and explicit preview-and-scope teaching flow are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
