@@ -28,6 +28,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
   const [entries, setEntries] = useState<FactoryEntry[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
 
   const loadEntries = async () => {
     try {
@@ -199,14 +200,40 @@ export const ReplyFactoryPanel: React.FC = () => {
               <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
             </View>
             <Paragraph style={styles.replyCount}>{entry.replies.length} رد محفوظ</Paragraph>
-            {entry.replies.slice(0, 3).map(reply => (
-              <Paragraph key={reply.id} style={styles.replyText}>
-                • {reply.text || 'رد مرتبط بوسائط'} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
-              </Paragraph>
+            {entry.replies.map(reply => (
+              <View key={reply.id} style={{ marginTop: 6 }}>
+                {editingReply?.entryId === entry.id && editingReply.replyId === reply.id ? (
+                  <>
+                    <TextInput
+                      value={editingReply.text}
+                      onChangeText={value => setEditingReply(current => current ? { ...current, text: value } : current)}
+                      mode="outlined"
+                      multiline
+                      style={styles.input}
+                    />
+                    <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                      <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
+                      <Button compact mode="contained" onPress={async () => {
+                        await ReplyFactoryService.updateReply(entry.id, reply.id, editingReply.text);
+                        setEditingReply(null);
+                        await loadEntries();
+                      }} disabled={!editingReply.text.trim()}>حفظ</Button>
+                    </View>
+                  </>
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Paragraph style={[styles.replyText, { flex: 1 }]}>
+                      • {reply.text || 'رد مرتبط بوسائط'} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
+                    </Paragraph>
+                    <IconButton icon="pencil-outline" size={17} onPress={() => setEditingReply({ entryId: entry.id, replyId: reply.id, text: reply.text })} />
+                    <IconButton icon="delete-outline" size={17} onPress={() => Alert.alert('حذف الرد', 'تحذف الرد ده بس؟', [
+                      { text: 'إلغاء', style: 'cancel' },
+                      { text: 'حذف', style: 'destructive', onPress: async () => { await ReplyFactoryService.deleteReply(entry.id, reply.id); await loadEntries(); } },
+                    ])} />
+                  </View>
+                )}
+              </View>
             ))}
-            {entry.replies.length > 3 && (
-              <Paragraph style={styles.replyCount}>و {entry.replies.length - 3} ردود أخرى</Paragraph>
-            )}
           </Card.Content>
         </Card>
       ))}
