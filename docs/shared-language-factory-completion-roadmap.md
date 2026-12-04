@@ -30,7 +30,8 @@ Status date: 2026-12-04
 ### A. Shared library completeness
 - [ ] Complete and curate the full user-supplied Egyptian Arabic starter material; deduplicate and preserve meaning/provenance.
 - [x] Define the distinction between phrases, topics, and non-personal shared facts; keep personal facts character-private (design recorded).
-- [x] Define origin/provenance and lifecycle semantics (design recorded; implementation remains open).\n- [ ] Implement additive status/provenance metadata, migration, editor controls, and matching gates.
+- [x] Define origin/provenance and lifecycle semantics (design recorded; implementation remains open).\n- [x] Add additive entry/reply origin and lifecycle metadata, backward-compatible v5 migration, provenance display, and matching gates for non-usable statuses (source-level implementation; not runtime-tested).
+- [ ] Add user controls to change lifecycle status (draft/review/approve/archive) with confirmation and safe recovery.
 - [ ] Add aliases/context fields only after schema and migration design is settled.
 - [ ] Decide whether favorite replies should remain visual bookmarks or influence response ranking; do not silently change ranking.
 - [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
