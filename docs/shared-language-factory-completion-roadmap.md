@@ -69,6 +69,7 @@ Status date: 2026-12-04
 
 ### D. Character and content boundaries
 - [x] Add a character-usage explainer distinguishing approved shared replies, per-character private storage, card-based identity, and the manual shared-review boundary (source-level; not runtime-tested).
+- [x] Add library lifecycle status filters and normalized search across trigger/reply text; distinguish loading, error, and empty states (source-level; not runtime-tested).
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
 - [ ] Keep per-character private memory isolated; no cross-character leakage.
 - [ ] Preserve independent image generation and the interactive-book provider path.
@@ -76,7 +77,8 @@ Status date: 2026-12-04
 ### E. Library UX and lifecycle
 - [ ] Complete dashboard/navigation entry points without adding a crowded bottom tab.
 - [ ] Keep provider settings focused on providers; move factory management to the dedicated factory area as designed.
-- [ ] Add status filters, richer search (aliases/category/context), and empty/error/loading states.
+- [x] Add lifecycle status filters, normalized text search, and library loading/error/empty states (source-level; not runtime-tested).
+- [ ] Add richer search fields (aliases/category/context) after schema and migration design is settled.
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
 - [ ] Assess virtualization/performance before the library grows beyond practical ScrollView limits.
 - [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
