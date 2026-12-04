@@ -30,43 +30,42 @@ export class ImageStorageService {
     prompt: string,
     orientation: ImageOrientation
   ): Promise<GeneratedImage> {
-    let createdFilePath: string | null = null;
-    try {
-      await this.initializeImageDirectory();
+    return this.enqueueMetadata(async () => {
+      let createdFilePath: string | null = null;
+      try {
+        await this.initializeImageDirectory();
 
-      // Include a random suffix so simultaneous saves cannot overwrite each other.
-      const timestamp = Date.now();
-      const id = `${timestamp}_${Math.random().toString(36).slice(2, 8)}`;
-      const filename = `img_${id}.png`;
-      const filePath = `${this.IMAGES_DIR}${filename}`;
-      createdFilePath = filePath;
+        // Include a random suffix so simultaneous saves cannot overwrite each other.
+        const timestamp = Date.now();
+        const id = `${timestamp}_${Math.random().toString(36).slice(2, 8)}`;
+        const filename = `img_${id}.png`;
+        const filePath = `${this.IMAGES_DIR}${filename}`;
+        createdFilePath = filePath;
 
-      // Convert base64 to file
-      await FileSystem.writeAsStringAsync(filePath, base64Image, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+        await FileSystem.writeAsStringAsync(filePath, base64Image, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
 
-      // Create image metadata
-      const imageData: GeneratedImage = {
-        id,
-        filename,
-        prompt,
-        orientation,
-        uri: filePath,
-        createdAt: new Date(),
-      };
+        const imageData: GeneratedImage = {
+          id,
+          filename,
+          prompt,
+          orientation,
+          uri: filePath,
+          createdAt: new Date(),
+        };
 
-      // Save metadata to storage
-      await this.saveImageMetadata(imageData);
-
-      return imageData;
-    } catch (error) {
-      if (createdFilePath) {
-        try { await FileSystem.deleteAsync(createdFilePath, { idempotent: true }); } catch { /* best-effort rollback */ }
+        const existingImages = await this.getAllImages();
+        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify([imageData, ...existingImages]));
+        return imageData;
+      } catch (error) {
+        if (createdFilePath) {
+          try { await FileSystem.deleteAsync(createdFilePath, { idempotent: true }); } catch { /* best-effort rollback */ }
+        }
+        console.error('Error saving image:', error);
+        throw new Error('Failed to save image');
       }
-      console.error('Error saving image:', error);
-      throw new Error('Failed to save image');
-    }
+    });
   }
 
   static async saveImageMetadata(imageData: GeneratedImage): Promise<void> {
@@ -136,19 +135,27 @@ export class ImageStorageService {
   }
 
   static async deleteImageByUri(uri: string): Promise<void> {
-    try {
-      const images = await this.getAllImages();
-      const image = images.find(item => item.uri === uri);
-      if (image) {
-        await this.deleteImage(image.id);
-        return;
+    return this.enqueueMetadata(async () => {
+      try {
+        const images = await this.getAllImages();
+        const image = images.find(item => item.uri === uri);
+        if (image) {
+          const updatedImages = images.filter(item => item.id !== image.id);
+          await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
+        }
+        const fileInfo = await FileSystem.getInfoAsync(uri);
+        if (fileInfo.exists) {
+          try {
+            await FileSystem.deleteAsync(uri);
+          } catch (fileError) {
+            console.warn('Image metadata was updated, but file cleanup failed:', fileError);
+          }
+        }
+      } catch (error) {
+        console.error('Error deleting image by URI:', error);
+        throw new Error('Failed to delete image');
       }
-      const fileInfo = await FileSystem.getInfoAsync(uri);
-      if (fileInfo.exists) await FileSystem.deleteAsync(uri);
-    } catch (error) {
-      console.error('Error deleting image by URI:', error);
-      throw new Error('Failed to delete image');
-    }
+    });
   }
 
   static async getImageById(imageId: string): Promise<GeneratedImage | null> {
