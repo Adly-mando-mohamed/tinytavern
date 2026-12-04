@@ -57,6 +57,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const flatListRef = useRef<FlatList>(null);
   const bookLoadRequestRef = useRef(0);
   const storyInProgressRef = useRef(false);
+  const illustrationContextRef = useRef<{ bookId: string | undefined; requestId: number } | null>(null);
 
   useEffect(() => {
     loadSettings();
@@ -594,6 +595,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         return;
       }
       
+      illustrationContextRef.current = {
+        bookId: selectedBook?.id,
+        requestId: bookLoadRequestRef.current,
+      };
       setCurrentMessageForIllustration(messageId);
       setIllustrationModalVisible(true);
     } catch (error) {
@@ -609,13 +614,15 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const closeIllustrationModal = () => {
     setIllustrationModalVisible(false);
     setCurrentMessageForIllustration(null);
+    illustrationContextRef.current = null;
   };
 
   const handleIllustrationGenerated = async (base64Image: string) => {
     const messageId = currentMessageForIllustration;
-    if (!messageId) return;
-    const bookId = selectedBook?.id;
-    const requestId = bookLoadRequestRef.current;
+    const context = illustrationContextRef.current;
+    if (!messageId || !context) return;
+    const { bookId, requestId } = context;
+    if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
     const messageSnapshot = messages;
     let savedImageUri: string | null = null;
 
@@ -651,6 +658,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const deleteIllustration = async (messageId: string, imageUri: string) => {
+    const bookId = selectedBook?.id;
+    const requestId = bookLoadRequestRef.current;
+    const messageSnapshot = messages;
+    if (storyInProgressRef.current) return;
     Alert.alert(
       'Delete Illustration',
       'Are you sure you want to delete this illustration?',
@@ -660,9 +671,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
             try {
               // Remove the image markdown from the message
-              const updatedMessages = messages.map(msg => {
+              const updatedMessages = messageSnapshot.map(msg => {
                 if (msg.id === messageId) {
                   const imageMarkdown = `![Story Illustration](${imageUri})`;
                   const newContent = msg.content.replace(imageMarkdown, '').replace(/\n\n+/g, '\n\n').trim();
@@ -674,9 +686,11 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
                 return msg;
               });
 
-              await saveMessages(updatedMessages, selectedBook?.id);
-              setMessages(updatedMessages);
-              setIllustrationMenuVisible(null);
+              await saveMessages(updatedMessages, bookId);
+              if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                setMessages(updatedMessages);
+                setIllustrationMenuVisible(null);
+              }
 
               // Delete the image file from storage
               try {
@@ -695,6 +709,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const regenerateIllustration = (messageId: string, imageUri: string) => {
+    illustrationContextRef.current = {
+      bookId: selectedBook?.id,
+      requestId: bookLoadRequestRef.current,
+    };
     setCurrentMessageForIllustration(messageId);
     setRegenerateImageUri(imageUri);
     setRegenerateModalVisible(true);
@@ -703,10 +721,12 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleRegeneratedIllustration = async (base64Image: string) => {
     if (!currentMessageForIllustration || !regenerateImageUri) return;
+    const context = illustrationContextRef.current;
+    if (!context) return;
     const messageId = currentMessageForIllustration;
     const oldImageUri = regenerateImageUri;
-    const bookId = selectedBook?.id;
-    const requestId = bookLoadRequestRef.current;
+    const { bookId, requestId } = context;
+    if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
     const messageSnapshot = messages;
     let newImageUri: string | null = null;
 
