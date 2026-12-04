@@ -323,7 +323,14 @@ export const ReplyFactoryPanel: React.FC = () => {
                       <IconButton size={18} icon="arrow-down" disabled={selectedEntry.replies[selectedEntry.replies.length - 1]?.id === reply.id} onPress={() => manageReply(selectedEntry.id, reply.id, 'down')} />
                       <Button compact icon="delete-outline" textColor={BookColors.error} onPress={() => Alert.alert('حذف الرد', 'هل تريد حذف الرد ده فقط؟', [
                         { text: 'إلغاء', style: 'cancel' },
-                        { text: 'حذف', style: 'destructive', onPress: async () => { await ReplyFactoryService.deleteReply(selectedEntry.id, reply.id); await loadEntries(); } },
+                        { text: 'حذف', style: 'destructive', onPress: async () => {
+                          try {
+                            await ReplyFactoryService.deleteReply(selectedEntry.id, reply.id);
+                            await loadEntries();
+                          } catch (error) {
+                            Alert.alert('تعذر حذف الرد', error instanceof Error ? error.message : 'لم يتم تغيير البيانات.');
+                          }
+                        } },
                       ])}>حذف</Button>
                     </View>
                   </>
