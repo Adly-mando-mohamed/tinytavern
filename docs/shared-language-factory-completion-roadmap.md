@@ -51,7 +51,7 @@ Status date: 2026-12-05
 - [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; initial clause-aware safeguards and regression fixtures are now present, with execution and broader semantic review still pending.
 - [x] Document curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures for the later test phase (`docs/arabic-matcher-regression-fixtures.md`); execution remains pending.
 - [x] Improve initial attached-negation coverage, local negation scope, alternative `ولا`, contrast-clause boundaries, and mixed-polarity fuzzy abstention (source-level; not runtime-tested).
-- [x] Keep common generic openers such as `عندي فكرة` and `عندي سؤال` usable as shared triggers without weakening the privacy guard for personal facts such as `عندي مرض` (source-level; not runtime-tested).
+- [x] Keep exact generic openers such as `عندي فكرة` and `عندي سؤال` usable as shared triggers while ensuring longer disclosures such as `عندي سؤال عن مرضي` do not inherit the exception (source-level; not runtime-tested).
 - [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
 - [x] Shared matcher excludes draft/pending/disabled/archived entries and replies, as well as operationally disabled replies (source-level; runtime verification remains pending).
 - [x] Review private reply routing: per-character storage keys are isolated, private replies are checked before shared replies, and shared lifecycle gates do not govern private entries (source-level only).
