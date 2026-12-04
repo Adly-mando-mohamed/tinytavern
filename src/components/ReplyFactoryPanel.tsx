@@ -272,11 +272,7 @@ export const ReplyFactoryPanel: React.FC = () => {
                   ))}
                 </View>
               )}
-              <Button mode="contained" icon="plus" onPress={async () => {
-                await addReply();
-                setResponse('');
-                setAttachments([]);
-              }} loading={saving} disabled={saving || !trigger.trim() || (!response.trim() && attachments.length === 0)} style={styles.addButton}>إضافة الرد للمدخل</Button>
+              <Button mode="contained" icon="plus" onPress={addReply} loading={saving} disabled={saving || !trigger.trim() || (!response.trim() && attachments.length === 0)} style={styles.addButton}>إضافة الرد للمدخل</Button>
             </Card.Content>
           </Card>
 
@@ -374,7 +370,7 @@ export const ReplyFactoryPanel: React.FC = () => {
 
           <View style={styles.attachmentRow}>
             <Button mode="outlined" icon="image-plus" onPress={pickAttachments}>
-              إضافة صور / GIF
+              إضافة صور
             </Button>
             <Paragraph style={styles.attachmentCount}>{attachments.length}/5</Paragraph>
           </View>
