@@ -1,20 +1,7 @@
 name: Android debug APK
 
 on:
-  push:
-    branches:
-      - "termux/**"
-      - "feature/**"
-    paths:
-      - ".github/workflows/android-debug-apk.yml"
-      - "app.json"
-      - "package.json"
-      - "package-lock.json"
-      - "src/**"
-      - "modules/**"
-      - "plugins/**"
-      - "assets/**"
-      - "scripts/**"
+  # Manual-only until the user approves the final verification/build phase.
   workflow_dispatch:
 
 permissions:
