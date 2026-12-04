@@ -116,6 +116,22 @@ export class ImageStorageService {
     }
   }
 
+  static async deleteImageByUri(uri: string): Promise<void> {
+    try {
+      const images = await this.getAllImages();
+      const image = images.find(item => item.uri === uri);
+      if (image) {
+        await this.deleteImage(image.id);
+        return;
+      }
+      const fileInfo = await FileSystem.getInfoAsync(uri);
+      if (fileInfo.exists) await FileSystem.deleteAsync(uri);
+    } catch (error) {
+      console.error('Error deleting image by URI:', error);
+      throw new Error('Failed to delete image');
+    }
+  }
+
   static async getImageById(imageId: string): Promise<GeneratedImage | null> {
     try {
       const images = await this.getAllImages();
