@@ -1,0 +1,93 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Card, Paragraph, Title } from 'react-native-paper';
+import { FactoryEntry, FactoryReply, ReplyFactoryService } from '../services/replyFactory';
+import { BookColors, BookTypography } from '../styles/theme';
+
+interface PendingSuggestion {
+  entry: FactoryEntry;
+  reply: FactoryReply;
+}
+
+export const TeachingSuggestionReviewPanel: React.FC = () => {
+  const [items, setItems] = useState<PendingSuggestion[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    try {
+      const entries = await ReplyFactoryService.getEntries();
+      setItems(entries.flatMap(entry => entry.replies
+        .filter(reply => reply.status === 'pending_review')
+        .map(reply => ({ entry, reply }))));
+    } catch (error) {
+      Alert.alert('تعذر تحميل المقترحات', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.');
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const approve = (item: PendingSuggestion) => Alert.alert(
+    'اعتماد الاقتراح',
+    'بعد الاعتماد، قد تستخدم كل الشخصيات هذا الرد عند ورود العبارة نفسها. هل راجعت أنه عام ولا يحتوي على معلومات شخصية؟',
+    [
+      { text: 'رجوع', style: 'cancel' },
+      { text: 'اعتماد', onPress: async () => {
+        try {
+          await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'approved');
+          if (item.entry.status === 'pending_review') await ReplyFactoryService.setEntryStatus(item.entry.id, 'approved');
+          await load();
+        } catch (error) { Alert.alert('تعذر الاعتماد', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
+      } },
+    ]
+  );
+
+  const reject = (item: PendingSuggestion) => Alert.alert(
+    'رفض الاقتراح',
+    'هيتم أرشفته والاحتفاظ به خارج الردود المستخدمة. تقدر تستعيده لاحقًا من المكتبة.',
+    [
+      { text: 'إلغاء', style: 'cancel' },
+      { text: 'أرشفة الاقتراح', style: 'destructive', onPress: async () => {
+        try {
+          await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'archived');
+          if (item.entry.status === 'pending_review') await ReplyFactoryService.setEntryStatus(item.entry.id, 'archived');
+          await load();
+        } catch (error) { Alert.alert('تعذر أرشفة الاقتراح', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
+      } },
+    ]
+  );
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Title style={styles.title}>مقترحات تحتاج مراجعة</Title>
+      <Paragraph style={styles.note}>الردود هنا غير متاحة لأي شخصية حتى تعتمدها. راجع العبارة والرد معًا، وتأكد أن المحتوى عام ولا يكشف تفاصيل شخصية.</Paragraph>
+      <Paragraph style={styles.count}>المقترحات المعلّقة: {items.length}</Paragraph>
+      {items.map(item => (
+        <Card key={item.reply.id} style={styles.card}><Card.Content>
+          <Paragraph style={styles.label}>العبارة التي أدت إلى الاقتراح</Paragraph>
+          <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
+          <Paragraph style={styles.label}>الرد المقترح</Paragraph>
+          <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
+          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • {item.reply.origin === 'user_taught' ? 'علّمه المستخدم' : 'مصدر آخر'}</Paragraph>
+          <View style={styles.actions}>
+            <Button mode="contained" onPress={() => approve(item)}>اعتماد وإتاحة</Button>
+            <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
+          </View>
+        </Card.Content></Card>
+      ))}
+      {!loading && items.length === 0 ? <Paragraph style={styles.note}>مفيش اقتراحات معلّقة حاليًا.</Paragraph> : null}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 32 },
+  title: { color: BookColors.onSurface, fontFamily: BookTypography.serif, marginBottom: 8 },
+  note: { color: BookColors.onSurfaceVariant, lineHeight: 21, marginBottom: 12 },
+  count: { color: BookColors.onSurfaceVariant, marginBottom: 10 },
+  card: { backgroundColor: BookColors.surface, marginBottom: 10 },
+  label: { color: BookColors.onSurfaceVariant, fontSize: 12, marginTop: 5 },
+  trigger: { color: BookColors.onSurface, fontWeight: 'bold', marginBottom: 7 },
+  reply: { color: BookColors.onSurface, lineHeight: 22 },
+  meta: { color: BookColors.onSurfaceVariant, fontSize: 11, marginTop: 9 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 10 },
+});
