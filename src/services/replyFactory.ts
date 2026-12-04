@@ -1,0 +1,194 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MessageAttachment } from '../types';
+import { CharacterLearningService } from './characterLearning';
+
+export type FactoryEntryKind = 'phrase' | 'topic' | 'fact';
+
+export interface FactoryReply {
+  id: string;
+  text: string;
+  attachments: MessageAttachment[];
+  createdAt: string;
+}
+
+export interface FactoryEntry {
+  id: string;
+  trigger: string;
+  normalizedTrigger: string;
+  kind: FactoryEntryKind;
+  replies: FactoryReply[];
+  createdAt: string;
+  updatedAt: string;
+  useCount: number;
+  lastUsedAt?: string;
+}
+
+export class ReplyFactoryService {
+  private static readonly ENTRIES_KEY = 'shared_reply_factory_v1';
+  private static readonly PENDING_PREFIX = 'reply_factory_pending_';
+  private static writeQueue: Promise<unknown> = Promise.resolve();
+
+  static normalize(value: string): string {
+    return value
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/[ؤ]/g, 'و')
+      .replace(/[ئ]/g, 'ي')
+      .replace(/[ة]/g, 'ه')
+      .replace(/[^\u0600-\u06FFa-z0-9\s]/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  static async getEntries(): Promise<FactoryEntry[]> {
+    const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Shared reply factory data is invalid.');
+    return parsed as FactoryEntry[];
+  }
+
+  static async addReply(
+    trigger: string,
+    response: string,
+    attachments: MessageAttachment[] = [],
+    kind: FactoryEntryKind = 'phrase'
+  ): Promise<FactoryEntry | null> {
+    const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
+    const cleanResponse = response.trim();
+    const normalizedTrigger = this.normalize(cleanTrigger);
+    if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
+
+    return this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const now = new Date().toISOString();
+      let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
+
+      const reply: FactoryReply = {
+        id: 'reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        text: cleanResponse,
+        attachments,
+        createdAt: now,
+      };
+
+      if (entry) {
+        const duplicate = entry.replies.some(item =>
+          this.normalize(item.text) === this.normalize(cleanResponse) &&
+          item.attachments.length === attachments.length
+        );
+        if (!duplicate) entry.replies.push(reply);
+        entry.updatedAt = now;
+      } else {
+        entry = {
+          id: 'factory_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          trigger: cleanTrigger,
+          normalizedTrigger,
+          kind,
+          replies: [reply],
+          createdAt: now,
+          updatedAt: now,
+          useCount: 0,
+        };
+        entries.unshift(entry);
+      }
+
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+      return entry;
+    });
+  }
+
+  static async findReply(prompt: string): Promise<{ entry: FactoryEntry; reply: FactoryReply } | null> {
+    const normalized = this.normalize(prompt);
+    if (!normalized) return null;
+
+    const entries = await this.getEntries();
+    let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.length > 0);
+
+    if (!match) {
+      const queryTokens = new Set(normalized.split(' ').filter(Boolean));
+      if (queryTokens.size < 2 || normalized.length < 8) return null;
+
+      const queryPairs = this.bigrams(normalized);
+      let bestScore = 0;
+      for (const candidate of entries) {
+        if (!candidate.replies.length) continue;
+        const candidateTokens = new Set(candidate.normalizedTrigger.split(' ').filter(Boolean));
+        if (candidateTokens.size < 2 || candidate.normalizedTrigger.length < 8) continue;
+
+        const intersection = Array.from(queryTokens).filter(token => candidateTokens.has(token)).length;
+        const union = new Set([...Array.from(queryTokens), ...Array.from(candidateTokens)]).size;
+        const tokenScore = union ? intersection / union : 0;
+        const candidatePairs = this.bigrams(candidate.normalizedTrigger);
+        const pairIntersection = Array.from(queryPairs).filter(pair => candidatePairs.has(pair)).length;
+        const pairTotal = queryPairs.size + candidatePairs.size;
+        const pairScore = pairTotal ? (2 * pairIntersection) / pairTotal : 0;
+        const score = tokenScore * 0.75 + pairScore * 0.25;
+        if (score > bestScore) {
+          bestScore = score;
+          match = candidate;
+        }
+      }
+      if (bestScore < 0.84) return null;
+    }
+
+    if (!match || !match.replies.length) return null;
+    const selected = match.replies[Math.floor(Math.random() * match.replies.length)];
+    const usedAt = new Date().toISOString();
+
+    await this.enqueue(async () => {
+      const current = await this.getEntries();
+      const index = current.findIndex(item => item.id === match!.id);
+      if (index < 0) return;
+      current[index] = { ...current[index], useCount: current[index].useCount + 1, lastUsedAt: usedAt };
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(current));
+    });
+
+    return { entry: match, reply: selected };
+  }
+
+  static async setPendingPrompt(characterId: string, prompt: string): Promise<void> {
+    await AsyncStorage.setItem(this.PENDING_PREFIX + characterId, prompt.trim());
+  }
+
+  static async consumePendingPrompt(
+    characterId: string,
+    response: string
+  ): Promise<string | null> {
+    const key = this.PENDING_PREFIX + characterId;
+    const prompt = await AsyncStorage.getItem(key);
+    if (!prompt) return null;
+    const saved = await this.addReply(prompt, response);
+    if (!saved) return null;
+    await AsyncStorage.removeItem(key);
+    return prompt;
+  }
+
+  static async deleteEntry(entryId: string): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      await AsyncStorage.setItem(
+        this.ENTRIES_KEY,
+        JSON.stringify(entries.filter(item => item.id !== entryId))
+      );
+    });
+  }
+
+  static savePickedAttachments = CharacterLearningService.savePickedAttachments;
+  
+  private static bigrams(value: string): Set<string> {
+    const compact = value.replace(/\s/g, '');
+    const pairs = new Set<string>();
+    for (let index = 0; index < compact.length - 1; index += 1) {
+      pairs.add(compact.slice(index, index + 2));
+    }
+    return pairs;
+  }
+}
