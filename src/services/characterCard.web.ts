@@ -8,7 +8,6 @@ export class CharacterCardService {
   // Web-compatible PNG metadata extraction (rewritten based on working implementation)
   static async extractCharacterFromPNG(file: File): Promise<CharacterCard | null> {
     try {
-      console.log('🔍 Extracting character from PNG file:', file.name);
       
       // Read the file as ArrayBuffer
       const arrayBuffer = await file.arrayBuffer();
@@ -16,14 +15,12 @@ export class CharacterCardService {
       
       // Extract PNG chunks using png-chunks-extract
       const chunks = extract(new Uint8Array(buffer));
-      console.log('📦 PNG chunks extracted:', chunks.length);
 
       // Filter for tEXt chunks and decode them
       const textChunks = chunks
         .filter((chunk) => chunk.name === 'tEXt')
         .map((chunk) => text.decode(chunk.data));
 
-      console.log(`📊 Total tEXt chunks found: ${textChunks.length}`);
 
       if (textChunks.length === 0) {
         console.error('❌ PNG metadata does not contain any text chunks.');
@@ -34,17 +31,14 @@ export class CharacterCardService {
       const ccv3Index = textChunks.findIndex((chunk) => chunk.keyword.toLowerCase() === 'ccv3');
       
       if (ccv3Index > -1) {
-        console.log('🎯 Found ccv3 character data chunk');
         try {
           const jsonStr = Buffer.from(textChunks[ccv3Index].text, 'base64').toString('utf8');
           const characterCard = JSON.parse(jsonStr) as CharacterCard;
           
           if (this.validateCharacterCard(characterCard)) {
-            console.log('✅ Successfully extracted V3 character card!');
             return characterCard;
           }
         } catch (e) {
-          console.log('❌ Failed to decode ccv3 character data:', e);
         }
       }
 
@@ -52,17 +46,14 @@ export class CharacterCardService {
       const charaIndex = textChunks.findIndex((chunk) => chunk.keyword.toLowerCase() === 'chara');
       
       if (charaIndex > -1) {
-        console.log('🎯 Found chara character data chunk');
         try {
           const jsonStr = Buffer.from(textChunks[charaIndex].text, 'base64').toString('utf8');
           const characterCard = JSON.parse(jsonStr) as CharacterCard;
           
           if (this.validateCharacterCard(characterCard)) {
-            console.log('✅ Successfully extracted V2 character card!');
             return characterCard;
           }
         } catch (e) {
-          console.log('❌ Failed to decode chara character data:', e);
         }
       }
 
@@ -83,7 +74,6 @@ export class CharacterCardService {
       // Look for "Chara" pattern
       const charaIndex = dataString.indexOf('Chara');
       if (charaIndex !== -1) {
-        console.log(`🎯 Found "Chara" at position ${charaIndex}`);
         
         // Extract the base64 data after Chara (skip null byte)
         let base64Start = charaIndex + 6; // Skip "Chara" + null byte
@@ -98,7 +88,6 @@ export class CharacterCardService {
           }
         }
         
-        console.log(`📊 Extracted Chara base64 data length: ${base64Data.length}`);
         
         if (base64Data.length > 100) {
           try {
@@ -106,11 +95,9 @@ export class CharacterCardService {
             const characterCard = JSON.parse(decoded) as CharacterCard;
             
             if (this.validateCharacterCard(characterCard)) {
-              console.log(`✅ Successfully parsed character card from Chara EXIF!`);
               return characterCard;
             }
           } catch (e) {
-            console.log(`❌ Failed to decode/parse Chara data: ${e}`);
           }
         }
       }
@@ -118,7 +105,6 @@ export class CharacterCardService {
       // Look for "Ccv 3" pattern
       const ccvIndex = dataString.indexOf('Ccv 3');
       if (ccvIndex !== -1) {
-        console.log(`🎯 Found "Ccv 3" at position ${ccvIndex}`);
         
         // Extract the base64 data after Ccv 3
         let base64Start = ccvIndex + 6; // Skip "Ccv 3" + null byte
@@ -133,7 +119,6 @@ export class CharacterCardService {
           }
         }
         
-        console.log(`📊 Ccv 3 base64 data length: ${base64Data.length}`);
         
         if (base64Data.length > 100) {
           try {
@@ -141,18 +126,15 @@ export class CharacterCardService {
             const characterCard = JSON.parse(decoded) as CharacterCard;
             
             if (this.validateCharacterCard(characterCard)) {
-              console.log(`✅ Successfully parsed character card from Ccv 3 EXIF!`);
               return characterCard;
             }
           } catch (e) {
-            console.log(`❌ Failed to decode/parse Ccv 3 data: ${e}`);
           }
         }
       }
       
       return null;
     } catch (error) {
-      console.log('❌ Error extracting from EXIF chunk:', error);
       return null;
     }
   }
