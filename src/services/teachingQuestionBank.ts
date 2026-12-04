@@ -110,9 +110,11 @@ export class TeachingQuestionBankService {
   }
 
   static async getRandomPrompt(input: string): Promise<string | null> {
-    const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
-    if (!enabled.length) return null;
-    const selected = enabled[Math.floor(Math.random() * enabled.length)];
-    return selected.text.replace(/\{\{input\}\}/g, input.trim());
+    return this.enqueue(async () => {
+      const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
+      if (!enabled.length) return null;
+      const selected = enabled[Math.floor(Math.random() * enabled.length)];
+      return selected.text.replace(/\{\{input\}\}/g, input.trim());
+    });
   }
 }
