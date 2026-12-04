@@ -273,6 +273,10 @@ export class ReplyFactoryService {
   }
 
   static async getEntries(): Promise<FactoryEntry[]> {
+    return this.enqueue(() => this.readEntries());
+  }
+
+  private static async readEntries(): Promise<FactoryEntry[]> {
     const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
     const now = new Date().toISOString();
     const starter: Array<{ trigger: string; kind: FactoryEntryKind; replies: string[] }> = [
@@ -605,7 +609,7 @@ export class ReplyFactoryService {
     }
 
     return this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const now = new Date().toISOString();
       let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
 
@@ -664,7 +668,7 @@ export class ReplyFactoryService {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
-    const entries = await this.getEntries();
+    const entries = await this.readEntries();
     const isUsable = (entry: FactoryEntry, reply: FactoryReply) =>
       entry.normalizedTrigger !== this.normalize('اسألني سؤال') &&
       entry.status !== 'draft' && entry.status !== 'pending_review' && entry.status !== 'disabled' && entry.status !== 'archived' &&
@@ -726,7 +730,7 @@ export class ReplyFactoryService {
     const usedAt = new Date().toISOString();
 
     await this.enqueue(async () => {
-      const current = await this.getEntries();
+      const current = await this.readEntries();
       const index = current.findIndex(item => item.id === match!.id);
       if (index < 0) return;
       current[index] = {
@@ -881,7 +885,7 @@ export class ReplyFactoryService {
       throw new Error('العبارة تبدو أنها تحتوي على معلومة شخصية؛ احتفظ بها في ذاكرة الشخصية.');
     }
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       if (entries.some(item => item.id !== entryId && item.normalizedTrigger === normalizedTrigger)) {
         throw new Error('المدخل ده موجود بالفعل في المصنع.');
       }
@@ -897,7 +901,7 @@ export class ReplyFactoryService {
     if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
 
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const index = entries.findIndex(entry => entry.id === entryId);
       if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
       const now = new Date().toISOString();
@@ -927,7 +931,7 @@ export class ReplyFactoryService {
     if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
 
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const entryIndex = entries.findIndex(entry => entry.id === entryId);
       if (entryIndex < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
       const replyIndex = entries[entryIndex].replies.findIndex(reply => reply.id === replyId);
@@ -960,7 +964,7 @@ export class ReplyFactoryService {
       throw new Error('الرد يبدو أنه يحتوي على معلومة شخصية؛ احتفظ به في ذاكرة الشخصية.');
     }
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
@@ -972,7 +976,7 @@ export class ReplyFactoryService {
 
   static async setReplyFavorite(entryId: string, replyId: string, isFavorite: boolean): Promise<void> {
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
@@ -984,7 +988,7 @@ export class ReplyFactoryService {
 
   static async setReplyEnabled(entryId: string, replyId: string, isEnabled: boolean): Promise<void> {
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
@@ -996,7 +1000,7 @@ export class ReplyFactoryService {
 
   static async moveReply(entryId: string, replyId: string, direction: 'up' | 'down'): Promise<void> {
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const updated = entries.map(entry => {
         if (entry.id !== entryId) return entry;
         const replies = [...entry.replies];
@@ -1012,7 +1016,7 @@ export class ReplyFactoryService {
 
   static async deleteReply(entryId: string, replyId: string): Promise<void> {
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
       const targetReply = entries.find(entry => entry.id === entryId)?.replies.find(reply => reply.id === replyId);
       if (targetReply) await this.markDeletedStarter(targetReply.id);
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
@@ -1026,7 +1030,323 @@ export class ReplyFactoryService {
 
   static async deleteEntry(entryId: string): Promise<void> {
     await this.enqueue(async () => {
-      const entries = await this.getEntries();
+      const entries = await this.readEntries();
+      const targetEntry = entries.find(item => item.id === entryId);
+      if (targetEntry) await this.markDeletedStarter(targetEntry.id);
+      await AsyncStorage.setItem(
+        this.ENTRIES_KEY,
+        JSON.stringify(entries.filter(item => item.id !== entryId))
+      );
+    });
+  }
+
+  static savePickedAttachments(
+    assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
+  ): Promise<MessageAttachment[]> {
+    return CharacterLearningService.savePickedAttachments('__shared__', assets);
+  }
+
+  static saveCharacterPickedAttachments(
+    characterId: string,
+    assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
+  ): Promise<MessageAttachment[]> {
+    return CharacterLearningService.savePickedAttachments(characterId, assets);
+  }
+  
+  private static bigrams(value: string): Set<string> {
+    const compact = value.replace(/\s/g, '');
+    const pairs = new Set<string>();
+    for (let index = 0; index < compact.length - 1; index += 1) {
+      pairs.add(compact.slice(index, index + 2));
+    }
+    return pairs;
+  }
+}  static async setPendingPrompt(characterId: string, prompt: string): Promise<void> {
+    await AsyncStorage.setItem(this.PENDING_PREFIX + characterId, prompt.trim());
+  }
+
+  static async consumePendingPrompt(
+    characterId: string,
+    response: string,
+    scope: 'shared' | 'character'
+  ): Promise<{ prompt: string; scope: 'shared' | 'character' } | null> {
+    const key = this.PENDING_PREFIX + characterId;
+    const prompt = await AsyncStorage.getItem(key);
+    if (!prompt) return null;
+
+    if (scope === 'shared' && (this.isCharacterSpecificTrigger(prompt) || this.isCharacterSpecificReply(response))) {
+      throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احفظه في ذاكرة الشخصية أو أعد صياغته كمحتوى عام.');
+    }
+    const saved = scope === 'character'
+      ? await this.addPrivateReply(characterId, prompt, response)
+      : await this.addReply(prompt, response, [], 'phrase', 'user_taught', 'pending_review');
+    if (!saved) return null;
+    await AsyncStorage.removeItem(key);
+    return { prompt, scope };
+  }
+
+  static isCharacterSpecificReplyText(value: string): boolean {
+    return this.isCharacterSpecificReply(value);
+  }
+
+  static isCharacterSpecificTriggerText(value: string): boolean {
+    return this.isCharacterSpecificTrigger(value);
+  }
+
+  private static isCharacterSpecificTrigger(value: string): boolean {
+    const normalized = this.normalize(value);
+    // Only exact generic openers are exempt. A longer phrase such as
+    // "عندي سؤال عن مرضي" must still pass through the personal-content guard.
+    if ([
+      'عندي فكره',
+      'عندي مسوده',
+      'عندي سوال',
+      'عندي خبر',
+      'عندي خبر حلو',
+      'عندي خبر وحش',
+    ].includes(normalized)) return false;
+    return this.isCharacterSpecificReply(value);
+  }
+
+  private static isCharacterSpecificReply(value: string): boolean {
+    const normalized = this.normalize(value);
+    return /(^| )(اسمي|عمري|ساكن|ساكنه|اسكن|عايش|عايشه|اعيش|اتولدت|ولدت|مولود|مولوده|بحب|احب|بكره|اكره|بفضل|افضل|عندي|معايا|اهلي|عيلتي|مراتي|جوزي|متجوز|متزوجه|ابني|بنتي|اخويا|اختي|امي|ابويا|شغلي|بشتغل|اشتغل|اشتغلت|درست|اتعلمت|اتخرجت|سافرت|زرت|عشت|حياتي|تجربتي)( |$)/.test(normalized) ||
+      /(^| )انا من /.test(normalized) ||
+      /\b(my name is|i am|i'm|i live|i like|i love|i hate|i prefer|i work|i was born|my family|my wife|my husband|my age|i grew up)\b/i.test(value);
+  }
+
+  static async addCharacterReply(
+    characterId: string,
+    prompt: string,
+    response: string,
+    attachments: MessageAttachment[] = []
+  ): Promise<FactoryEntry | null> {
+    return this.addPrivateReply(characterId, prompt, response, attachments);
+  }
+
+  private static async addPrivateReply(
+    characterId: string,
+    prompt: string,
+    response: string,
+    attachments: MessageAttachment[] = []
+  ): Promise<FactoryEntry | null> {
+    const cleanTrigger = prompt.trim().replace(/\s+/g, ' ');
+    const cleanResponse = response.trim();
+    const normalizedTrigger = this.normalize(cleanTrigger);
+    if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
+
+    const key = this.privateKey(characterId);
+    return this.enqueue(async () => {
+      const entries = await this.readEntries(key);
+      const now = new Date().toISOString();
+      const reply: FactoryReply = {
+        id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        text: cleanResponse,
+        attachments,
+        createdAt: now,
+      };
+      let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
+      if (entry) {
+        entry.replies = [reply];
+        entry.updatedAt = now;
+      } else {
+        entry = {
+          id: 'private_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          trigger: cleanTrigger,
+          normalizedTrigger,
+          kind: 'fact',
+          replies: [reply],
+          createdAt: now,
+          updatedAt: now,
+          useCount: 0,
+        };
+        entries.unshift(entry);
+      }
+      await AsyncStorage.setItem(key, JSON.stringify(entries));
+      return entry;
+    });
+  }
+
+  static async findReply(
+    characterId: string,
+    prompt: string
+  ): Promise<{ entry: FactoryEntry; reply: FactoryReply; scope: 'shared' | 'character' } | null> {
+    const normalized = this.normalize(prompt);
+    if (!normalized) return null;
+
+    const privateEntries = await this.readEntries(this.privateKey(characterId));
+    const privateEntry = privateEntries.find(item =>
+      item.replies.length > 0 &&
+      (item.normalizedTrigger === normalized ||
+        ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
+          !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger)))
+    );
+    if (privateEntry?.replies.length) {
+      return { entry: privateEntry, reply: privateEntry.replies[0], scope: 'character' };
+    }
+
+    const shared = await this.findSharedReply(prompt);
+    return shared ? { ...shared, scope: 'shared' } : null;
+  }
+
+
+  static async updateEntry(entryId: string, trigger: string, kind: FactoryEntryKind): Promise<void> {
+    const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
+    const normalizedTrigger = this.normalize(cleanTrigger);
+    if (!normalizedTrigger) throw new Error('اكتب الكلمة أو الموضوع الأول.');
+    if (normalizedTrigger === this.normalize('اسألني سؤال')) {
+      throw new Error('العبارة دي مخصصة لبنك أسئلة المحادثة، مش لمكتبة الردود.');
+    }
+    if (this.isCharacterSpecificTrigger(cleanTrigger)) {
+      throw new Error('العبارة تبدو أنها تحتوي على معلومة شخصية؛ احتفظ بها في ذاكرة الشخصية.');
+    }
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      if (entries.some(item => item.id !== entryId && item.normalizedTrigger === normalizedTrigger)) {
+        throw new Error('المدخل ده موجود بالفعل في المصنع.');
+      }
+      const updated = entries.map(item => item.id === entryId
+        ? { ...item, trigger: cleanTrigger, normalizedTrigger, kind, updatedAt: new Date().toISOString() }
+        : item);
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async setEntryStatus(entryId: string, status: FactoryContentStatus): Promise<void> {
+    const allowed: FactoryContentStatus[] = ['draft', 'pending_review', 'approved', 'disabled', 'archived'];
+    if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
+
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const index = entries.findIndex(entry => entry.id === entryId);
+      if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
+      const now = new Date().toISOString();
+      const entry = entries[index];
+      if (status === 'approved' && (
+        this.isCharacterSpecificTrigger(entry.trigger) ||
+        entry.replies.some(reply =>
+          reply.origin !== 'built_in' &&
+          (reply.status === undefined || reply.status === 'approved') &&
+          this.isCharacterSpecificReply(reply.text)
+        )
+      )) {
+        throw new Error('لا يمكن اعتماد مدخل يحتوي على عبارة أو رد شخصي في المكتبة المشتركة.');
+      }
+      entries[index] = {
+        ...entry,
+        status,
+        ...(status === 'approved' ? { reviewedAt: now } : {}),
+        updatedAt: now,
+      };
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+    });
+  }
+
+  static async setReplyStatus(entryId: string, replyId: string, status: FactoryContentStatus): Promise<void> {
+    const allowed: FactoryContentStatus[] = ['draft', 'pending_review', 'approved', 'disabled', 'archived'];
+    if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
+
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const entryIndex = entries.findIndex(entry => entry.id === entryId);
+      if (entryIndex < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
+      const replyIndex = entries[entryIndex].replies.findIndex(reply => reply.id === replyId);
+      if (replyIndex < 0) throw new Error('الرد المطلوب لم يعد موجودًا.');
+      const now = new Date().toISOString();
+      const entry = entries[entryIndex];
+      const targetReply = entry.replies[replyIndex];
+      if (status === 'approved' && (
+        this.isCharacterSpecificTrigger(entry.trigger) ||
+        (targetReply.origin !== 'built_in' && this.isCharacterSpecificReply(targetReply.text))
+      )) {
+        throw new Error('لا يمكن اعتماد رد شخصي داخل المكتبة المشتركة.');
+      }
+      entries[entryIndex] = {
+        ...entry,
+        updatedAt: now,
+        replies: entry.replies.map(reply => reply.id !== replyId ? reply : {
+          ...reply,
+          status,
+          ...(status === 'approved' ? { reviewedAt: now } : {}),
+        }),
+      };
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+    });
+  }
+
+  static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
+    const cleanText = text.trim();
+    if (this.isCharacterSpecificReply(cleanText)) {
+      throw new Error('الرد يبدو أنه يحتوي على معلومة شخصية؛ احتفظ به في ذاكرة الشخصية.');
+    }
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: cleanText } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async setReplyFavorite(entryId: string, replyId: string, isFavorite: boolean): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, isFavorite } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async setReplyEnabled(entryId: string, replyId: string, isEnabled: boolean): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, isEnabled } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async moveReply(entryId: string, replyId: string, direction: 'up' | 'down'): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const updated = entries.map(entry => {
+        if (entry.id !== entryId) return entry;
+        const replies = [...entry.replies];
+        const index = replies.findIndex(reply => reply.id === replyId);
+        const target = direction === 'up' ? index - 1 : index + 1;
+        if (index < 0 || target < 0 || target >= replies.length) return entry;
+        [replies[index], replies[target]] = [replies[target], replies[index]];
+        return { ...entry, replies, updatedAt: new Date().toISOString() };
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async deleteReply(entryId: string, replyId: string): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
+      const targetReply = entries.find(entry => entry.id === entryId)?.replies.find(reply => reply.id === replyId);
+      if (targetReply) await this.markDeletedStarter(targetReply.id);
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.filter(reply => reply.id !== replyId),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async deleteEntry(entryId: string): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.readEntries();
       const targetEntry = entries.find(item => item.id === entryId);
       if (targetEntry) await this.markDeletedStarter(targetEntry.id);
       await AsyncStorage.setItem(
