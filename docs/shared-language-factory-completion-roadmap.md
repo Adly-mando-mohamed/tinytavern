@@ -171,3 +171,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Add user-facing error handling for opening-message library favorite/enable/delete actions and question-bank enable/delete actions; reject oversized JSON files using the picker-reported size before reading them into memory. Add error handling to the remaining reply-factory inline edit/delete actions (source-level; runtime verification pending).
 
 - [x] Make opening-message category selection follow the caller's actual chat-history state rather than a persistent 'opened before' flag. Clearing a character's chat therefore starts with a new-chat greeting instead of incorrectly forcing a return/resume greeting (source-level; runtime verification pending).
+
+- [x] Persist a selected return greeting before publishing it to the visible chat, and retain the previously loaded message history if greeting persistence fails instead of blanking the conversation (source-level; runtime verification pending).
