@@ -2,6 +2,8 @@ import { ChatResponse, OpenAIModel } from '../types';
 
 const DEFAULT_TIMEOUT_MS = 120000;
 const MODELS_TIMEOUT_MS = 15000;
+// Keep the local prompt bounded on phones while retaining every character/system instruction.
+const MAX_LOCAL_HISTORY_MESSAGES = 24;
 
 export class LocalModelService {
   private readonly baseUrl: string;
@@ -67,7 +69,14 @@ export class LocalModelService {
 
   async sendMessage(model: string, messages: Array<{ role: string; content: string }>, systemPrompt?: string): Promise<ChatResponse> {
     if (!model.trim()) throw new Error('Choose a local model in Providers settings first.');
-    const allMessages = systemPrompt ? [{ role: 'system', content: systemPrompt }, ...messages] : messages;
+    const systemMessages = messages.filter(message => message.role === 'system');
+    const conversationMessages = messages.filter(message => message.role !== 'system');
+    const recentMessages = conversationMessages.slice(-MAX_LOCAL_HISTORY_MESSAGES);
+    const allMessages = [
+      ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+      ...systemMessages,
+      ...recentMessages,
+    ];
     const response = await this.request('/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
