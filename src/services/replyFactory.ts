@@ -27,6 +27,7 @@ export interface FactoryEntry {
 export class ReplyFactoryService {
   private static readonly ENTRIES_KEY = 'shared_reply_factory_v1';
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
+  private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static writeQueue: Promise<unknown> = Promise.resolve();
 
   static normalize(value: string): string {
@@ -49,12 +50,20 @@ export class ReplyFactoryService {
     return result;
   }
 
-  static async getEntries(): Promise<FactoryEntry[]> {
-    const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
+  private static async readEntries(key: string): Promise<FactoryEntry[]> {
+    const raw = await AsyncStorage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) throw new Error('Shared reply factory data is invalid.');
     return parsed as FactoryEntry[];
+  }
+
+  static async getEntries(): Promise<FactoryEntry[]> {
+    return this.readEntries(this.ENTRIES_KEY);
+  }
+
+  private static privateKey(characterId: string): string {
+    return this.PRIVATE_PREFIX + characterId;
   }
 
   static async addReply(
@@ -107,7 +116,7 @@ export class ReplyFactoryService {
     });
   }
 
-  static async findReply(prompt: string): Promise<{ entry: FactoryEntry; reply: FactoryReply } | null> {
+  private static async findSharedReply(prompt: string): Promise<{ entry: FactoryEntry; reply: FactoryReply } | null> {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
@@ -181,15 +190,89 @@ export class ReplyFactoryService {
   static async consumePendingPrompt(
     characterId: string,
     response: string
-  ): Promise<string | null> {
+  ): Promise<{ prompt: string; scope: 'shared' | 'character' } | null> {
     const key = this.PENDING_PREFIX + characterId;
     const prompt = await AsyncStorage.getItem(key);
     if (!prompt) return null;
-    const saved = await this.addReply(prompt, response);
+
+    const scope = this.isCharacterSpecificReply(response) ? 'character' : 'shared';
+    const saved = scope === 'character'
+      ? await this.addPrivateReply(characterId, prompt, response)
+      : await this.addReply(prompt, response);
     if (!saved) return null;
     await AsyncStorage.removeItem(key);
-    return prompt;
+    return { prompt, scope };
   }
+
+  private static isCharacterSpecificReply(value: string): boolean {
+    const normalized = this.normalize(value);
+    return /(^| )(اسمي|عمري|ساكن|ساكنه|عايش|عايشه|اتولدت|مولود|مولوده|بحب|بكره|بفضل|عندي|اهلي|عيلتي|مراتي|جوزي|ابني|بنتي|شغلي|بشتغل|اشتغل|درست|سافرت|زرت|حياتي|تجربتي)( |$)/.test(normalized) ||
+      /(^| )انا من (اسكندريه|القاهره|الجيزه|طنطا|المنصوره|الاسماعليه|بورسعيد|السويس)( |$)/.test(normalized);
+  }
+
+  private static async addPrivateReply(
+    characterId: string,
+    prompt: string,
+    response: string
+  ): Promise<FactoryEntry | null> {
+    const cleanTrigger = prompt.trim().replace(/\\s+/g, ' ');
+    const cleanResponse = response.trim();
+    const normalizedTrigger = this.normalize(cleanTrigger);
+    if (!normalizedTrigger || !cleanResponse) return null;
+
+    const key = this.privateKey(characterId);
+    return this.enqueue(async () => {
+      const entries = await this.readEntries(key);
+      const now = new Date().toISOString();
+      const reply: FactoryReply = {
+        id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        text: cleanResponse,
+        attachments: [],
+        createdAt: now,
+      };
+      let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
+      if (entry) {
+        entry.replies = [reply];
+        entry.updatedAt = now;
+      } else {
+        entry = {
+          id: 'private_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          trigger: cleanTrigger,
+          normalizedTrigger,
+          kind: 'fact',
+          replies: [reply],
+          createdAt: now,
+          updatedAt: now,
+          useCount: 0,
+        };
+        entries.unshift(entry);
+      }
+      await AsyncStorage.setItem(key, JSON.stringify(entries));
+      return entry;
+    });
+  }
+
+  static async findReply(
+    characterId: string,
+    prompt: string
+  ): Promise<{ entry: FactoryEntry; reply: FactoryReply; scope: 'shared' | 'character' } | null> {
+    const normalized = this.normalize(prompt);
+    if (!normalized) return null;
+
+    const privateEntries = await this.readEntries(this.privateKey(characterId));
+    const privateEntry = privateEntries.find(item =>
+      item.replies.length > 0 &&
+      (item.normalizedTrigger === normalized ||
+        (' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' '))
+    );
+    if (privateEntry?.replies.length) {
+      return { entry: privateEntry, reply: privateEntry.replies[0], scope: 'character' };
+    }
+
+    const shared = await this.findSharedReply(prompt);
+    return shared ? { ...shared, scope: 'shared' } : null;
+  }
+
 
   static async deleteEntry(entryId: string): Promise<void> {
     await this.enqueue(async () => {
