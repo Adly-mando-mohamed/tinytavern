@@ -375,12 +375,28 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         const assistantIndex = messageIndex + 1;
         const pairedAssistant = updatedMessages[assistantIndex];
         if (pairedAssistant?.role === 'assistant') {
-          const learnedReply = await ReplyFactoryService.findReply(selectedCharacter.id, content);
+          const normalizedEditedMessage = ReplyFactoryService.normalize(content);
+          const conversationQuestion = ['اسالني سؤال', 'اسال سؤال', 'اسالني'].includes(normalizedEditedMessage)
+            ? await ConversationQuestionBankService.getRandomQuestion()
+            : null;
+          const learnedReply = conversationQuestion
+            ? null
+            : await ReplyFactoryService.findReply(selectedCharacter.id, content);
           let responseContent: string;
           let responseAttachments: MessageAttachment[] = [];
           let replyScope: 'shared' | 'character' | undefined;
 
-          if (learnedReply) {
+          if (conversationQuestion) {
+            responseContent = conversationQuestion.text;
+            setUnknownPrompt(null);
+            setTeachingMessageId(null);
+            setTeachingScope(null);
+          } else if (normalizedEditedMessage === 'اسالني سؤال' || normalizedEditedMessage === 'اسال سؤال' || normalizedEditedMessage === 'اسالني') {
+            responseContent = 'لسه مفيش أسئلة محادثة مفعّلة. تقدر تضيف أسئلة من Read my mind! 📚.';
+            setUnknownPrompt(null);
+            setTeachingMessageId(null);
+            setTeachingScope(null);
+          } else if (learnedReply) {
             responseContent = replaceCharacterVariables(
               learnedReply.reply.text,
               selectedCharacter.name,
