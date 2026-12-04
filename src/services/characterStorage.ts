@@ -7,6 +7,25 @@ const CHARACTERS_KEY = 'stored_characters';
 const CHARACTER_IMAGES_DIR = `${FileSystem.documentDirectory}character_images/`;
 
 export class CharacterStorageService {
+  private static writeQueue: Promise<void> = Promise.resolve();
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  private static async readCharacters(): Promise<StoredCharacter[]> {
+    const charactersJson = await AsyncStorage.getItem(CHARACTERS_KEY);
+    if (!charactersJson) return [];
+    const parsed: unknown = JSON.parse(charactersJson);
+    if (!Array.isArray(parsed)) throw new Error('Stored character data is not a list.');
+    return (parsed as StoredCharacter[]).map(char => ({
+      ...char,
+      createdAt: new Date(char.createdAt),
+      updatedAt: new Date(char.updatedAt),
+    }));
+  }
   
   // Initialize storage directory
   static async initializeStorage(): Promise<void> {
@@ -23,96 +42,83 @@ export class CharacterStorageService {
   // Get all stored characters
   static async getAllCharacters(): Promise<StoredCharacter[]> {
     try {
-      const charactersJson = await AsyncStorage.getItem(CHARACTERS_KEY);
-      if (!charactersJson) return [];
-      
-      const characters = JSON.parse(charactersJson);
-      return characters.map((char: any) => ({
-        ...char,
-        createdAt: new Date(char.createdAt),
-        updatedAt: new Date(char.updatedAt),
-      }));
+      return await this.enqueue(() => this.readCharacters());
     } catch (error) {
       console.error('Error getting characters:', error);
-      return [];
+      throw new Error('Stored character data could not be read safely.');
     }
   }
 
   // Save a character
   static async saveCharacter(character: Omit<StoredCharacter, 'id' | 'createdAt' | 'updatedAt'>): Promise<StoredCharacter> {
-    try {
-      await this.initializeStorage();
-      
-      const characters = await this.getAllCharacters();
-      const now = new Date();
-      
-      const newCharacter: StoredCharacter = {
-        ...character,
-        id: this.generateId(),
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      characters.push(newCharacter);
-      await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(characters));
-      
-      return newCharacter;
-    } catch (error) {
-      console.error('Error saving character:', error);
-      throw error;
-    }
+    return this.enqueue(async () => {
+      try {
+        await this.initializeStorage();
+        const characters = await this.readCharacters();
+        const now = new Date();
+        const newCharacter: StoredCharacter = {
+          ...character,
+          id: this.generateId(),
+          createdAt: now,
+          updatedAt: now,
+        };
+        characters.push(newCharacter);
+        await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(characters));
+        return newCharacter;
+      } catch (error) {
+        console.error('Error saving character:', error);
+        throw error;
+      }
+    });
   }
 
   // Update a character
   static async updateCharacter(id: string, updates: Partial<Pick<StoredCharacter, 'name' | 'card' | 'avatar'>>): Promise<StoredCharacter | null> {
-    try {
-      const characters = await this.getAllCharacters();
-      const characterIndex = characters.findIndex(char => char.id === id);
-      
-      if (characterIndex === -1) return null;
-      
-      characters[characterIndex] = {
-        ...characters[characterIndex],
-        ...updates,
-        updatedAt: new Date(),
-      };
-      
-      await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(characters));
-      return characters[characterIndex];
-    } catch (error) {
-      console.error('Error updating character:', error);
-      return null;
-    }
+    return this.enqueue(async () => {
+      try {
+        const characters = await this.readCharacters();
+        const characterIndex = characters.findIndex(char => char.id === id);
+        if (characterIndex === -1) return null;
+
+        characters[characterIndex] = {
+          ...characters[characterIndex],
+          ...updates,
+          updatedAt: new Date(),
+        };
+        await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(characters));
+        return characters[characterIndex];
+      } catch (error) {
+        console.error('Error updating character:', error);
+        throw error;
+      }
+    });
   }
 
   // Delete a character
   static async deleteCharacter(id: string): Promise<boolean> {
-    try {
-      const characters = await this.getAllCharacters();
-      const character = characters.find(char => char.id === id);
-      
-      if (!character) return false;
-      
-      // Delete avatar file if exists
-      if (character.avatar) {
-        try {
-          const avatarInfo = await FileSystem.getInfoAsync(character.avatar);
-          if (avatarInfo.exists) {
-            await FileSystem.deleteAsync(character.avatar);
+    return this.enqueue(async () => {
+      try {
+        const characters = await this.readCharacters();
+        const character = characters.find(char => char.id === id);
+        if (!character) return false;
+
+        const updatedCharacters = characters.filter(char => char.id !== id);
+        await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
+
+        if (character.avatar) {
+          try {
+            const avatarInfo = await FileSystem.getInfoAsync(character.avatar);
+            if (avatarInfo.exists) await FileSystem.deleteAsync(character.avatar);
+          } catch (avatarError) {
+            console.warn('Character was deleted, but avatar cleanup failed:', avatarError);
           }
-        } catch (avatarError) {
-          console.warn('Could not delete avatar file:', avatarError);
         }
+        return true;
+      } catch (error) {
+        console.error('Error deleting character:', error);
+        throw error;
       }
-      
-      const updatedCharacters = characters.filter(char => char.id !== id);
-      await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
-      
-      return true;
-    } catch (error) {
-      console.error('Error deleting character:', error);
-      return false;
-    }
+    });
   }
 
   // Get character by ID
@@ -156,13 +162,18 @@ export class CharacterStorageService {
       const characterId = this.generateId();
       const avatarPath = await this.saveCharacterAvatar(characterId, fileUri);
       
-      const newCharacter = await this.saveCharacter({
-        name: characterName,
-        card: characterCard,
-        avatar: avatarPath || undefined,
-      });
-      
-      return newCharacter;
+      try {
+        return await this.saveCharacter({
+          name: characterName,
+          card: characterCard,
+          avatar: avatarPath || undefined,
+        });
+      } catch (saveError) {
+        if (avatarPath) {
+          try { await FileSystem.deleteAsync(avatarPath, { idempotent: true }); } catch { /* best-effort rollback */ }
+        }
+        throw saveError;
+      }
     } catch (error) {
       console.error('Error importing character from PNG:', error);
       throw error;
@@ -244,16 +255,15 @@ export class CharacterStorageService {
 
   // Clear all characters (for debugging)
   static async clearAllCharacters(): Promise<void> {
-    try {
-      await AsyncStorage.removeItem(CHARACTERS_KEY);
-      
-      // Clean up image directory
-      const dirInfo = await FileSystem.getInfoAsync(CHARACTER_IMAGES_DIR);
-      if (dirInfo.exists) {
-        await FileSystem.deleteAsync(CHARACTER_IMAGES_DIR);
+    return this.enqueue(async () => {
+      try {
+        await AsyncStorage.removeItem(CHARACTERS_KEY);
+        const dirInfo = await FileSystem.getInfoAsync(CHARACTER_IMAGES_DIR);
+        if (dirInfo.exists) await FileSystem.deleteAsync(CHARACTER_IMAGES_DIR);
+      } catch (error) {
+        console.error('Error clearing characters:', error);
+        throw error;
       }
-    } catch (error) {
-      console.error('Error clearing characters:', error);
-    }
+    });
   }
 }
