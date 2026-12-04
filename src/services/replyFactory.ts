@@ -94,7 +94,7 @@ export class ReplyFactoryService {
   // Egyptian Arabic negation must be considered before matching a positive trigger.
   // Keep the scope local so a negation in one clause does not cancel a later clause.
   private static hasNegation(value: string): boolean {
-    return /(^| )(مش|موش|مفيش|مفيش|مبقاش|مبقتش|معدش|معدتش|مبقاش|مشهوش)( |$)/.test(value) ||
+    return /(^| )(مش|موش|مفيش|مبقاش|مبقتش|معدش|معدتش)( |$)/.test(value) ||
       /(^| )ما [^ ]+ش( |$)/.test(value) ||
       /(^| )(ابدا|أبدًا)( |$)/.test(value);
   }
