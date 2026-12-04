@@ -134,6 +134,19 @@ _Character selection, character details, character editing, and provider setting
 
 **Note**: For cloud deployments, just enter your domain (like `https://ollama.yourdomain.com`) and leave the port field empty.
 
+### Ollama on Android with Termux
+
+TinyTavern can start the Ollama server already installed in Termux without opening the Termux terminal each time.
+
+1. Open Termux once and make sure Ollama is installed and can run.
+2. In Termux, create or edit \`~/.termux/termux.properties\` and set \`allow-external-apps=true\`, then run \`termux-reload-settings\`.
+3. In Android Settings, open TinyTavern → App permissions → Additional permissions and allow **Run commands in Termux environment**.
+4. In TinyTavern, choose Ollama and use the **Start Ollama and load models** control.
+
+The integration starts Ollama bound to \`127.0.0.1:11434\`. It only stops an Ollama process whose PID was recorded when TinyTavern started it; an independently started Ollama process is left running. Stopping the server never deletes model files.
+
+Enabling external commands grants TinyTavern permission to execute commands in the Termux environment. Only enable this for an app you trust. Termux must remain installed; Android battery management may still stop background processes.
+
 ### Setting up AI Image Generation
 
 #### Compatible Services
