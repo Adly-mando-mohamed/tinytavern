@@ -486,7 +486,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.headerPlaceholder} />
       </View>
 
-      {activeTab !== 'factory' && (
+      {(activeTab === 'llm' || activeTab === 'image') && (
         <>
       <Card style={styles.statusCard}>
         <Card.Content>
