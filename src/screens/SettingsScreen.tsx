@@ -124,6 +124,12 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  useEffect(() => {
+    if (activeTab === 'llm' && settings) {
+      fetchModelsForProvider(provider, settings);
+    }
+  }, [activeTab, settings, provider]);
+
   const fetchOpenRouterModels = async (key: string) => {
     if (!key.trim()) return;
     
