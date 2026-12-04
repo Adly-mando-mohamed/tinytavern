@@ -167,3 +167,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [ ] Keep the 12-hour return-greeting threshold marked as an unvalidated product assumption; confirm whether it should remain fixed or become configurable before final behavior sign-off.
 
 - [x] Replace the duplicate readEntries(key) implementation with the distinct readStoredEntries(key) raw-storage reader, leaving one shared-library initializer readEntries(). Updated private migration, shared migration, and private lookup call sites; a source signature scan now finds no duplicate service method names (source-level only; no TypeScript command run).
+
+- [x] Add user-facing error handling for opening-message library favorite/enable/delete actions and question-bank enable/delete actions; reject oversized JSON files using the picker-reported size before reading them into memory. Add error handling to the remaining reply-factory inline edit/delete actions (source-level; runtime verification pending).
