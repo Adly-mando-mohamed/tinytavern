@@ -78,7 +78,7 @@ class TermuxOllamaModule : Module() {
       putExtra(RUN_COMMAND_ARGUMENTS, arrayOf("-lc", script))
       putExtra(RUN_COMMAND_WORKDIR, TERMUX_HOME)
       putExtra(RUN_COMMAND_BACKGROUND, true)
-      putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL", "TinyTavern Ollama")
+      putExtra("com.termux.execute.command_label", "TinyTavern Ollama")
     }
 
     try {
