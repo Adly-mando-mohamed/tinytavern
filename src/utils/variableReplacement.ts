@@ -58,9 +58,9 @@ export const replaceCharacterVariables = (
   let result = replaceVariables(text, { characterName, userName });
   // Template syntax: {{char:male form|female form}} and
   // {{user:masculine form|feminine form|neutral form}}.
-  result = result.replace(/\\{\\{char:([^|{}]*)\\|([^{}]*)\\}\\}/gi,
+  result = result.replace(/\{\{char:([^|{}]*)\|([^{}]*)\}\}/gi,
     (_match, male: string, female: string) => botGender === 'male' ? male : female);
-  result = result.replace(/\\{\\{user:([^|{}]*)\\|([^|{}]*)\\|([^{}]*)\\}\\}/gi,
+  result = result.replace(/\{\{user:([^|{}]*)\|([^|{}]*)\|([^{}]*)\}\}/gi,
     (_match, masculine: string, feminine: string, neutral: string) =>
       userAddressGender === 'masculine' ? masculine :
       userAddressGender === 'feminine' ? feminine : neutral);
