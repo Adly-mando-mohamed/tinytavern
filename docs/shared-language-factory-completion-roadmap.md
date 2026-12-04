@@ -44,8 +44,8 @@ Status date: 2026-12-04
 - [x] Add additive entry/reply origin and lifecycle metadata, backward-compatible v5 migration, provenance display, and matching gates for non-usable statuses (source-level implementation; not runtime-tested).
 - [x] Add user controls to change entry/reply lifecycle status (draft/review/approve/disable/archive), with explicit confirmation and an in-place recovery path by changing archived content back to an active status. Source-level only; not runtime-tested.
 - [ ] Add aliases/context fields only after schema and migration design is settled.
-- [ ] Decide whether favorite replies should remain visual bookmarks or influence response ranking; do not silently change ranking.
-- [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
+- [x] Keep favorites as visual bookmarks only; they do not change response ranking or bypass enabled/lifecycle filters.
+- [x] Keep an entry when its last reply is deleted; it remains visible as an empty trigger, cannot match without a usable reply, and can be reused or explicitly deleted.
 
 ### B. Matcher and response quality
 - [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; initial clause-aware safeguards and regression fixtures are now present, with execution and broader semantic review still pending.
