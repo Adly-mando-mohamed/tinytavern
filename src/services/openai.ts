@@ -39,8 +39,6 @@ export class OpenAIService {
   async sendMessage(model: string, messages: Array<{ role: string; content: string }>, systemPrompt?: string): Promise<ChatResponse> {
     try {
       console.log('Sending message with OpenAI model:', model);
-      console.log('Messages:', messages);
-      console.log('System prompt:', systemPrompt);
       
       // Prepare messages with system prompt if provided
       const allMessages = systemPrompt 
@@ -65,12 +63,10 @@ export class OpenAIService {
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('OpenAI API Error Response:', errorText);
         throw new Error(`Failed to send message: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
       const data = await response.json();
-      console.log('OpenAI API Response:', data);
       return data;
     } catch (error) {
       console.error('Error sending message to OpenAI:', error);
