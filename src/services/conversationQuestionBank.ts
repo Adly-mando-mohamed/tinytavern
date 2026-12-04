@@ -35,6 +35,7 @@ export class ConversationQuestionBankService {
     const legacy = entries
       .flatMap(entry => entry.replies.map(reply => ({ entry, reply })))
       .filter(({ entry, reply }) =>
+        typeof reply.text === 'string' && reply.text.trim().length > 0 &&
         !deletedIds.has(reply.id) && (
           this.LEGACY_IDS.test(reply.id) ||
           entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')
