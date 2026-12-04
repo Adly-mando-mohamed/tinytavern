@@ -207,13 +207,17 @@ export class ReplyFactoryService {
           lastUsedAt?: string;
         }>) {
           if (!legacy.prompt?.trim()) continue;
+          const attachments = Array.isArray(legacy.attachments) ? legacy.attachments : [];
+          const response = legacy.response || '';
+          if (!response.trim() && attachments.length === 0) continue;
           const normalizedTrigger = this.normalize(legacy.prompt);
           if (!normalizedTrigger || entries.some(entry => entry.normalizedTrigger === normalizedTrigger)) continue;
           const now = new Date().toISOString();
+          const legacyId = legacy.id || 'legacy_private_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
           const reply: FactoryReply = {
-            id: (legacy.id || 'legacy_private_' + Date.now()) + '_reply',
-            text: legacy.response || '',
-            attachments: Array.isArray(legacy.attachments) ? legacy.attachments : [],
+            id: legacyId + '_reply',
+            text: response,
+            attachments,
             createdAt: legacy.createdAt || now,
             origin: 'legacy_unclassified',
             status: 'approved',
@@ -221,7 +225,7 @@ export class ReplyFactoryService {
             schemaVersion: 1,
           };
           entries.push({
-            id: legacy.id || 'legacy_private_' + Date.now(),
+            id: legacyId,
             trigger: legacy.prompt.trim(),
             normalizedTrigger,
             kind: 'fact',
