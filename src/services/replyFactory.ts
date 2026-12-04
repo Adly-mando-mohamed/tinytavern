@@ -878,11 +878,16 @@ export class ReplyFactoryService {
       if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
       const now = new Date().toISOString();
       const entry = entries[index];
+      const isBuiltInEntry = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
       if (status === 'approved' && (
-        this.isCharacterSpecificTrigger(entry.trigger) || entry.replies.some(reply =>
-          (reply.status === undefined || reply.status === 'approved') &&
-          this.isCharacterSpecificReply(reply.text)
-        )
+        (!isBuiltInEntry && this.isCharacterSpecificTrigger(entry.trigger)) ||
+        entry.replies.some(reply => {
+          const isBuiltInReply = reply.origin === 'built_in' ||
+            reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_');
+          return !isBuiltInReply &&
+            (reply.status === undefined || reply.status === 'approved') &&
+            this.isCharacterSpecificReply(reply.text);
+        })
       )) {
         throw new Error('لا يمكن اعتماد مدخل يحتوي على عبارة أو رد شخصي في المكتبة المشتركة.');
       }
@@ -909,8 +914,12 @@ export class ReplyFactoryService {
       const now = new Date().toISOString();
       const entry = entries[entryIndex];
       const targetReply = entry.replies[replyIndex];
+      const isBuiltInEntry = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
+      const isBuiltInReply = targetReply.origin === 'built_in' ||
+        targetReply.id.startsWith('reply_seed_') || targetReply.id.startsWith('reply_question_v4_');
       if (status === 'approved' && (
-        this.isCharacterSpecificTrigger(entry.trigger) || this.isCharacterSpecificReply(targetReply.text)
+        (!isBuiltInEntry && this.isCharacterSpecificTrigger(entry.trigger)) ||
+        (!isBuiltInReply && this.isCharacterSpecificReply(targetReply.text))
       )) {
         throw new Error('لا يمكن اعتماد رد شخصي داخل المكتبة المشتركة.');
       }
