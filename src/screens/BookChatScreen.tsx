@@ -364,7 +364,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const renderMessageContent = (content: string, isUserChoice: boolean, messageId: string) => {
     // Split content by image markdown pattern
     const imageRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
-    const parts = [];
+    const parts: Array<
+      | { type: 'text'; content: string; key: string }
+      | { type: 'image'; alt: string; uri: string; key: string; messageId: string }
+    > = [];
     let lastIndex = 0;
     let match;
 
