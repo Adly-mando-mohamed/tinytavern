@@ -444,7 +444,7 @@ export class ReplyFactoryService {
             replies: entry.replies.map(reply => {
               const isBuiltInReply = reply.origin === 'built_in' ||
                 reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_');
-              const personalReply = !isBuiltIn && !isBuiltInReply && this.isCharacterSpecificReply(reply.text);
+              const personalReply = !isBuiltInReply && this.isCharacterSpecificReply(reply.text);
               const quarantineReply = (personalTrigger || personalReply) &&
                 (reply.status === undefined || reply.status === 'approved');
               return {
