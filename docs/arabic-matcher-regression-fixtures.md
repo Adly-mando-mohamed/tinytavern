@@ -56,6 +56,18 @@ Status: documentation only. These cases have not been executed.
 - A private correction must remain scoped to the selected character.
 - Personal-looking trigger text and response text must be blocked from shared storage.
 
+## Shared-trigger privacy and migration cases
+
+- Generic trigger `عندي فكرة` is allowed in the shared library.
+- Generic trigger `عندي سؤال` is allowed in the shared library.
+- Personal trigger `عندي مرض` is rejected from shared storage.
+- A response containing `بحب القراءة` is rejected from shared storage as a personal preference.
+- Deleting a built-in starter entry must leave a tombstone and must not restore it on a later starter-version migration.
+- Deleting one built-in starter reply must not restore that reply on a later starter-version migration.
+- A private chat attachment must be stored under the selected character's media directory.
+- If the user explicitly submits that edited reply to shared review, its attachment must be copied into shared media storage; the shared record must not point into the character-private directory.
+- Migrating conversation questions must preserve disabled status from either the old parent entry or the individual reply.
+
 ## Important known limits
 
 - Attached negation uses a curated lexicon, not full Egyptian Arabic morphology. Add variants only with positive and negative counterexamples.
