@@ -159,7 +159,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const continueStory = async () => {
-      const continueStory = async () => {
     if (!inputText.trim() || !settings || storyInProgressRef.current) return;
     storyInProgressRef.current = true;
     const requestId = bookLoadRequestRef.current;
