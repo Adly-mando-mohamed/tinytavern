@@ -1,7 +1,7 @@
 # Shared Factory Content Taxonomy and Provenance
 
 Branch: `feature/shared-reply-factory`
-Status: design decision; implementation and migration remain pending.
+Status: design baseline; metadata/lifecycle implementation and explicit teaching-scope UI are now present at source level. Runtime verification remains pending.
 Scope: shared factory records only. Character-private learning remains in its existing per-character store.
 
 ## 1. Keep three independent concepts separate
@@ -77,14 +77,14 @@ When metadata is implemented:
 - Private learned entries currently use `kind: 'fact'`, which is acceptable only because they are stored under a character-specific key and never enter the shared library.
 - Shared `addReply` currently uses a text heuristic to reject likely personal replies, while the teaching path can infer scope and save immediately. This is not yet the explicit preview-and-confirm scope choice described above; it remains an implementation gap.
 - `FactoryReply` currently has favorite/enabled flags but no origin/status metadata.
-- The shared editor currently creates active content directly. A future review lifecycle must not change that behavior until its UI can clearly explain and confirm the state transition.
+- The shared editor currently creates active content directly. The lifecycle UI now allows explicit draft/review/approve/disable/archive transitions with confirmation; newly edited content retains its existing active-creation behavior.
 
 ## 5. Work still required
 
-- Implement additive metadata types and backward-compatible migration.
-- Add clear origin/status display and editing controls in the detail view.
-- Make the teaching flow preview the proposed answer and require explicit shared/private scope confirmation.
-- Add safe status filtering and ensure draft/pending/disabled/archived content cannot match.
+- [x] Implement additive metadata types and backward-compatible migration (source-level).
+- [x] Add clear origin/status display and editing controls in the detail view (source-level).
+- [x] Make the teaching flow preview the proposed answer and require explicit shared/private scope confirmation (source-level).
+- [x] Add matcher gates so draft/pending/disabled/archived content cannot match (source-level).
 - Reconcile the complete original user-supplied Egyptian Arabic content batches before expanding the starter seed. The current available project notes summarize those batches but do not preserve their complete exact wording; do not invent replacements and present them as user-supplied.
 - Keep facts separate from conversation questions, teaching prompts, and character-private facts.
 - Add migration and matching fixtures later, after the implementation is complete and the user separately authorizes tests.
