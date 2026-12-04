@@ -89,6 +89,7 @@ export class CharacterLearningService {
   }
 
   static async copyAttachmentsToShared(attachments: MessageAttachment[]): Promise<MessageAttachment[]> {
+    if (attachments.length === 0) return [];
     const documentDirectory = FileSystem.documentDirectory;
     if (!documentDirectory) throw new Error('App document storage is unavailable.');
     const sharedDirectory = documentDirectory + 'character_learning/__shared__/';
