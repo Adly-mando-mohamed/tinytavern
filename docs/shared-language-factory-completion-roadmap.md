@@ -4,6 +4,11 @@ Branch: `feature/shared-reply-factory`
 Purpose: keep the full agreed scope visible through implementation so work does not drift into premature testing/building.
 Status date: 2026-12-04
 
+## Product naming
+
+- App display name: Frog. Keep the existing Android application ID `com.virkill.tinytavern` and Expo slug stable for this rename to avoid breaking installed-app identity, stored data, or EAS project linkage.
+- Shared factory product name: Read my mind! 📚.
+
 ## Working rules
 
 - Do not merge this branch into `feature/character-learning-media` without explicit user permission.
@@ -11,6 +16,8 @@ Status date: 2026-12-04
 - At the eventual test/build checkpoint, first reconcile this roadmap against the original requirements and all related project notes. Report completed items, remaining gaps, risks, and exact verification plan before asking.
 - Preserve the existing visual language, RTL behavior, character-private memory boundaries, independent image generation, and interactive-book model path.
 - Keep changes incremental and review each changed source file; static inspection is not a substitute for tests.
+
+- [x] Product naming decision recorded and app display name changed to Frog; factory branding changed to Read my mind! 📚 (source-level; icon asset integration remains pending).
 
 ## Completed implementation slices
 
