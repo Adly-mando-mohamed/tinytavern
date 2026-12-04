@@ -177,3 +177,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Make the suggestion-review approval button label accurately distinguish approving a reply under an already-approved entry from approving a reply alone while its parent remains draft/pending/disabled/archived; do not imply that the parent is activated (source-level; runtime verification pending).
 
 - [x] Prevent profile-loading from triggering a second concurrent chat-history/first-greeting load for the same character. The chat loader now reads the latest profile through a ref while its effect is keyed only to character changes, reducing duplicate greeting selection and competing history writes (source-level; runtime verification pending).
+
+- [x] Route manually attached media added through the shared reply editor into pending review instead of making it globally available immediately; text-only editor replies retain their existing approval path (source-level; runtime verification pending).
