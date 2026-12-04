@@ -447,7 +447,9 @@ export class ReplyFactoryService {
             schemaVersion: 1,
             replies: entry.replies.map(reply => {
               const seededText = seededReplyText.get(reply.id);
+              const legacyRevision = this.LEGACY_REPLY_REVISIONS[reply.id];
               const isUnmodifiedBuiltInReply = seededText === reply.text ||
+                legacyRevision?.from === reply.text ||
                 (reply.id.startsWith('reply_question_v4_') && !this.isCharacterSpecificReply(reply.text));
               const personalReply = !isUnmodifiedBuiltInReply && this.isCharacterSpecificReply(reply.text);
               const quarantineReply = (personalTrigger || personalReply) &&
