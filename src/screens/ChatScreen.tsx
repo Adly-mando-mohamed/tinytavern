@@ -205,6 +205,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         responseAttachments = learnedReply.reply.attachments || [];
         replyScope = learnedReply.scope;
         setUnknownPrompt(null);
+        setTeachingMessageId(null);
       } else {
         const normalized = ReplyFactoryService.normalize(userMessage.content);
         const tokens = normalized.split(' ').filter(Boolean);
@@ -216,6 +217,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
           setUnknownPrompt(userMessage.content);
+          setTeachingResponse('');
           needsTeaching = true;
           responseContent = 'ممكن تعلّمني أرد عليك بإيه؟';
         }
@@ -270,7 +272,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           onPress: async () => {
             setMessages([]);
             setUnknownPrompt(null);
-            setTeachDialogVisible(false);
+            setTeachingMessageId(null);
+            setTeachingResponse('');
             await StorageService.clearMessages(selectedCharacter?.id);
           },
         },
