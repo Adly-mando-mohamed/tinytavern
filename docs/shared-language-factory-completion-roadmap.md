@@ -84,6 +84,7 @@ Status date: 2026-12-04
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
 - [ ] Assess virtualization/performance before the library grows beyond practical ScrollView limits.
 - [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
+- [x] Keep chat-edit media in the current character's storage and copy media into shared storage when a reply is promoted to the shared library, avoiding shared records that point into a character-private folder (source-level; not runtime-tested).
 - [ ] Review media type support and storage lifecycle; do not label image-only picker support as verified GIF support.
 
 ### F. Final source review before asking for tests/build
