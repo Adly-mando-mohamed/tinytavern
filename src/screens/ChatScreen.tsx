@@ -125,6 +125,41 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         await StorageService.saveMessages([firstMessage], characterId);
       } else {
         if (requestId !== characterLoadRequestRef.current) return;
+        const lastMessage = savedMessages[savedMessages.length - 1];
+        const lastMessageTime = lastMessage ? new Date(lastMessage.timestamp).getTime() : 0;
+        const returnedAfterLongPause = Number.isFinite(lastMessageTime) &&
+          lastMessageTime > 0 &&
+          Date.now() - lastMessageTime >= 12 * 60 * 60 * 1000;
+        if (returnedAfterLongPause && selectedCharacter) {
+          const opening = await ConversationLibraryService.getOpeningMessage({
+            characterId,
+            isReturning: true,
+            lastMessageAt: new Date(lastMessageTime),
+            allowRomantic: Boolean(
+              selectedCharacter.card.data.tags?.some(tag => /romance|romantic|رومانسي/i.test(tag)) ||
+              /romance|romantic|رومانسي/i.test(selectedCharacter.card.data.personality || '')
+            ),
+          });
+          if (requestId !== characterLoadRequestRef.current) return;
+          if (opening) {
+            const returnMessage: Message = {
+              id: 'return_message_' + Date.now(),
+              role: 'assistant',
+              content: replaceCharacterVariables(
+                opening.text,
+                selectedCharacter.name,
+                userProfile?.name || 'User',
+                selectedCharacter.card.data.botGender || 'female',
+                selectedCharacter.card.data.userAddressGender || 'neutral'
+              ),
+              timestamp: new Date(),
+            };
+            const returnedMessages = [...savedMessages, returnMessage];
+            setMessages(returnedMessages);
+            await StorageService.saveMessages(returnedMessages, characterId);
+            return;
+          }
+        }
         setMessages(savedMessages);
       }
     } catch (error) {
