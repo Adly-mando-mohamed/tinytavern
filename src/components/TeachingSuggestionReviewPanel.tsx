@@ -44,8 +44,8 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
       { text: 'رجوع', style: 'cancel' },
       { text: 'اعتماد', onPress: async () => {
         try {
+          // Review only this suggestion. Never approve the whole entry as a side effect.
           await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'approved');
-          if (item.entry.status === 'pending_review') await ReplyFactoryService.setEntryStatus(item.entry.id, 'approved');
           await load();
         } catch (error) { Alert.alert('تعذر الاعتماد', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
       } },
@@ -59,8 +59,8 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
       { text: 'إلغاء', style: 'cancel' },
       { text: 'أرشفة الاقتراح', style: 'destructive', onPress: async () => {
         try {
+          // Archive only this suggestion; sibling replies and entry status stay unchanged.
           await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'archived');
-          if (item.entry.status === 'pending_review') await ReplyFactoryService.setEntryStatus(item.entry.id, 'archived');
           await load();
         } catch (error) { Alert.alert('تعذر أرشفة الاقتراح', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
       } },
@@ -81,6 +81,7 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • المصدر: تعليم المستخدم • النطاق: المكتبة المشتركة</Paragraph>
           {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
           {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
+          {item.entry.status === 'pending_review' || item.entry.status === 'draft' ? <Paragraph style={styles.warning}>حالة المدخل نفسه «{item.entry.status === 'draft' ? 'مسودة' : 'قيد المراجعة'}»؛ مراجعة الرد هنا لا تعتمد المدخل تلقائيًا.</Paragraph> : null}
           <View style={styles.actions}>
             <Button mode="contained" onPress={() => approve(item)}>اعتماد وإتاحة</Button>
             <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
