@@ -1,4 +1,4 @@
-# Shared Language Factory — UX and Architecture Notes
+# Read my mind! 📚 — UX and Architecture Notes
 
 Status: design baseline for `feature/shared-reply-factory`.
 Scope: ordinary character chat and shared language factory only. Interactive books remain on their existing model path. Image generation remains independent.
@@ -15,7 +15,7 @@ Scope: ordinary character chat and shared language factory only. Interactive boo
 ## User-facing information architecture
 
 - Conversation: ordinary chat remains visually unchanged. A low-pressure learning suggestion may appear only when useful, and never auto-saves the next message.
-- Factory home: concise overview, search, recent additions, pending suggestions, and links to Library, Questions, Character usage, and Quality.
+- Read my mind! 📚 home: concise overview, search, recent additions, pending suggestions, and links to Library, Questions, Character usage, and Quality.
 - Library: browse/search by category and content type; inspect triggers, variants, gender forms, context, provenance, status, and usage. Add/edit/disable/archive entries without navigating through multiple modal layers.
 - Conversation questions: a dedicated collection for icebreakers and follow-up questions. Keep it separate from teaching prompts that ask the user to provide a missing bot response.
 - Teaching prompts: a separate workflow. The bot asks a specific teaching question; the user's answer is explicitly treated as a proposed bot response. Preview the result and choose shared-library or character-private scope before saving.
