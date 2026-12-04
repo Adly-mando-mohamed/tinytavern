@@ -105,12 +105,22 @@ export class ReplyFactoryService {
       .trim();
   }
 
-  // Egyptian Arabic negation must be considered before matching a positive trigger.
-  // Keep the scope local so a negation in one clause does not cancel a later clause.
+  // Keep the attached-negation vocabulary explicit: a generic trailing-ش rule
+  // would misclassify ordinary words such as "معلش".
+  private static isNegationToken(word: string): boolean {
+    return [
+      'مش', 'موش', 'مفيش', 'مبقاش', 'مبقتش', 'معدش', 'معدتش', 'ابدا',
+      'مبحبش', 'بحبش', 'معرفش', 'مقدرش', 'مفهمتش', 'منفعش', 'مشفتش',
+      'مروحتش', 'مجيتش', 'مقولتش', 'مسمعتش', 'مكلتش', 'مشربتش',
+      'معنديش', 'معندوش', 'معندهاش', 'مستحملش', 'مشتغلتش', 'مذاكرتش',
+      'مقابلتش',
+    ].includes(word);
+  }
+
   private static hasNegation(value: string): boolean {
-    return /(^| )(مش|موش|مفيش|مبقاش|مبقتش|معدش|معدتش)( |$)/.test(value) ||
-      /(^| )ما [^ ]+ش( |$)/.test(value) ||
-      /(^| )(ابدا|أبدًا)( |$)/.test(value);
+    const words = value.split(' ').filter(Boolean);
+    return words.some(word => this.isNegationToken(word)) ||
+      words.some((word, index) => word === 'ما' && Boolean(words[index + 1]?.endsWith('ش')));
   }
 
   private static isNegatedOccurrence(query: string, trigger: string): boolean {
@@ -119,16 +129,29 @@ export class ReplyFactoryService {
     const triggerWords = trigger.split(' ').filter(Boolean);
     if (!triggerWords.length || triggerWords.length > words.length) return false;
 
+    let foundOccurrence = false;
     for (let start = 0; start <= words.length - triggerWords.length; start += 1) {
       const matches = triggerWords.every((word, offset) => words[start + offset] === word);
       if (!matches) continue;
-      const prefix = words.slice(Math.max(0, start - 2), start);
-      if (prefix.some(word =>
-        ['مش', 'موش', 'مفيش', 'مبقاش', 'مبقتش', 'معدش', 'معدتش', 'ولا'].includes(word)
-      )) return true;
-      if (start >= 2 && words[start - 2] === 'ما' && words[start - 1].endsWith('ش')) return true;
+      foundOccurrence = true;
+      const prefix = words.slice(Math.max(0, start - 5), start);
+      const contrastIndex = prefix.reduce((last, word, index) =>
+        ['بس', 'لكن', 'انما', 'مع ذلك'].includes(word) ? index : last, -1);
+      const scopedPrefix = contrastIndex >= 0 ? prefix.slice(contrastIndex + 1) : prefix;
+      const hasScopedNegation = scopedPrefix.some((word, index) =>
+        this.isNegationToken(word) ||
+        (word === 'ما' && Boolean(scopedPrefix[index + 1]?.endsWith('ش')))
+      );
+      // If the same phrase occurs in both negative and positive clauses,
+      // allow the positive occurrence rather than rejecting the whole message.
+      if (!hasScopedNegation) return false;
     }
-    return false;
+    return foundOccurrence;
+  }
+
+  private static hasMixedPolarityContrast(value: string): boolean {
+    return this.hasNegation(value) &&
+      value.split(' ').some(word => ['بس', 'لكن', 'انما'].includes(word));
   }
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -506,6 +529,8 @@ export class ReplyFactoryService {
     }
 
     if (!match) {
+      // The fuzzy scorer has no clause model; abstain rather than crossing a contrastive polarity boundary.
+      if (this.hasMixedPolarityContrast(normalized)) return null;
       const queryTokens = new Set(normalized.split(' ').filter(Boolean));
       if (queryTokens.size < 2 || normalized.length < 8) return null;
 
