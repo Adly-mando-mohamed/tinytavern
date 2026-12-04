@@ -465,7 +465,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               content,
               editingMessage.attachments,
               'phrase',
-              'user_taught'
+              'user_taught',
+              'pending_review'
             );
           } else {
             Alert.alert(
