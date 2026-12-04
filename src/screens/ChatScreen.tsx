@@ -532,11 +532,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     }
     if (!teachingResponse.trim()) return;
 
-    const looksPersonal = ReplyFactoryService.isCharacterSpecificReplyText(teachingResponse);
+    const looksPersonal = ReplyFactoryService.isCharacterSpecificTriggerText(unknownPrompt || '') ||
+      ReplyFactoryService.isCharacterSpecificReplyText(teachingResponse);
     if (teachingScope === 'shared' && looksPersonal) {
       Alert.alert(
         'تنبيه خصوصية',
-        'الرد ممكن يحتوي على معلومة شخصية، لذلك مش هنسمح بإضافته للمكتبة المشتركة بهذه الصياغة. تقدر تحفظه في ذاكرة الشخصية الحالية أو تلغي وتعيد صياغته كمعلومة عامة.',
+        'العبارة أو الرد ممكن يحتوي على معلومة شخصية، لذلك مش هنسمح بإضافته للمكتبة المشتركة بهذه الصياغة. تقدر تحفظه في ذاكرة الشخصية الحالية أو تلغي وتعيد صياغته كمعلومة عامة.',
         [
           { text: 'إلغاء وإعادة الصياغة', style: 'cancel' },
           { text: 'حفظ في ذاكرة الشخصية', onPress: () => persistTaughtReply('character') },
