@@ -527,9 +527,13 @@ export const ReplyFactoryPanel: React.FC = () => {
                     <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
                       <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
                       <Button compact mode="contained" onPress={async () => {
-                        await ReplyFactoryService.updateReply(entry.id, reply.id, editingReply.text);
-                        setEditingReply(null);
-                        await loadEntries();
+                        try {
+                          await ReplyFactoryService.updateReply(entry.id, reply.id, editingReply.text);
+                          setEditingReply(null);
+                          await loadEntries();
+                        } catch (error) {
+                          Alert.alert('تعذر حفظ الرد', error instanceof Error ? error.message : 'حصل خطأ أثناء تحديث الرد.');
+                        }
                       }} disabled={!editingReply.text.trim()}>حفظ</Button>
                     </View>
                   </>
@@ -545,7 +549,10 @@ export const ReplyFactoryPanel: React.FC = () => {
                     <IconButton icon="pencil-outline" size={17} onPress={() => setEditingReply({ entryId: entry.id, replyId: reply.id, text: reply.text })} />
                     <IconButton icon="delete-outline" size={17} onPress={() => Alert.alert('حذف الرد', 'تحذف الرد ده بس؟', [
                       { text: 'إلغاء', style: 'cancel' },
-                      { text: 'حذف', style: 'destructive', onPress: async () => { await ReplyFactoryService.deleteReply(entry.id, reply.id); await loadEntries(); } },
+                      { text: 'حذف', style: 'destructive', onPress: async () => {
+                        try { await ReplyFactoryService.deleteReply(entry.id, reply.id); await loadEntries(); }
+                        catch (error) { Alert.alert('تعذر حذف الرد', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
+                      } },
                     ])} />
                   </View>
                 )}
