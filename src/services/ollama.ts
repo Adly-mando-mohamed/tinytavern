@@ -47,7 +47,7 @@ export class OllamaService {
   ): Promise<string> {
     try {
       // Convert messages to Ollama format
-      const ollamaMessages = messages.map(msg => ({
+      const ollamaMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = messages.map(msg => ({
         role: msg.role,
         content: msg.content,
       }));
