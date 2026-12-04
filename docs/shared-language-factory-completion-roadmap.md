@@ -206,3 +206,6 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [x] Port the three additional Arabic matcher fixtures from the latest main documentation commit (25c814e, imperative ابدأ, and the مع ذلك contrast cases) into this feature branch's richer fixture matrix. This was a file-level documentation update only; no branch merge or rebase was performed.
 - [ ] Before any eventual merge, reconcile the current branch divergence: as checked on 2026-12-05, feature/shared-reply-factory was 414 commits ahead of main and 1 commit behind. The one newer main commit is the Arabic matcher fixture documentation commit noted above; its additional cases are now copied into this branch, but commit ancestry remains divergent and no merge has been done.
+
+- [x] Remove full chat messages, system prompts, provider response payloads, and character-card metadata/PNG payload fragments from debug logs. Provider failures now expose HTTP status without echoing raw error bodies into alerts/logs (source-level; runtime verification pending).
+- [x] Review Android Termux/Ollama command integration: it checks installation and RUN_COMMAND permission, invokes only fixed start/stop scripts, binds Ollama to 127.0.0.1, and does not interpolate user-supplied command text (source review only; Android verification pending).
