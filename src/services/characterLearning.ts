@@ -44,7 +44,10 @@ export class CharacterLearningService {
   private static async getReplies(characterId: string): Promise<CharacterLearnedReply[]> {
     try {
       const raw = await AsyncStorage.getItem(this.key(characterId));
-      return raw ? JSON.parse(raw) as CharacterLearnedReply[] : [];
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error('Character learning data is not a list.');
+      return parsed as CharacterLearnedReply[];
     } catch (error) {
       console.error('Error reading character learning data:', error);
       throw new Error('Character learning data could not be read safely.');
