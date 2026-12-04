@@ -497,7 +497,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       if (replyScope === 'character') {
         await ReplyFactoryService.addCharacterReply(selectedCharacter.id, unknownPrompt, response);
       } else {
-        await ReplyFactoryService.addReply(unknownPrompt, response, [], 'phrase', 'user_taught');
+        await ReplyFactoryService.addReply(unknownPrompt, response, [], 'phrase', 'user_taught', 'pending_review');
+      }
+
+      if (replyScope === 'shared') {
+        Alert.alert('تم إرسال الاقتراح للمراجعة', 'مش هيظهر في ردود الشخصيات إلا بعد اعتماده من قسم «مقترحات تحتاج مراجعة».');
       }
 
       const updatedMessages = messages.map(message => message.id === teachingMessageId
@@ -507,7 +511,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             userProfile?.name || 'User',
             selectedCharacter.card.data.botGender || 'female',
             selectedCharacter.card.data.userAddressGender || 'neutral'
-          ), attachments: [], replyScope, timestamp: new Date() }
+          ), attachments: [], ...(replyScope === 'character' ? { replyScope } : {}), timestamp: new Date() }
         : message);
       setMessages(updatedMessages);
       await saveMessages(updatedMessages);
