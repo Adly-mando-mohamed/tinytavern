@@ -160,3 +160,8 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Serialize per-character private-reply lookup through the same service queue as private-reply writes, preventing a lookup from racing a same-process write (source-level; runtime verification pending).
 - [ ] Review remaining ChatScreen edit/teaching flows for stale character-switch side effects and storage-error reporting.
 - [ ] Review all changed source files for accidental duplicate/out-of-scope code and finish the end-to-end source audit before requesting any validation/build approval.
+
+- [x] Make chat message-save failures observable by rethrowing after logging, so send/edit/teaching flows can report persistence failures instead of silently treating them as success; add user-facing handling to destructive chat actions (source-level; runtime verification pending).
+- [x] Guard edit attachment picker results and edited-message reply lookups against character changes; save teaching corrections to the originating character ID and update visible state only if that character remains active (source-level; runtime verification pending).
+- [ ] Review the separate interactive-book screen's async load/save race and swallowed save errors. Its provider/model request path was inspected and left unchanged to preserve the interactive-book flow.
+- [ ] Keep the 12-hour return-greeting threshold marked as an unvalidated product assumption; confirm whether it should remain fixed or become configurable before final behavior sign-off.
