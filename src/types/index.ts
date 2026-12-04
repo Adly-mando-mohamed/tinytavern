@@ -12,6 +12,7 @@ export interface Message {
   content: string;
   timestamp: Date;
   attachments?: MessageAttachment[];
+  replyScope?: 'shared' | 'character';
 }
 
 export interface OpenRouterModel {
