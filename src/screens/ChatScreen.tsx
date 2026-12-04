@@ -335,30 +335,38 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     setMessages(updatedMessages);
     await saveMessages(updatedMessages);
 
-    if (selectedCharacter && originalMessage?.role === 'assistant' && messageIndex >= 0) {
-      let originalPrompt = '';
-      for (let index = messageIndex - 1; index >= 0; index -= 1) {
-        if (messages[index].role === 'user') {
-          originalPrompt = messages[index].content;
-          break;
+    try {
+      if (selectedCharacter && originalMessage?.role === 'assistant' && messageIndex >= 0) {
+        let originalPrompt = '';
+        for (let index = messageIndex - 1; index >= 0; index -= 1) {
+          if (messages[index].role === 'user') {
+            originalPrompt = messages[index].content;
+            break;
+          }
+        }
+        if (originalPrompt.trim()) {
+          if (originalMessage.replyScope === 'character') {
+            await ReplyFactoryService.addCharacterReply(
+              selectedCharacter.id,
+              originalPrompt,
+              content,
+              editingMessage.attachments
+            );
+          } else {
+            await ReplyFactoryService.addReply(
+              originalPrompt,
+              content,
+              editingMessage.attachments
+            );
+          }
         }
       }
-      if (originalPrompt.trim()) {
-        if (originalMessage.replyScope === 'character') {
-          await ReplyFactoryService.addCharacterReply(
-            selectedCharacter.id,
-            originalPrompt,
-            content,
-            editingMessage.attachments
-          );
-        } else {
-          await ReplyFactoryService.addReply(
-            originalPrompt,
-            content,
-            editingMessage.attachments
-          );
-        }
-      }
+    } catch (error) {
+      console.error('Could not save edited reply to the factory:', error);
+      Alert.alert(
+        'لم يتم تحديث المصنع',
+        error instanceof Error ? error.message : 'تم تعديل الرسالة، لكن تعذر حفظ الرد في المصنع.'
+      );
     }
 
     setEditingMessage(null);
