@@ -160,10 +160,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const continueStory = async () => {
       const continueStory = async () => {
-    if (!choiceText || !settings || storyInProgressRef.current) return;
+    if (!inputText.trim() || !settings || storyInProgressRef.current) return;
     storyInProgressRef.current = true;
     const requestId = bookLoadRequestRef.current;
-    const bookAtStart = bookAtStart;
+    const bookAtStart = selectedBook;
     const bookId = bookAtStart?.id;
     const settingsAtStart = settings;
     const choiceText = inputText.trim();
