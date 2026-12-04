@@ -4,6 +4,13 @@ import { GeneratedImage, ImageOrientation } from '../types';
 
 export class ImageStorageService {
   private static readonly STORAGE_KEY = 'generated_images';
+  private static metadataQueue: Promise<void> = Promise.resolve();
+
+  private static enqueueMetadata<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.metadataQueue.then(operation, operation);
+    this.metadataQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
   private static readonly IMAGES_DIR = `${FileSystem.documentDirectory}generated_images/`;
 
   static async initializeImageDirectory(): Promise<void> {
@@ -23,13 +30,16 @@ export class ImageStorageService {
     prompt: string,
     orientation: ImageOrientation
   ): Promise<GeneratedImage> {
+    let createdFilePath: string | null = null;
     try {
       await this.initializeImageDirectory();
 
-      // Generate unique filename
+      // Include a random suffix so simultaneous saves cannot overwrite each other.
       const timestamp = Date.now();
-      const filename = `img_${timestamp}.png`;
+      const id = `${timestamp}_${Math.random().toString(36).slice(2, 8)}`;
+      const filename = `img_${id}.png`;
       const filePath = `${this.IMAGES_DIR}${filename}`;
+      createdFilePath = filePath;
 
       // Convert base64 to file
       await FileSystem.writeAsStringAsync(filePath, base64Image, {
@@ -38,7 +48,7 @@ export class ImageStorageService {
 
       // Create image metadata
       const imageData: GeneratedImage = {
-        id: timestamp.toString(),
+        id,
         filename,
         prompt,
         orientation,
@@ -51,24 +61,29 @@ export class ImageStorageService {
 
       return imageData;
     } catch (error) {
+      if (createdFilePath) {
+        try { await FileSystem.deleteAsync(createdFilePath, { idempotent: true }); } catch { /* best-effort rollback */ }
+      }
       console.error('Error saving image:', error);
       throw new Error('Failed to save image');
     }
   }
 
   static async saveImageMetadata(imageData: GeneratedImage): Promise<void> {
-    try {
-      const existingImages = await this.getAllImages();
-      const updatedImages = [imageData, ...existingImages];
-      
-      await AsyncStorage.setItem(
-        this.STORAGE_KEY,
-        JSON.stringify(updatedImages)
-      );
-    } catch (error) {
-      console.error('Error saving image metadata:', error);
-      throw new Error('Failed to save image metadata');
-    }
+    return this.enqueueMetadata(async () => {
+      try {
+        const existingImages = await this.getAllImages();
+        const updatedImages = [imageData, ...existingImages];
+
+        await AsyncStorage.setItem(
+          this.STORAGE_KEY,
+          JSON.stringify(updatedImages)
+        );
+      } catch (error) {
+        console.error('Error saving image metadata:', error);
+        throw new Error('Failed to save image metadata');
+      }
+    });
   }
 
   static async getAllImages(): Promise<GeneratedImage[]> {
@@ -92,28 +107,25 @@ export class ImageStorageService {
   }
 
   static async deleteImage(imageId: string): Promise<void> {
-    try {
-      const images = await this.getAllImages();
-      const imageToDelete = images.find(img => img.id === imageId);
-      
-      if (imageToDelete) {
-        // Delete file from filesystem
-        const fileInfo = await FileSystem.getInfoAsync(imageToDelete.uri);
-        if (fileInfo.exists) {
-          await FileSystem.deleteAsync(imageToDelete.uri);
-        }
+    return this.enqueueMetadata(async () => {
+      try {
+        const images = await this.getAllImages();
+        const imageToDelete = images.find(img => img.id === imageId);
 
-        // Remove from metadata
-        const updatedImages = images.filter(img => img.id !== imageId);
-        await AsyncStorage.setItem(
-          this.STORAGE_KEY,
-          JSON.stringify(updatedImages)
-        );
+        if (imageToDelete) {
+          const fileInfo = await FileSystem.getInfoAsync(imageToDelete.uri);
+          if (fileInfo.exists) {
+            await FileSystem.deleteAsync(imageToDelete.uri);
+          }
+
+          const updatedImages = images.filter(img => img.id !== imageId);
+          await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
+        }
+      } catch (error) {
+        console.error('Error deleting image:', error);
+        throw new Error('Failed to delete image');
       }
-    } catch (error) {
-      console.error('Error deleting image:', error);
-      throw new Error('Failed to delete image');
-    }
+    });
   }
 
   static async deleteImageByUri(uri: string): Promise<void> {
@@ -143,20 +155,19 @@ export class ImageStorageService {
   }
 
   static async clearAllImages(): Promise<void> {
-    try {
-      // Delete all files in the directory
-      const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
-      if (dirInfo.exists) {
-        await FileSystem.deleteAsync(this.IMAGES_DIR);
-        await FileSystem.makeDirectoryAsync(this.IMAGES_DIR, { intermediates: true });
+    return this.enqueueMetadata(async () => {
+      try {
+        const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
+        if (dirInfo.exists) {
+          await FileSystem.deleteAsync(this.IMAGES_DIR);
+          await FileSystem.makeDirectoryAsync(this.IMAGES_DIR, { intermediates: true });
+        }
+        await AsyncStorage.removeItem(this.STORAGE_KEY);
+      } catch (error) {
+        console.error('Error clearing all images:', error);
+        throw new Error('Failed to clear all images');
       }
-
-      // Clear metadata
-      await AsyncStorage.removeItem(this.STORAGE_KEY);
-    } catch (error) {
-      console.error('Error clearing all images:', error);
-      throw new Error('Failed to clear all images');
-    }
+    });
   }
 
   static async getImageCount(): Promise<number> {
