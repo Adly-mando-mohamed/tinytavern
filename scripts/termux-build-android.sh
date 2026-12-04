@@ -41,7 +41,7 @@ fi
 echo
 echo "[2/3] Building debug APK with the generated Gradle wrapper (max 2 workers)"
 cd android
-./gradlew --no-daemon --max-workers=2 --stacktrace assembleDebug
+./gradlew --no-daemon --max-workers=2 --stacktrace -PreactNativeArchitectures=arm64-v8a assembleDebug
 cd "$ROOT"
 
 APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
