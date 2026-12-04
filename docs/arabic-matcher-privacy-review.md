@@ -12,6 +12,8 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Character-private replies are stored under a key prefixed with `character_private_replies_v1_` plus the character ID. Private matches are checked before shared matches. The shared lifecycle filter is not applied to private replies.
 - Teaching scope is explicit. Character-only answers are written to the selected character's private store. Shared answers are queued as `pending_review` and cannot match until manually approved.
 - Both shared trigger and response are checked by the personal-content heuristic. The legacy pending-prompt helper was also changed to use the review queue.
+- Generic conversation openers such as `عندي فكرة` and `عندي سؤال` are exempted only when used as triggers; personal-looking response text and other `عندي ...` disclosures remain subject to the privacy heuristic.
+- Chat-edit attachments are saved under the current character's media directory. When an edited reply is explicitly submitted to the shared library, its media is copied into the shared directory rather than retaining a path inside that character's private folder.
 - Ordinary unmatched user messages are not automatically stored as learned content; the teaching UI requires a separate proposed response and explicit scope selection.
 - Editing a previously shared assistant reply also creates a pending-review suggestion; it no longer bypasses the shared approval queue.
 - Fresh installs seed the original starter list first, then the conversation-question bank migrates built-in and user-created questions from the dedicated `اسألني سؤال` trigger; legacy v4 question IDs are migrated as before.
