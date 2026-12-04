@@ -190,7 +190,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           responseAttachments = learnedReply.reply.attachments || [];
         } else {
           await ReplyFactoryService.setPendingPrompt(selectedCharacter.id, userMessage.content);
-          responseContent = 'مش لاقية رد مناسب للكلام ده لسه. علّمني أرد أقول إيه، واكتب الرد في رسالتك الجاية.';
+          responseContent = 'الرد المناسب للكلام ده مش موجود عندي لسه. ممكن تعلّمني أرد أقول إيه؟ اكتب الرد في رسالتك الجاية.';
         }
       }
 
