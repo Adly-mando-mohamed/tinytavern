@@ -452,7 +452,7 @@ export class ReplyFactoryService {
                 legacyRevision?.from === reply.text ||
                 (reply.id.startsWith('reply_question_v4_') && !this.isCharacterSpecificReply(reply.text));
               const personalReply = !isUnmodifiedBuiltInReply && this.isCharacterSpecificReply(reply.text);
-              const quarantineReply = (personalTrigger || personalReply) &&
+              const quarantineReply = !isUnmodifiedBuiltInReply && (personalTrigger || personalReply) &&
                 (reply.status === undefined || reply.status === 'approved');
               const replyOrigin = isUnmodifiedBuiltInReply
                 ? 'built_in'
