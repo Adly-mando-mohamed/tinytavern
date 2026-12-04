@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -20,10 +19,7 @@ class TermuxOllamaModule : Module() {
       } catch (_: PackageManager.NameNotFoundException) {
         false
       }
-      val permissionGranted = ContextCompat.checkSelfPermission(
-        context,
-        RUN_COMMAND_PERMISSION
-      ) == PackageManager.PERMISSION_GRANTED
+      val permissionGranted = context.checkSelfPermission(RUN_COMMAND_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
       mapOf("installed" to installed, "permissionGranted" to permissionGranted)
     }
@@ -64,7 +60,7 @@ class TermuxOllamaModule : Module() {
     }
     if (!installed) throw Exception("Termux is not installed.")
 
-    val permission = ContextCompat.checkSelfPermission(context, RUN_COMMAND_PERMISSION)
+    val permission = context.checkSelfPermission(RUN_COMMAND_PERMISSION)
     if (permission != PackageManager.PERMISSION_GRANTED) {
       throw Exception("TinyTavern needs the 'Run commands in Termux environment' permission.")
     }
