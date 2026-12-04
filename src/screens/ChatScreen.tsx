@@ -56,6 +56,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const characterLoadRequestRef = useRef(0);
+  const sendInProgressRef = useRef(false);
 
   useEffect(() => {
     loadSettings();
@@ -225,7 +226,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const sendMessage = async () => {
-    if (!inputText.trim() || !selectedCharacter) return;
+    if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
+    sendInProgressRef.current = true;
     const requestId = characterLoadRequestRef.current;
     const characterId = selectedCharacter.id;
 
@@ -322,12 +324,21 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         console.error('Error saving local error message:', saveError);
       }
     } finally {
+      sendInProgressRef.current = false;
       if (requestId === characterLoadRequestRef.current) setLoading(false);
     }
   };
 
   const clearChat = async () => {
-    const characterName = selectedCharacter?.name || 'current character';
+    const targetCharacterId = selectedCharacter?.id;
+    const targetCharacterName = selectedCharacter?.name || 'current character';
+    const requestId = characterLoadRequestRef.current;
+    if (!targetCharacterId) return;
+    if (sendInProgressRef.current) {
+      Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل مسح المحادثة.');
+      return;
+    }
+    const characterName = targetCharacterName;
     Alert.alert(
       'Clear Chat',
       `Are you sure you want to clear all messages with ${characterName}?`,
@@ -337,11 +348,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Clear',
           style: 'destructive',
           onPress: async () => {
+            if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
             setMessages([]);
             setUnknownPrompt(null);
             setTeachingMessageId(null);
             setTeachingResponse('');
-            await StorageService.clearMessages(selectedCharacter?.id);
+            await StorageService.clearMessages(targetCharacterId);
           },
         },
       ]
@@ -349,6 +361,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const deleteMessage = async (messageId: string) => {
+    const targetCharacterId = selectedCharacter?.id;
+    const requestId = characterLoadRequestRef.current;
+    const messageSnapshot = messages;
+    if (!targetCharacterId) return;
     Alert.alert(
       'Delete Message',
       'Are you sure you want to delete this message?',
@@ -358,9 +374,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const updatedMessages = messages.filter(msg => msg.id !== messageId);
+            if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
+            const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
             setMessages(updatedMessages);
-            await saveMessages(updatedMessages);
+            await saveMessages(updatedMessages, targetCharacterId);
           },
         },
       ]
