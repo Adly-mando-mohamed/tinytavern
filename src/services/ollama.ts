@@ -21,7 +21,7 @@ export class OllamaService {
       } else if (isLoopback && !url.port) {
         url.port = '11434';
       }
-      return url.toString().replace(/\\/$/, '');
+      return url.toString().replace(/\/$/, '');
     }
     
     // Ollama listens on 11434 by default when using a loopback host.
