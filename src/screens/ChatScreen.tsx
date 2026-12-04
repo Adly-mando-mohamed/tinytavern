@@ -344,21 +344,65 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
     const messageIndex = messages.findIndex(msg => msg.id === editingMessage.id);
     const originalMessage = messages[messageIndex];
-    const updatedMessages = messages.map(msg =>
+    if (messageIndex < 0 || !originalMessage) return;
+
+    let updatedMessages = messages.map(msg =>
       msg.id === editingMessage.id
-        ? {
-            ...msg,
-            content,
-            attachments: editingMessage.attachments,
-          }
+        ? { ...msg, content, attachments: editingMessage.attachments }
         : msg
     );
 
-    setMessages(updatedMessages);
-    await saveMessages(updatedMessages);
-
     try {
-      if (selectedCharacter && originalMessage?.role === 'assistant' && messageIndex >= 0) {
+      if (selectedCharacter && originalMessage.role === 'user') {
+        // Editing a user bubble must refresh its paired assistant bubble in place.
+        const assistantIndex = messageIndex + 1;
+        const pairedAssistant = updatedMessages[assistantIndex];
+        if (pairedAssistant?.role === 'assistant') {
+          const learnedReply = await ReplyFactoryService.findReply(selectedCharacter.id, content);
+          let responseContent: string;
+          let responseAttachments: MessageAttachment[] = [];
+          let replyScope: 'shared' | 'character' | undefined;
+
+          if (learnedReply) {
+            responseContent = replaceCharacterVariables(
+              learnedReply.reply.text,
+              selectedCharacter.name,
+              userProfile?.name || 'User',
+              selectedCharacter.card.data.botGender || 'female',
+              selectedCharacter.card.data.userAddressGender || 'neutral'
+            );
+            responseAttachments = learnedReply.reply.attachments || [];
+            replyScope = learnedReply.scope;
+            setUnknownPrompt(null);
+          } else {
+            const normalized = ReplyFactoryService.normalize(content);
+            const tokens = normalized.split(' ').filter(Boolean);
+            const ambiguous = normalized.length <= 2 ||
+              (tokens.length === 1 && normalized.length <= 3) ||
+              /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
+            if (ambiguous) {
+              setUnknownPrompt(null);
+              responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
+            } else {
+              setUnknownPrompt(content);
+              responseContent = 'مش لاقي رد مناسب للكلام ده في مكتبتي لسه. نقدر نكمل كلامنا عادي، ولو حابب تعلّمني رد للشخصية استخدم خيار التعليم اللي تحت المحادثة.';
+            }
+          }
+
+          updatedMessages[assistantIndex] = {
+            ...pairedAssistant,
+            content: responseContent,
+            attachments: responseAttachments,
+            replyScope,
+            timestamp: new Date(),
+          };
+        }
+      }
+
+      setMessages(updatedMessages);
+      await saveMessages(updatedMessages);
+
+      if (selectedCharacter && originalMessage.role === 'assistant') {
         let originalPrompt = '';
         for (let index = messageIndex - 1; index >= 0; index -= 1) {
           if (messages[index].role === 'user') {
@@ -384,10 +428,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         }
       }
     } catch (error) {
-      console.error('Could not save edited reply to the factory:', error);
+      console.error('Could not update the edited chat message:', error);
       Alert.alert(
-        'لم يتم تحديث المصنع',
-        error instanceof Error ? error.message : 'تم تعديل الرسالة، لكن تعذر حفظ الرد في المصنع.'
+        'تعذر تحديث المحادثة',
+        error instanceof Error ? error.message : 'تم تعديل الرسالة، لكن تعذر تحديث الرد المقابل أو حفظه.'
       );
     }
 
