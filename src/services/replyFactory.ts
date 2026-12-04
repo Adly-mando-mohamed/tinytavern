@@ -3,6 +3,8 @@ import { MessageAttachment } from '../types';
 import { CharacterLearningService } from './characterLearning';
 
 export type FactoryEntryKind = 'phrase' | 'topic' | 'fact';
+export type FactoryContentOrigin = 'built_in' | 'user_taught' | 'editor_created' | 'imported' | 'legacy_unclassified';
+export type FactoryContentStatus = 'draft' | 'pending_review' | 'approved' | 'disabled' | 'archived';
 
 export interface FactoryReply {
   id: string;
@@ -11,6 +13,11 @@ export interface FactoryReply {
   createdAt: string;
   isFavorite?: boolean;
   isEnabled?: boolean;
+  origin?: FactoryContentOrigin;
+  status?: FactoryContentStatus;
+  sourceLabel?: string;
+  reviewedAt?: string;
+  schemaVersion?: number;
 }
 
 export interface FactoryEntry {
@@ -24,6 +31,11 @@ export interface FactoryEntry {
   useCount: number;
   lastUsedAt?: string;
   lastReplyId?: string;
+  origin?: FactoryContentOrigin;
+  status?: FactoryContentStatus;
+  sourceLabel?: string;
+  reviewedAt?: string;
+  schemaVersion?: number;
 }
 
 export class ReplyFactoryService {
@@ -31,7 +43,7 @@ export class ReplyFactoryService {
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
-  private static readonly STARTER_VERSION = '4';
+  private static readonly STARTER_VERSION = '5';
   private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
     'reply_seed_0_0': { from: 'أهلًا بيك! عامل إيه؟', to: 'أهلًا بيك! أخبارك إيه؟' },
     'reply_seed_1_0': { from: 'مرحبًا بيك! سعيدين بالكلام سوا.', to: 'أهلًا بيك، مبسوطين إننا بنتكلم سوا.' },
@@ -258,16 +270,39 @@ export class ReplyFactoryService {
         text: reply,
         attachments: [],
         createdAt: now,
+        origin: 'built_in',
+        status: 'approved',
+        sourceLabel: 'محتوى أساسي مدمج بالتطبيق',
+        reviewedAt: now,
+        schemaVersion: 1,
       })),
       createdAt: now,
       updatedAt: now,
       useCount: 0,
+      origin: 'built_in',
+      status: 'approved',
+      sourceLabel: 'محتوى أساسي مدمج بالتطبيق',
+      reviewedAt: now,
+      schemaVersion: 1,
     }));
     if (raw) {
       const current = await this.readEntries(this.ENTRIES_KEY);
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
-        const merged = [...current];
+        const merged = current.map(entry => ({
+          ...entry,
+          origin: entry.origin || (entry.id.startsWith('factory_seed_') ? 'built_in' : 'legacy_unclassified'),
+          status: entry.status || 'approved',
+          sourceLabel: entry.sourceLabel || (entry.id.startsWith('factory_seed_') ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
+          schemaVersion: 1,
+          replies: entry.replies.map(reply => ({
+            ...reply,
+            origin: reply.origin || (reply.id.startsWith('reply_seed_') ? 'built_in' : 'legacy_unclassified'),
+            status: reply.status || 'approved',
+            sourceLabel: reply.sourceLabel || (reply.id.startsWith('reply_seed_') ? 'رد أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
+            schemaVersion: 1,
+          })),
+        }));
         const questionEntry = merged.find(item => item.normalizedTrigger === this.normalize('اسألني سؤال'));
         if (questionEntry) {
           const questions = [
@@ -380,7 +415,8 @@ export class ReplyFactoryService {
     trigger: string,
     response: string,
     attachments: MessageAttachment[] = [],
-    kind: FactoryEntryKind = 'phrase'
+    kind: FactoryEntryKind = 'phrase',
+    origin: 'user_taught' | 'editor_created' = 'editor_created'
   ): Promise<FactoryEntry | null> {
     const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
     const cleanResponse = response.trim();
@@ -400,6 +436,11 @@ export class ReplyFactoryService {
         text: cleanResponse,
         attachments,
         createdAt: now,
+        origin,
+        status: 'approved',
+        sourceLabel: origin === 'user_taught' ? 'إجابة علّمها المستخدم' : 'أُضيف من محرر المكتبة',
+        reviewedAt: now,
+        schemaVersion: 1,
       };
 
       if (entry) {
@@ -420,6 +461,11 @@ export class ReplyFactoryService {
           createdAt: now,
           updatedAt: now,
           useCount: 0,
+          origin,
+          status: 'approved',
+          sourceLabel: origin === 'user_taught' ? 'مدخل أُنشئ بالتعليم' : 'مدخل أُنشئ من محرر المكتبة',
+          reviewedAt: now,
+          schemaVersion: 1,
         };
         entries.unshift(entry);
       }
@@ -434,13 +480,17 @@ export class ReplyFactoryService {
     if (!normalized) return null;
 
     const entries = await this.getEntries();
-    let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.some(reply => reply.isEnabled !== false));
+    const isUsable = (entry: FactoryEntry, reply: FactoryReply) =>
+      entry.status !== 'draft' && entry.status !== 'pending_review' && entry.status !== 'disabled' && entry.status !== 'archived' &&
+      reply.status !== 'draft' && reply.status !== 'pending_review' && reply.status !== 'disabled' && reply.status !== 'archived' &&
+      reply.isEnabled !== false;
+    let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.some(reply => isUsable(item, reply)));
 
     // A saved keyword or phrase should also match when it appears inside a longer sentence.
     if (!match) {
       const paddedQuery = ' ' + normalized + ' ';
       const contained = entries
-        .filter(item => item.replies.some(reply => reply.isEnabled !== false) &&
+        .filter(item => item.replies.some(reply => isUsable(item, reply)) &&
           paddedQuery.includes(' ' + item.normalizedTrigger + ' ') &&
           !this.isNegatedOccurrence(normalized, item.normalizedTrigger))
         .sort((left, right) => right.normalizedTrigger.length - left.normalizedTrigger.length);
@@ -454,7 +504,7 @@ export class ReplyFactoryService {
       const queryPairs = this.bigrams(normalized);
       let bestScore = 0;
       for (const candidate of entries) {
-        if (!candidate.replies.some(reply => reply.isEnabled !== false)) continue;
+        if (!candidate.replies.some(reply => isUsable(candidate, reply))) continue;
         // Never let fuzzy similarity turn a negative statement into a positive reply (or vice versa).
         if (this.hasNegation(normalized) !== this.hasNegation(candidate.normalizedTrigger)) continue;
         if (this.isNegatedOccurrence(normalized, candidate.normalizedTrigger)) continue;
@@ -478,7 +528,7 @@ export class ReplyFactoryService {
     }
 
     if (!match) return null;
-    const enabledReplies = match.replies.filter(item => item.isEnabled !== false);
+    const enabledReplies = match.replies.filter(item => isUsable(match!, item));
     if (!enabledReplies.length) return null;
     const alternatives = enabledReplies.length > 1
       ? enabledReplies.filter(item => item.id !== match!.lastReplyId)
@@ -517,7 +567,7 @@ export class ReplyFactoryService {
     const scope = this.isCharacterSpecificReply(response) ? 'character' : 'shared';
     const saved = scope === 'character'
       ? await this.addPrivateReply(characterId, prompt, response)
-      : await this.addReply(prompt, response);
+      : await this.addReply(prompt, response, [], 'phrase', 'user_taught');
     if (!saved) return null;
     await AsyncStorage.removeItem(key);
     return { prompt, scope };
