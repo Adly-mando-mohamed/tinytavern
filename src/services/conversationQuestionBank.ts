@@ -74,7 +74,7 @@ export class ConversationQuestionBankService {
     return merged;
   }
 
-  static async getQuestions(): Promise<ConversationQuestion[]> {
+  private static async readQuestions(): Promise<ConversationQuestion[]> {
     const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
     const deletedIds = await this.getDeletedLegacyIds();
     if (raw !== null) {
@@ -99,11 +99,15 @@ export class ConversationQuestionBankService {
     return initial;
   }
 
+  static async getQuestions(): Promise<ConversationQuestion[]> {
+    return this.enqueue(() => this.readQuestions());
+  }
+
   static async addQuestion(text: string): Promise<ConversationQuestion> {
     return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب السؤال الأول.');
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     if (questions.some(item => ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
       throw new Error('السؤال ده موجود بالفعل.');
     }
@@ -127,7 +131,7 @@ export class ConversationQuestionBankService {
     return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('السؤال لا يمكن أن يكون فارغًا.');
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     if (questions.some(item => item.id !== id && ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
       throw new Error('فيه سؤال تاني بنفس الصياغة تقريبًا.');
     }
@@ -141,7 +145,7 @@ export class ConversationQuestionBankService {
 
   static async setEnabled(id: string, isEnabled: boolean): Promise<void> {
     return this.enqueue(async () => {
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     const index = questions.findIndex(item => item.id === id);
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], isEnabled, updatedAt: new Date().toISOString() };
@@ -152,7 +156,7 @@ export class ConversationQuestionBankService {
 
   static async deleteQuestion(id: string): Promise<void> {
     return this.enqueue(async () => {
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     if (!id.startsWith('conversation_question_')) {
       const deletedIds = await this.getDeletedLegacyIds();
       deletedIds.add(id);
@@ -164,7 +168,7 @@ export class ConversationQuestionBankService {
   }
 
   static async getRandomQuestion(): Promise<ConversationQuestion | null> {
-    const enabled = (await this.getQuestions()).filter(item => item.isEnabled);
+    const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
     if (!enabled.length) return null;
     return enabled[Math.floor(Math.random() * enabled.length)];
   }
