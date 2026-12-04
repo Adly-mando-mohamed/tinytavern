@@ -24,7 +24,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
     let mounted = true;
     ReplyFactoryService.getEntries()
       .then(entries => {
-        if (mounted) setEntryCount(entries.length);
+        if (mounted) setEntryCount(entries.filter(entry => entry.normalizedTrigger !== ReplyFactoryService.normalize('اسألني سؤال')).length);
       })
       .catch(error => console.error('Could not load factory summary:', error));
     return () => {
