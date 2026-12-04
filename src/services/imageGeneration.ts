@@ -68,27 +68,29 @@ export class ImageGenerationService {
         headers['Authorization'] = config.authKey;
       }
 
-      const response = await fetch(`${config.baseUrl}/txt2img`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(requestData),
-        signal: controller.signal,
-      });
+      try {
+        const response = await fetch(`${config.baseUrl}/txt2img`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(requestData),
+          signal: controller.signal,
+        });
 
-      clearTimeout(timeoutId);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const data: ImageGenerationResponse = await response.json();
+
+        if (!data.images || data.images.length === 0) {
+          throw new Error('No images generated');
+        }
+
+        // Return the first (and typically only) generated image as base64
+        return data.images[0];
+      } finally {
+        clearTimeout(timeoutId);
       }
-
-      const data: ImageGenerationResponse = await response.json();
-
-      if (!data.images || data.images.length === 0) {
-        throw new Error('No images generated');
-      }
-
-      // Return the first (and typically only) generated image as base64
-      return data.images[0];
     } catch (error) {
       console.error('Error generating image:', error);
       if (error instanceof Error) {
