@@ -31,7 +31,6 @@ import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { ProviderType, AIModel, AppSettings, OpenRouterModel, OllamaModel, OpenAIModel } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
-import { ConversationLibraryPanel } from '../components/ConversationLibraryPanel';
 
 interface Props {
   navigation: any;
@@ -61,7 +60,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [testingImageGen, setTestingImageGen] = useState(false);
   
   // Tab state
-  const [activeTab, setActiveTab] = useState<'openings' | 'llm' | 'image'>('llm');
+  const [activeTab, setActiveTab] = useState<'llm' | 'image'>('llm');
 
   useEffect(() => {
     loadSettings();
@@ -481,7 +480,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           size={24}
           onPress={() => navigation.navigate('Chat')}
         />
-        <Title style={styles.headerTitle}>{activeTab === 'openings' ? 'الرسائل الافتتاحية' : 'Providers'}</Title>
+        <Title style={styles.headerTitle}>Providers</Title>
         <View style={styles.headerPlaceholder} />
       </View>
 
@@ -512,13 +511,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       <View style={styles.tabContainer}>
         <SegmentedButtons
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as 'openings' | 'llm' | 'image')}
+          onValueChange={(value) => setActiveTab(value as 'llm' | 'image')}
           buttons={[
-            {
-              value: 'openings',
-              label: 'رسائل البداية',
-              icon: 'message-draw',
-            },
             {
               value: 'llm',
               label: 'Book AI',
@@ -539,7 +533,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.contentContainer}>
-          {activeTab === 'openings' && <ConversationLibraryPanel />}
 
           {/* Book AI Provider Tab (kept for interactive books) */}
           {activeTab === 'llm' && (
