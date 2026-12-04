@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
   Dialog,
   Portal,
+  SegmentedButtons,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
@@ -54,6 +55,8 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [messageExample, setMessageExample] = useState('');
   const [creator, setCreator] = useState('');
   const [tags, setTags] = useState('');
+  const [botGender, setBotGender] = useState<'female' | 'male'>('female');
+  const [userAddressGender, setUserAddressGender] = useState<'masculine' | 'feminine' | 'neutral'>('neutral');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [generatingImage, setGeneratingImage] = useState(false);
   const [promptDialogVisible, setPromptDialogVisible] = useState(false);
@@ -81,6 +84,8 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         setMessageExample(char.card.data.mes_example);
         setCreator(char.card.data.creator || '');
         setTags(char.card.data.tags?.join(', ') || '');
+        setBotGender(char.card.data.botGender || 'female');
+        setUserAddressGender(char.card.data.userAddressGender || 'neutral');
         setAvatarUri(char.avatar || null);
       } else {
         Alert.alert('Error', 'Character not found');
@@ -256,6 +261,8 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         mes_example: messageExample.trim() || 'No example provided.',
         creator: creator.trim() || 'User',
         tags: tagArray,
+        botGender,
+        userAddressGender,
       });
 
       if (isEditing && characterId) {
@@ -412,6 +419,29 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 numberOfLines={3}
                 style={styles.input}
                 placeholder="Describe the character's personality traits"
+              />
+
+              <Title style={{ marginTop: 4, marginBottom: 8 }}>طريقة الكلام والمخاطبة</Title>
+              <Paragraph style={{ marginBottom: 8 }}>جنس الشخصية في كلامها عن نفسها</Paragraph>
+              <SegmentedButtons
+                value={botGender}
+                onValueChange={value => setBotGender(value as 'female' | 'male')}
+                buttons={[
+                  { value: 'female', label: 'أنثى' },
+                  { value: 'male', label: 'ذكر' },
+                ]}
+                style={{ marginBottom: 14 }}
+              />
+              <Paragraph style={{ marginBottom: 8 }}>صيغة مخاطبة المستخدم</Paragraph>
+              <SegmentedButtons
+                value={userAddressGender}
+                onValueChange={value => setUserAddressGender(value as 'masculine' | 'feminine' | 'neutral')}
+                buttons={[
+                  { value: 'masculine', label: 'مذكر' },
+                  { value: 'feminine', label: 'مؤنث' },
+                  { value: 'neutral', label: 'محايد' },
+                ]}
+                style={{ marginBottom: 16 }}
               />
 
               <TextInput
