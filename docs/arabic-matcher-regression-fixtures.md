@@ -52,6 +52,7 @@ Status: documentation only. These cases have not been executed.
 - A private reply must be checked before shared matching for the same character.
 - A disabled/archived shared reply must not match; the same lifecycle state must not silently disable a private reply.
 - A shared teaching suggestion must not match while pending review.
+- A pending shared suggestion with attachments must display its media previews in the review panel before the user can approve or archive it.
 - Approving one pending reply must not approve sibling pending replies automatically.
 - Rejecting a pending suggestion must archive only that reply and must not delete its trigger or unrelated replies.
 - Editing a previously shared reply must create a pending-review correction.
