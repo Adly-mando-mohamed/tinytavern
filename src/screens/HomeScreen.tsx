@@ -365,7 +365,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <Card.Content style={styles.factoryShortcutContent}>
               <Avatar.Icon size={46} icon="book-edit-outline" style={styles.factoryShortcutIcon} />
               <View style={styles.factoryShortcutText}>
-                <Title style={styles.factoryShortcutTitle}>مصنع اللغة والمعرفة</Title>
+                <Title style={styles.factoryShortcutTitle}>Read my mind! 📚</Title>
                 <Paragraph style={styles.factoryShortcutDescription}>
                   إدارة الردود والمعرفة المشتركة لكل الشخصيات
                 </Paragraph>
