@@ -14,14 +14,14 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Both shared trigger and response are checked by the personal-content heuristic. The legacy pending-prompt helper was also changed to use the review queue.
 - Ordinary unmatched user messages are not automatically stored as learned content; the teaching UI requires a separate proposed response and explicit scope selection.
 - Editing a previously shared assistant reply also creates a pending-review suggestion; it no longer bypasses the shared approval queue.
-- Fresh installs seed the original starter list first, then the conversation-question bank migrates built-in starter questions from the dedicated `اسألني سؤال` trigger; legacy v4 question IDs are migrated as before.
+- Fresh installs seed the original starter list first, then the conversation-question bank migrates built-in and user-created questions from the dedicated `اسألني سؤال` trigger; legacy v4 question IDs are migrated as before.
 
 ## Matcher risks requiring design and regression fixtures
 
 1. **Attached Egyptian negation forms:** an explicit conservative lexicon now covers common attached forms such as `مبحبش`, `معرفش`, `مقدرش`, `مفهمتش`, and `منفعش`, plus the separate `ما ... ش` form. It intentionally avoids a generic suffix rule that would misclassify words such as `معلش`. The lexicon still needs a larger curated fixture set.
 2. **Alternative conjunction vs negation:** `ولا` is no longer treated as a negation token by itself. The local scope check instead looks for an actual negative marker before the phrase, preserving alternatives such as `عايز قهوة ولا شاي` while blocking the second item in `مش زعلان ولا متضايق`.
-3. **Contrast clauses:** contained matching now resets the local negation scope after `بس`, `لكن`, or `إنما`. The fuzzy matcher abstains on mixed-negation contrast queries because it has no clause-level scorer. Punctuation is still removed, so comma-only clause boundaries remain an open issue.
-4. **Negation scope and distance:** contained matching now examines a five-token local window and treats the last contrast marker as a scope boundary. Longer clauses, intervening adverbs, and punctuation-only boundaries still need explicit fixtures. If the same trigger appears in both negative and positive clauses, a positive occurrence now prevents a false rejection.
+3. **Contrast clauses:** contained matching now resets the local negation scope after `بس`, `لكن`, or `إنما`. The fuzzy matcher abstains on mixed-polarity multi-clause queries because it has no clause-level scorer. The matcher now splits the original input at Arabic/Latin commas, semicolons, sentence punctuation, line breaks, and contrast markers before evaluating clause-local polarity.
+4. **Negation scope and distance:** contained matching now examines a five-token local window and treats the last contrast marker as a scope boundary. Longer clauses and intervening adverbs still need explicit fixtures. Punctuation-separated clauses are now evaluated independently. If the same trigger appears in both negative and positive clauses, a positive occurrence now prevents a false rejection.
 5. **Double negatives and negated questions:** behavior is not specified sufficiently to safely infer polarity. Prefer abstention/clarification for ambiguous constructions until fixtures establish expected behavior.
 6. **Normalization collisions:** mapping `ة` to `ه` and normalizing hamza/ya variants improves recall but can collapse distinct words. Keep displayed text unchanged and test collisions before adding more normalization.
 7. **Personal-content heuristic limits:** the current keyword heuristic is a useful guard, not a privacy classifier. It may miss personal data phrased without known keywords and may conservatively flag general expressions such as preferences. Manual review remains mandatory for shared teaching suggestions.
@@ -31,16 +31,17 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Added a curated initial set of attached Egyptian negation tokens.
 - Removed `ولا` as a standalone negation marker and made it inherit only an actual nearby negative scope.
 - Reset local negation scope after `بس`, `لكن`, and `إنما`.
+- Split original input on punctuation and contrast markers before checking clause-local polarity; use the original text for both shared and character-private contained matching.
+- Abstain from fuzzy matching when punctuation/contrast-separated clauses have mixed polarity.
 - Made fuzzy matching abstain on mixed-polarity contrast sentences rather than compare the whole sentence as one polarity.
 - If a trigger occurs in both negative and positive contexts, a positive occurrence is allowed to match.
 - These are source-level changes only; they have not been executed or tested.
 
 ## Next implementation sequence
 
-- Preserve clause boundaries or tokenize contrast markers before punctuation is discarded.
-- Separate positive/negative polarity per clause rather than using one whole-query boolean.
-- Treat `ولا` as negative only when attached to a negative scope; otherwise treat it as an alternative conjunction.
-- Add explicit common attached-negation patterns with exceptions and a conservative fallback.
+- Expand clause-local fixtures for longer clauses, adverbs, conjunctions, and repeated triggers.
+- Add positive/negative counterexamples before expanding the attached-negation lexicon.
+- Define explicit abstention behavior for double negatives, rhetorical questions, sarcasm, and ellipsis.
 - Define abstention behavior for ambiguous, double-negative, and negated-question constructions.
 - Build a curated fixture table covering masculine/feminine variants, hamza/diacritics, punctuation, exact/contained/fuzzy paths, negation, contrast, exceptions, and private/shared isolation.
 - Run those fixtures only after the user approves the eventual test phase.
