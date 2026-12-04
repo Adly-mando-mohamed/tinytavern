@@ -44,7 +44,7 @@ export class ReplyFactoryService {
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
   private static readonly DELETED_STARTERS_KEY = 'shared_reply_factory_deleted_starters_v1';
-  private static readonly STARTER_VERSION = '5';
+  private static readonly STARTER_VERSION = '6';
   private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
     'reply_seed_0_0': { from: 'أهلًا بيك! عامل إيه؟', to: 'أهلًا بيك! أخبارك إيه؟' },
     'reply_seed_1_0': { from: 'مرحبًا بيك! سعيدين بالكلام سوا.', to: 'أهلًا بيك، مبسوطين إننا بنتكلم سوا.' },
@@ -428,20 +428,35 @@ export class ReplyFactoryService {
       }
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
-        const merged = current.map(entry => ({
-          ...entry,
-          origin: entry.origin || (entry.id.startsWith('factory_seed_') ? 'built_in' : 'legacy_unclassified'),
-          status: entry.status || 'approved',
-          sourceLabel: entry.sourceLabel || (entry.id.startsWith('factory_seed_') ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
-          schemaVersion: 1,
-          replies: entry.replies.map(reply => ({
-            ...reply,
-            origin: reply.origin || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'built_in' : 'legacy_unclassified'),
-            status: reply.status || 'approved',
-            sourceLabel: reply.sourceLabel || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'محتوى أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
+        const merged = current.map(entry => {
+          const isBuiltIn = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
+          const personalTrigger = !isBuiltIn && this.isCharacterSpecificTrigger(entry.trigger);
+          const quarantineEntry = personalTrigger &&
+            (entry.status === undefined || entry.status === 'approved');
+          return {
+            ...entry,
+            origin: entry.origin || (isBuiltIn ? 'built_in' : 'legacy_unclassified'),
+            status: quarantineEntry ? 'pending_review' : entry.status || 'approved',
+            sourceLabel: quarantineEntry
+              ? 'مدخل قديم يحتاج مراجعة الخصوصية'
+              : entry.sourceLabel || (isBuiltIn ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
             schemaVersion: 1,
-          })),
-        }));
+            replies: entry.replies.map(reply => {
+              const personalReply = !isBuiltIn && this.isCharacterSpecificReply(reply.text);
+              const quarantineReply = (personalTrigger || personalReply) &&
+                (reply.status === undefined || reply.status === 'approved');
+              return {
+                ...reply,
+                origin: reply.origin || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'built_in' : 'legacy_unclassified'),
+                status: quarantineReply ? 'pending_review' : reply.status || 'approved',
+                sourceLabel: quarantineReply
+                  ? 'محتوى قديم يحتاج مراجعة الخصوصية'
+                  : reply.sourceLabel || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'محتوى أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
+                schemaVersion: 1,
+              };
+            }),
+          };
+        });
         const questionEntry = merged.find(item => item.normalizedTrigger === this.normalize('اسألني سؤال'));
         if (questionEntry) {
           const questions = [
