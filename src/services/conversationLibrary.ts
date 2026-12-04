@@ -63,6 +63,14 @@ const starterMessages: Array<{ category: OpeningCategory; text: string }> = [
 ];
 
 export class ConversationLibraryService {
+  private static writeQueue: Promise<unknown> = Promise.resolve();
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
   static async getOpeningMessages(): Promise<OpeningMessage[]> {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -84,6 +92,7 @@ export class ConversationLibraryService {
   }
 
   static async addOpeningMessage(text: string, category: OpeningCategory): Promise<OpeningMessage> {
+    return this.enqueue(async () => {
     const clean = text.trim();
     if (!clean) throw new Error('اكتب نص الرسالة الافتتاحية الأول.');
     const entries = await this.getOpeningMessages();
@@ -94,27 +103,38 @@ export class ConversationLibraryService {
     };
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([entry, ...entries]));
     return entry;
+  
+    });
   }
 
   static async updateOpeningMessage(id: string, changes: Partial<Pick<OpeningMessage, 'text' | 'category' | 'enabled' | 'favorite'>>): Promise<void> {
+    return this.enqueue(async () => {
     const entries = await this.getOpeningMessages();
     const updated = entries.map(item => item.id === id
       ? { ...item, ...changes, updatedAt: new Date().toISOString() }
       : item);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  
+    });
   }
 
   static async deleteOpeningMessage(id: string): Promise<void> {
+    return this.enqueue(async () => {
     const entries = await this.getOpeningMessages();
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(entries.filter(item => item.id !== id)));
+  
+    });
   }
 
   static async getOpeningMessage(options: {
+    return this.enqueue(async () => {
     characterId: string;
     isReturning: boolean;
     lastMessageAt?: Date;
     category?: OpeningCategory;
     allowRomantic?: boolean;
+  
+    });
   }): Promise<OpeningMessage | null> {
     const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
     const openedKey = 'tinytavern_opening_seen_' + options.characterId;
@@ -143,6 +163,7 @@ export class ConversationLibraryService {
   }
 
   static async importOpeningMessages(json: string): Promise<number> {
+    return this.enqueue(async () => {
     if (json.length > 2_000_000) throw new Error('ملف الاستيراد أكبر من الحد المسموح به (2 ميجابايت).');
     const imported: unknown = JSON.parse(json);
     if (!Array.isArray(imported)) throw new Error('ملف الاستيراد لازم يكون قائمة رسائل.');
@@ -183,5 +204,7 @@ export class ConversationLibraryService {
 
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([...valid, ...current]));
     return valid.length;
+  
+    });
   }
 }
