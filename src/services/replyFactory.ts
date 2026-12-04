@@ -29,7 +29,7 @@ export class ReplyFactoryService {
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
-  private static readonly STARTER_VERSION = '2';
+  private static readonly STARTER_VERSION = '3';
   private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
     'reply_seed_0_0': { from: 'أهلًا بيك! عامل إيه؟', to: 'أهلًا بيك! أخبارك إيه؟' },
     'reply_seed_1_0': { from: 'مرحبًا بيك! سعيدين بالكلام سوا.', to: 'أهلًا بيك، مبسوطين إننا بنتكلم سوا.' },
@@ -196,6 +196,9 @@ export class ReplyFactoryService {
       { trigger: 'محتاج فكرة', kind: 'topic', replies: ['فكرة في إيه؟ قصة، مشروع، هدية، ولا حاجة تعملها دلوقتي؟', 'أديك بداية: شخص يلاقي حاجة مش بتاعته، بس مكتوب عليها اسمه. تحب نكمل من هنا؟'] },
       { trigger: 'عايز اكتب مشهد', kind: 'topic', replies: ['المشهد بيحصل فين، ومين موجود فيه، وإيه اللي لازم يتغير بنهايته؟', '{{user:قول|قولي|قول}} لي إحساس المشهد أو هدفه، ونبني بدايته سوا.'] },
       { trigger: 'محتاج تشجيع', kind: 'topic', replies: ['إنت مش {{user:مطالب|مطالبة|مطالب}} تبقى ممتاز من أول مرة. المهم تاخد الخطوة اللي تقدر عليها دلوقتي.', 'فاكر إنك وصلت لحد هنا بعد محاولات؟ ادّي نفسك فرصة تكمل واحدة واحدة.'] },
+      { trigger: 'مش تمام', kind: 'topic', replies: ['إيه اللي مش ماشي معاك؟ احكيلي ونشوفه سوا.', 'حاسس إن في حاجة مضايقاك؟ خد وقتك وقول اللي تقدر عليه.'] },
+      { trigger: 'مش حلو', kind: 'topic', replies: ['إيه اللي مش عاجبك بالظبط؟ حصل حاجة ولا ده إحساس عام؟', 'تحب تحكيلي إيه اللي خلّى الموضوع يبان مش حلو؟'] },
+      { trigger: 'مش مبسوط', kind: 'topic', replies: ['إيه اللي مخلّيك مش مبسوط؟ تحب تحكيلي؟', 'مش لازم تشرح كل حاجة مرة واحدة. نبدأ باللي مضايقك أكتر.'] },
     ];
 
     const seeded: FactoryEntry[] = starter.map((item, index) => ({
