@@ -29,6 +29,14 @@ export class BookStorageService {
   private static async writeBooks(books: StoredBook[]): Promise<void> {
     await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
   }
+
+  private static async appendBook(book: StoredBook): Promise<void> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      books.push(book);
+      await this.writeBooks(books);
+    });
+  }
   
   // Initialize storage directory
   static async initializeStorage(): Promise<void> {
@@ -203,7 +211,7 @@ export class BookStorageService {
       // Convert character card to book card
       const bookCard = this.convertCharacterCardToBookCard(characterCard);
       
-      const bookId = Date.now().toString();
+      const bookId = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       const coverUri = await this.saveBookCover(bookId, imageUri);
       
       const newBook: StoredBook = {
@@ -215,11 +223,13 @@ export class BookStorageService {
         updatedAt: new Date(),
       };
 
-      const books = await this.getAllBooks();
-      books.push(newBook);
-      await this.saveBooks(books);
-      
-      return newBook;
+      try {
+        await this.appendBook(newBook);
+        return newBook;
+      } catch (saveError) {
+        try { await FileSystem.deleteAsync(coverUri, { idempotent: true }); } catch { /* best-effort rollback */ }
+        throw saveError;
+      }
     } catch (error) {
       console.error('Error importing book from character PNG:', error);
       throw error;
@@ -252,11 +262,13 @@ export class BookStorageService {
         updatedAt: new Date(),
       };
 
-      const books = await this.getAllBooks();
-      books.push(newBook);
-      await this.saveBooks(books);
-      
-      return newBook;
+      try {
+        await this.appendBook(newBook);
+        return newBook;
+      } catch (saveError) {
+        try { await FileSystem.deleteAsync(coverUri, { idempotent: true }); } catch { /* best-effort rollback */ }
+        throw saveError;
+      }
     } catch (error) {
       console.error('Error importing book from PNG:', error);
       throw error;
