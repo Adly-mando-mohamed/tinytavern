@@ -440,7 +440,7 @@ export class ReplyFactoryService {
     if (!match) {
       const paddedQuery = ' ' + normalized + ' ';
       const contained = entries
-        .filter(item => item.replies.length > 0 &&
+        .filter(item => item.replies.some(reply => reply.isEnabled !== false) &&
           paddedQuery.includes(' ' + item.normalizedTrigger + ' ') &&
           !this.isNegatedOccurrence(normalized, item.normalizedTrigger))
         .sort((left, right) => right.normalizedTrigger.length - left.normalizedTrigger.length);
