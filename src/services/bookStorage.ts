@@ -6,6 +6,29 @@ const BOOKS_KEY = 'stored_books';
 const BOOK_IMAGES_DIR = `${FileSystem.documentDirectory}book_images/`;
 
 export class BookStorageService {
+  private static writeQueue: Promise<void> = Promise.resolve();
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  private static async readBooks(): Promise<StoredBook[]> {
+    const booksJson = await AsyncStorage.getItem(BOOKS_KEY);
+    if (!booksJson) return [];
+    const parsed: unknown = JSON.parse(booksJson);
+    if (!Array.isArray(parsed)) throw new Error('Stored book data is not a list.');
+    return (parsed as StoredBook[]).map(book => ({
+      ...book,
+      createdAt: new Date(book.createdAt),
+      updatedAt: new Date(book.updatedAt),
+    }));
+  }
+
+  private static async writeBooks(books: StoredBook[]): Promise<void> {
+    await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
+  }
   
   // Initialize storage directory
   static async initializeStorage(): Promise<void> {
@@ -22,18 +45,10 @@ export class BookStorageService {
   // Get all stored books
   static async getAllBooks(): Promise<StoredBook[]> {
     try {
-      const booksJson = await AsyncStorage.getItem(BOOKS_KEY);
-      if (!booksJson) return [];
-      
-      const books = JSON.parse(booksJson);
-      return books.map((book: any) => ({
-        ...book,
-        createdAt: new Date(book.createdAt),
-        updatedAt: new Date(book.updatedAt)
-      }));
+      return await this.enqueue(() => this.readBooks());
     } catch (error) {
       console.error('Error getting books:', error);
-      return [];
+      throw new Error('Stored book data could not be read safely.');
     }
   }
 
@@ -50,12 +65,14 @@ export class BookStorageService {
 
   // Save books to storage
   static async saveBooks(books: StoredBook[]): Promise<void> {
-    try {
-      await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
-    } catch (error) {
-      console.error('Error saving books:', error);
-      throw error;
-    }
+    return this.enqueue(async () => {
+      try {
+        await this.writeBooks(books);
+      } catch (error) {
+        console.error('Error saving books:', error);
+        throw error;
+      }
+    });
   }
 
   // Create new book
@@ -64,24 +81,26 @@ export class BookStorageService {
     card: BookCard;
     cover?: string;
   }): Promise<StoredBook> {
-    try {
-      const books = await this.getAllBooks();
-      const newBook: StoredBook = {
-        id: Date.now().toString(),
-        title: bookData.title,
-        card: bookData.card,
-        cover: bookData.cover,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      books.push(newBook);
-      await this.saveBooks(books);
-      return newBook;
-    } catch (error) {
-      console.error('Error creating book:', error);
-      throw error;
-    }
+    return this.enqueue(async () => {
+      try {
+        const books = await this.readBooks();
+        const now = new Date();
+        const newBook: StoredBook = {
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          title: bookData.title,
+          card: bookData.card,
+          cover: bookData.cover,
+          createdAt: now,
+          updatedAt: now,
+        };
+        books.push(newBook);
+        await this.writeBooks(books);
+        return newBook;
+      } catch (error) {
+        console.error('Error creating book:', error);
+        throw error;
+      }
+    });
   }
 
   // Update existing book
@@ -90,49 +109,47 @@ export class BookStorageService {
     card?: BookCard;
     cover?: string;
   }): Promise<StoredBook> {
-    try {
-      const books = await this.getAllBooks();
-      const bookIndex = books.findIndex(book => book.id === bookId);
-      
-      if (bookIndex === -1) {
-        throw new Error('Book not found');
+    return this.enqueue(async () => {
+      try {
+        const books = await this.readBooks();
+        const bookIndex = books.findIndex(book => book.id === bookId);
+        if (bookIndex === -1) throw new Error('Book not found');
+
+        books[bookIndex] = {
+          ...books[bookIndex],
+          ...updates,
+          updatedAt: new Date(),
+        };
+        await this.writeBooks(books);
+        return books[bookIndex];
+      } catch (error) {
+        console.error('Error updating book:', error);
+        throw error;
       }
-
-      books[bookIndex] = {
-        ...books[bookIndex],
-        ...updates,
-        updatedAt: new Date(),
-      };
-
-      await this.saveBooks(books);
-      return books[bookIndex];
-    } catch (error) {
-      console.error('Error updating book:', error);
-      throw error;
-    }
+    });
   }
 
   // Delete book
   static async deleteBook(bookId: string): Promise<void> {
-    try {
-      const books = await this.getAllBooks();
-      const filteredBooks = books.filter(book => book.id !== bookId);
-      
-      // Delete cover image if it exists
-      const book = books.find(b => b.id === bookId);
-      if (book?.cover && book.cover.startsWith('file://')) {
-        try {
-          await FileSystem.deleteAsync(book.cover, { idempotent: true });
-        } catch (error) {
-          console.warn('Error deleting book cover:', error);
-        }
-      }
+    return this.enqueue(async () => {
+      try {
+        const books = await this.readBooks();
+        const book = books.find(item => item.id === bookId);
+        if (!book) return;
+        await this.writeBooks(books.filter(item => item.id !== bookId));
 
-      await this.saveBooks(filteredBooks);
-    } catch (error) {
-      console.error('Error deleting book:', error);
-      throw error;
-    }
+        if (book.cover && book.cover.startsWith('file://')) {
+          try {
+            await FileSystem.deleteAsync(book.cover, { idempotent: true });
+          } catch (error) {
+            console.warn('Book was deleted, but cover cleanup failed:', error);
+          }
+        }
+      } catch (error) {
+        console.error('Error deleting book:', error);
+        throw error;
+      }
+    });
   }
 
   // Save book cover image
