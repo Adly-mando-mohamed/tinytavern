@@ -107,6 +107,21 @@ Status date: 2026-12-05
 - [ ] Only then ask for explicit approval to run tests/type-check/build and device verification.
 - [ ] Keep merge as a separate later decision requiring explicit permission.
 
+
+## Cloud build route audit
+
+- [x] Confirmed the project already links an Expo/EAS project through `extra.eas.projectId`; the existing `preview` profile uses `distribution: internal`, which Expo documents as producing an installable Android APK.
+- [x] Confirmed Expo's current Free tier includes 15 Android builds per month and stops accepting new builds after the quota is exhausted rather than charging Free accounts overage. This is the preferred first cloud-build route because it avoids building on the user's phone and avoids creating a new CI system.
+- [x] Checked the usual `.github/workflows` workflow paths on this branch; no existing GitHub Actions build workflow was found.
+- [ ] Before the eventual approved build, confirm the linked Expo account can access this EAS project and inspect the effective Android preview configuration/credentials. Do not start a build during source review.
+- [ ] Keep the cloud build isolated from the user's device: source review and build happen remotely; APK delivery can be via the cloud artifact link. Device installation/verification is a separate later step and requires explicit approval.
+- [ ] Reassess the Free quota immediately before use because provider limits can change. Never select a paid plan or enable billing to bypass a quota.
+
+## Newly identified source-review items
+
+- [ ] Review write-race protection for `ConversationQuestionBankService`, `TeachingQuestionBankService`, and `ConversationLibraryService`. Unlike `ReplyFactoryService`, these stores currently perform read-modify-write operations without a shared serialized write queue; concurrent UI actions or startup migration can overwrite a newer write.
+- [ ] Review the external character-card endpoint and image-generator configuration as separate service availability concerns. The character-card browser still uses an expired-looking hard-coded ngrok host; no replacement URL is known, so no endpoint has been substituted.
+
 ## Current checkpoint
 
 Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, separate conversation and teaching question banks, a shared-suggestion review queue, and a character-usage/privacy explainer are implemented at source level. Fresh-install starter questions now migrate into the conversation bank; existing installs also receive later starter additions through a versioned, additive migration that respects deletion tombstones and avoids duplicate text. Opening-message JSON imports now have size/count/category/text validation and duplicate filtering. Edits to previously shared replies are queued for review. Protection against unscoped assistant-message corrections entering shared knowledge remains in place. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
