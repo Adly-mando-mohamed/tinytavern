@@ -31,6 +31,7 @@ import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
+import { TeachingQuestionBankService } from '../services/teachingQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
 
 interface Props {
@@ -232,7 +233,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           setTeachingResponse('');
           setTeachingScope(null);
           needsTeaching = true;
-          responseContent = 'ممكن تعلّمني أرد عليك بإيه؟';
+          responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
         }
       }
 
