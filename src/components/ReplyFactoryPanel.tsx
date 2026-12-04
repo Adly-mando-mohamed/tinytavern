@@ -1,0 +1,254 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Button,
+  Card,
+  Chip,
+  IconButton,
+  Paragraph,
+  SegmentedButtons,
+  TextInput,
+  Title,
+} from 'react-native-paper';
+import * as ImagePicker from 'expo-image-picker';
+import { MessageAttachment } from '../types';
+import { ReplyFactoryService, FactoryEntry, FactoryEntryKind } from '../services/replyFactory';
+import { CharacterLearningService } from '../services/characterLearning';
+import { BookColors, BookTypography } from '../styles/theme';
+
+const kindLabels: Record<FactoryEntryKind, string> = {
+  phrase: 'كلمة / جملة',
+  topic: 'موضوع',
+  fact: 'معلومة',
+};
+
+export const ReplyFactoryPanel: React.FC = () => {
+  const [trigger, setTrigger] = useState('');
+  const [response, setResponse] = useState('');
+  const [kind, setKind] = useState<FactoryEntryKind>('phrase');
+  const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
+  const [entries, setEntries] = useState<FactoryEntry[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const loadEntries = async () => {
+    try {
+      setEntries(await ReplyFactoryService.getEntries());
+    } catch (error) {
+      console.error('Could not load shared reply factory:', error);
+      Alert.alert('خطأ', 'تعذر قراءة بيانات المصنع. لم يتم تغيير أي بيانات.');
+    }
+  };
+
+  useEffect(() => {
+    loadEntries();
+  }, []);
+
+  const pickAttachments = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        allowsEditing: false,
+        selectionLimit: 5,
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const remaining = Math.max(0, 5 - attachments.length);
+      if (remaining === 0) {
+        Alert.alert('حد الوسائط', 'يمكن ربط خمسة ملفات كحد أقصى بكل رد.');
+        return;
+      }
+      const saved = await CharacterLearningService.savePickedAttachments(
+        '__shared__',
+        result.assets.slice(0, remaining)
+      );
+      setAttachments(current => [...current, ...saved]);
+    } catch (error) {
+      console.error('Could not add factory media:', error);
+      Alert.alert('خطأ', 'تعذر إضافة الصور أو ملفات GIF المحددة.');
+    }
+  };
+
+  const addReply = async () => {
+    if (!trigger.trim() || (!response.trim() && attachments.length === 0)) return;
+    setSaving(true);
+    try {
+      await ReplyFactoryService.addReply(trigger, response, attachments, kind);
+      setResponse('');
+      setAttachments([]);
+      await loadEntries();
+      Alert.alert('تم الحفظ', 'اتضاف الرد للمصنع وأصبح متاحًا لكل الشخصيات.');
+    } catch (error) {
+      console.error('Could not save factory reply:', error);
+      Alert.alert('خطأ', 'تعذر حفظ الرد. البيانات السابقة لم يتم حذفها.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeEntry = (entry: FactoryEntry) => {
+    Alert.alert(
+      'حذف الإدخال',
+      'هل تريد حذف الكلمة أو الموضوع وكل الردود المرتبطة به من المصنع المشترك؟',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'حذف',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await ReplyFactoryService.deleteEntry(entry.id);
+              await loadEntries();
+            } catch (error) {
+              Alert.alert('خطأ', 'تعذر حذف الإدخال.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <Card style={styles.card}>
+        <Card.Content>
+          <Title style={styles.title}>مصنع الردود والمعرفة</Title>
+          <Paragraph style={styles.description}>
+            اكتب كلمة أو جملة أو موضوعًا، ثم أضف الردود التي تريد أن تتعلمها الشخصيات كلها.
+            يمكنك إضافة أكثر من رد لنفس الإدخال، وسيتم اختيار رد منها عند المحادثة.
+          </Paragraph>
+
+          <SegmentedButtons
+            value={kind}
+            onValueChange={value => setKind(value as FactoryEntryKind)}
+            buttons={[
+              { value: 'phrase', label: 'كلمة / جملة' },
+              { value: 'topic', label: 'موضوع' },
+              { value: 'fact', label: 'معلومة' },
+            ]}
+            style={styles.kindSelector}
+          />
+
+          <TextInput
+            label={kind === 'topic' ? 'اسم الموضوع أو الكلمات المفتاحية' : kind === 'fact' ? 'الكلمة أو الموضوع المرتبط بالمعلومة' : 'الكلمة أو الجملة'}
+            value={trigger}
+            onChangeText={setTrigger}
+            mode="outlined"
+            style={styles.input}
+          />
+          <TextInput
+            label={kind === 'fact' ? 'المعلومة أو الرد المحفوظ' : 'الرد الذي تقوله الشخصية'}
+            value={response}
+            onChangeText={setResponse}
+            mode="outlined"
+            multiline
+            numberOfLines={4}
+            style={styles.input}
+          />
+
+          <View style={styles.attachmentRow}>
+            <Button mode="outlined" icon="image-plus" onPress={pickAttachments}>
+              إضافة صور / GIF
+            </Button>
+            <Paragraph style={styles.attachmentCount}>{attachments.length}/5</Paragraph>
+          </View>
+
+          {attachments.length > 0 && (
+            <View style={styles.attachments}>
+              {attachments.map(item => (
+                <View key={item.id} style={styles.attachment}>
+                  <Image source={{ uri: item.uri }} style={styles.preview} />
+                  <IconButton
+                    icon="close-circle"
+                    size={18}
+                    onPress={() => setAttachments(current => current.filter(value => value.id !== item.id))}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
+
+          <Button
+            mode="contained"
+            icon="plus"
+            onPress={addReply}
+            loading={saving}
+            disabled={saving || !trigger.trim() || (!response.trim() && attachments.length === 0)}
+            style={styles.addButton}
+          >
+            إضافة الرد للمصنع
+          </Button>
+          <Paragraph style={styles.hint}>
+            لإضافة رد آخر لنفس الكلمة، اترك الكلمة كما هي وغيّر نص الرد ثم اضغط إضافة مرة ثانية.
+          </Paragraph>
+        </Card.Content>
+      </Card>
+
+      <Title style={styles.listTitle}>المعرفة المحفوظة ({entries.length})</Title>
+      {entries.length === 0 ? (
+        <Card style={styles.card}>
+          <Card.Content>
+            <Paragraph style={styles.empty}>المصنع لسه فاضي. أول إدخال تضيفه هيكون متاحًا لكل الشخصيات.</Paragraph>
+          </Card.Content>
+        </Card>
+      ) : entries.map(entry => (
+        <Card key={entry.id} style={styles.entryCard}>
+          <Card.Content>
+            <View style={styles.entryHeader}>
+              <View style={styles.entryTitle}>
+                <Title style={styles.entryTrigger}>{entry.trigger}</Title>
+                <Chip compact>{kindLabels[entry.kind] || 'كلمة / جملة'}</Chip>
+              </View>
+              <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
+            </View>
+            <Paragraph style={styles.replyCount}>{entry.replies.length} رد محفوظ</Paragraph>
+            {entry.replies.slice(0, 3).map(reply => (
+              <Paragraph key={reply.id} style={styles.replyText}>
+                • {reply.text || 'رد مرتبط بوسائط'} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
+              </Paragraph>
+            ))}
+            {entry.replies.length > 3 && (
+              <Paragraph style={styles.replyCount}>و {entry.replies.length - 3} ردود أخرى</Paragraph>
+            )}
+          </Card.Content>
+        </Card>
+      ))}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 32 },
+  card: {
+    marginBottom: 18,
+    backgroundColor: BookColors.surface,
+    borderRadius: 16,
+    borderColor: BookColors.primaryLight,
+    borderWidth: 1,
+  },
+  title: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 8 },
+  description: { color: BookColors.onSurfaceVariant, lineHeight: 21, marginBottom: 16 },
+  kindSelector: { marginBottom: 14 },
+  input: { marginBottom: 12, backgroundColor: BookColors.surface },
+  attachmentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  attachmentCount: { color: BookColors.onSurfaceVariant },
+  attachments: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
+  attachment: { flexDirection: 'row', alignItems: 'center', marginRight: 8 },
+  preview: { width: 54, height: 54, borderRadius: 8 },
+  addButton: { marginTop: 12 },
+  hint: { color: BookColors.onSurfaceVariant, marginTop: 10, fontSize: 12 },
+  listTitle: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 10 },
+  entryCard: {
+    marginBottom: 10,
+    backgroundColor: BookColors.surface,
+    borderRadius: 12,
+    borderColor: BookColors.primaryLight,
+    borderWidth: 1,
+  },
+  entryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  entryTitle: { flex: 1 },
+  entryTrigger: { fontSize: 17, color: BookColors.onSurface },
+  replyCount: { color: BookColors.onSurfaceVariant, fontSize: 12, marginBottom: 5 },
+  replyText: { color: BookColors.onSurface, lineHeight: 20, marginTop: 4 },
+  empty: { color: BookColors.onSurfaceVariant },
+});
