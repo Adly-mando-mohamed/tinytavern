@@ -5,6 +5,13 @@ const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
 const USER_PROFILE_KEY = 'user_profile';
 
+let messageWriteQueue: Promise<void> = Promise.resolve();
+const enqueueMessageWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
+  const result = messageWriteQueue.then(operation, operation);
+  messageWriteQueue = result.then(() => undefined, () => undefined);
+  return result;
+};
+
 export const StorageService = {
   async saveSettings(settings: AppSettings): Promise<void> {
     try {
@@ -51,47 +58,55 @@ export const StorageService = {
   },
 
   async saveMessages(messages: Message[], characterId?: string): Promise<void> {
-    try {
-      const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
-      await AsyncStorage.setItem(key, JSON.stringify(messages));
-    } catch (error) {
-      console.error('Error saving messages:', error);
-      throw error;
-    }
+    return enqueueMessageWrite(async () => {
+      try {
+        const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
+        await AsyncStorage.setItem(key, JSON.stringify(messages));
+      } catch (error) {
+        console.error('Error saving messages:', error);
+        throw error;
+      }
+    });
   },
 
   async getMessages(characterId?: string): Promise<Message[]> {
     try {
       const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
       const messages = await AsyncStorage.getItem(key);
-      return messages ? JSON.parse(messages) : [];
+      if (!messages) return [];
+      const parsed: unknown = JSON.parse(messages);
+      if (!Array.isArray(parsed)) throw new Error('Stored chat history is not a list.');
+      return parsed as Message[];
     } catch (error) {
       console.error('Error getting messages:', error);
-      return [];
+      throw new Error('Stored chat history could not be read safely.');
     }
   },
 
   async clearMessages(characterId?: string): Promise<void> {
-    try {
-      const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
-      await AsyncStorage.removeItem(key);
-    } catch (error) {
-      console.error('Error clearing messages:', error);
-      throw error;
-    }
+    return enqueueMessageWrite(async () => {
+      try {
+        const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
+        await AsyncStorage.removeItem(key);
+      } catch (error) {
+        console.error('Error clearing messages:', error);
+        throw error;
+      }
+    });
   },
 
   // Legacy method for backward compatibility - clears all chat history
   async clearAllMessages(): Promise<void> {
-    try {
-      // Get all keys and remove message-related ones
-      const allKeys = await AsyncStorage.getAllKeys();
-      const messageKeys = allKeys.filter(key => key.startsWith(MESSAGES_KEY));
-      await AsyncStorage.multiRemove(messageKeys);
-    } catch (error) {
-      console.error('Error clearing all messages:', error);
-      throw error;
-    }
+    return enqueueMessageWrite(async () => {
+      try {
+        const allKeys = await AsyncStorage.getAllKeys();
+        const messageKeys = allKeys.filter(key => key.startsWith(MESSAGES_KEY));
+        await AsyncStorage.multiRemove(messageKeys);
+      } catch (error) {
+        console.error('Error clearing all messages:', error);
+        throw error;
+      }
+    });
   },
 
   async saveUserProfile(profile: { name: string; avatar?: string }): Promise<void> {
