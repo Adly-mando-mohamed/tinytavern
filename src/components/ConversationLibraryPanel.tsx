@@ -57,8 +57,12 @@ export const ConversationLibraryPanel: React.FC = () => {
     'حذف الرسالة',
     'متأكد إنك عايز تحذف الرسالة الافتتاحية دي؟',
     [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: async () => {
-      await ConversationLibraryService.deleteOpeningMessage(item.id);
-      await load();
+      try {
+        await ConversationLibraryService.deleteOpeningMessage(item.id);
+        await load();
+      } catch (error) {
+        Alert.alert('تعذر الحذف', error instanceof Error ? error.message : 'حصل خطأ أثناء حذف الرسالة.');
+      }
     }}]
   );
 
@@ -80,6 +84,10 @@ export const ConversationLibraryPanel: React.FC = () => {
     try {
       const picked = await DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true });
       if (picked.canceled || !picked.assets?.[0]) return;
+      if (typeof picked.assets[0].size === 'number' && picked.assets[0].size > 2_000_000) {
+        Alert.alert('الملف كبير جدًا', 'الحد الأقصى لاستيراد مكتبة الرسائل هو 2 ميجابايت.');
+        return;
+      }
       const json = await FileSystem.readAsStringAsync(picked.assets[0].uri);
       const count = await ConversationLibraryService.importOpeningMessages(json);
       await load();
@@ -135,8 +143,22 @@ export const ConversationLibraryPanel: React.FC = () => {
             <View style={styles.entryTop}>
               <Chip compact>{categories.find(value => value.value === item.category)?.label || item.category}</Chip>
               <View style={styles.iconActions}>
-                <IconButton icon={item.favorite ? 'star' : 'star-outline'} size={19} onPress={async () => { await ConversationLibraryService.updateOpeningMessage(item.id, { favorite: !item.favorite }); await load(); }} />
-                <IconButton icon={item.enabled ? 'eye' : 'eye-off'} size={19} onPress={async () => { await ConversationLibraryService.updateOpeningMessage(item.id, { enabled: !item.enabled }); await load(); }} />
+                <IconButton icon={item.favorite ? 'star' : 'star-outline'} size={19} onPress={async () => {
+                  try {
+                    await ConversationLibraryService.updateOpeningMessage(item.id, { favorite: !item.favorite });
+                    await load();
+                  } catch (error) {
+                    Alert.alert('تعذر تحديث المفضلة', error instanceof Error ? error.message : 'حصل خطأ أثناء تحديث الرسالة.');
+                  }
+                }} />
+                <IconButton icon={item.enabled ? 'eye' : 'eye-off'} size={19} onPress={async () => {
+                  try {
+                    await ConversationLibraryService.updateOpeningMessage(item.id, { enabled: !item.enabled });
+                    await load();
+                  } catch (error) {
+                    Alert.alert('تعذر تحديث الحالة', error instanceof Error ? error.message : 'حصل خطأ أثناء تحديث الرسالة.');
+                  }
+                }} />
                 <IconButton icon="pencil-outline" size={19} onPress={() => edit(item)} />
                 <IconButton icon="delete-outline" size={19} onPress={() => remove(item)} />
               </View>
