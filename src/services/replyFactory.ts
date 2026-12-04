@@ -413,8 +413,19 @@ export class ReplyFactoryService {
       schemaVersion: 1,
     }));
     if (raw) {
-      const current = await this.readEntries(this.ENTRIES_KEY);
+      const loadedCurrent = await this.readEntries(this.ENTRIES_KEY);
       const deletedStarterIds = await this.getDeletedStarterIds();
+      const current = loadedCurrent
+        .filter(entry => !deletedStarterIds.has(entry.id))
+        .map(entry => ({
+          ...entry,
+          replies: entry.replies.filter(reply => !deletedStarterIds.has(reply.id)),
+        }));
+      if (current.length !== loadedCurrent.length ||
+        current.some((entry, index) => entry.replies.length !== loadedCurrent.find(item => item.id === entry.id)?.replies.length)) {
+        // The tombstone ledger remains authoritative if a previous delete was interrupted mid-write.
+        await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(current));
+      }
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
         const merged = current.map(entry => ({
