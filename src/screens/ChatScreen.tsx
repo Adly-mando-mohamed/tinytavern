@@ -432,11 +432,18 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               content,
               editingMessage.attachments
             );
-          } else {
+          } else if (originalMessage.replyScope === 'shared') {
             await ReplyFactoryService.addReply(
               originalPrompt,
               content,
-              editingMessage.attachments
+              editingMessage.attachments,
+              'phrase',
+              'user_taught'
+            );
+          } else {
+            Alert.alert(
+              'تم تعديل الرسالة',
+              'اتحفظ تعديل الرسالة في المحادثة فقط. لم نضف الرد للمصنع لأن نطاق الرسالة الأصلي غير معروف؛ استخدم مسار التعليم لاختيار مكان الحفظ.'
             );
           }
         }
