@@ -215,7 +215,7 @@ export class ReplyFactoryService {
     prompt: string,
     response: string
   ): Promise<FactoryEntry | null> {
-    const cleanTrigger = prompt.trim().replace(/\\s+/g, ' ');
+    const cleanTrigger = prompt.trim().replace(/\s+/g, ' ');
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger || !cleanResponse) return null;
