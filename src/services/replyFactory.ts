@@ -428,8 +428,8 @@ export class ReplyFactoryService {
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
-    if (this.isCharacterSpecificReply(cleanResponse)) {
-      throw new Error('الرد يبدو معلومة شخصية. علّم الشخصية بها من المحادثة حتى تظل في ذاكرتها الخاصة.');
+    if (this.isCharacterSpecificReply(cleanTrigger) || this.isCharacterSpecificReply(cleanResponse)) {
+      throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احتفظ به في ذاكرة الشخصية بدل المكتبة المشتركة.');
     }
 
     return this.enqueue(async () => {
@@ -455,7 +455,8 @@ export class ReplyFactoryService {
           this.normalize(item.text) === this.normalize(cleanResponse) &&
           item.attachments.map(attachment => attachment.uri).sort().join('|') === attachmentSignature
         );
-        if (!duplicate) entry.replies.push(reply);
+        if (duplicate) throw new Error('الرد ده موجود بالفعل تحت العبارة نفسها، ولم تتم إضافة نسخة مكررة.');
+        entry.replies.push(reply);
         entry.updatedAt = now;
       } else {
         entry = {
