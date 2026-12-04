@@ -775,9 +775,16 @@ export class ReplyFactoryService {
 
   private static isCharacterSpecificTrigger(value: string): boolean {
     const normalized = this.normalize(value);
-    // These are generic conversation openers, not disclosures of personal facts.
-    // Keep the exception narrow so phrases such as "عندي مرض" remain private.
-    if (/^عندي (فكره|مسوده|سؤال|خبر( حلو| وحش)?)($| )/.test(normalized)) return false;
+    // Only exact generic openers are exempt. A longer phrase such as
+    // "عندي سؤال عن مرضي" must still pass through the personal-content guard.
+    if ([
+      'عندي فكره',
+      'عندي مسوده',
+      'عندي سوال',
+      'عندي خبر',
+      'عندي خبر حلو',
+      'عندي خبر وحش',
+    ].includes(normalized)) return false;
     return this.isCharacterSpecificReply(value);
   }
 
