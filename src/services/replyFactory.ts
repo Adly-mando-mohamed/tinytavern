@@ -182,10 +182,65 @@ export class ReplyFactoryService {
 
   private static async readEntries(key: string): Promise<FactoryEntry[]> {
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) throw new Error('Shared reply factory data is invalid.');
-    return parsed as FactoryEntry[];
+    const entries = parsed as FactoryEntry[];
+
+    // One-time, non-destructive migration from the previous per-character learning store.
+    // The legacy key is derived only from the already-scoped private key; it is never read for shared data.
+    if (key.startsWith(this.PRIVATE_PREFIX)) {
+      const characterId = key.slice(this.PRIVATE_PREFIX.length);
+      const legacyRaw = await AsyncStorage.getItem('character_learned_replies_' + characterId);
+      if (legacyRaw) {
+        const legacyParsed: unknown = JSON.parse(legacyRaw);
+        if (!Array.isArray(legacyParsed)) throw new Error('بيانات الذاكرة الخاصة القديمة غير صالحة.');
+        let changed = false;
+        for (const legacy of legacyParsed as Array<{
+          id?: string;
+          prompt?: string;
+          normalizedPrompt?: string;
+          response?: string;
+          attachments?: MessageAttachment[];
+          createdAt?: string;
+          updatedAt?: string;
+          useCount?: number;
+          lastUsedAt?: string;
+        }>) {
+          if (!legacy.prompt?.trim()) continue;
+          const normalizedTrigger = legacy.normalizedPrompt || this.normalize(legacy.prompt);
+          if (!normalizedTrigger || entries.some(entry => entry.normalizedTrigger === normalizedTrigger)) continue;
+          const now = new Date().toISOString();
+          const reply: FactoryReply = {
+            id: (legacy.id || 'legacy_private_' + Date.now()) + '_reply',
+            text: legacy.response || '',
+            attachments: Array.isArray(legacy.attachments) ? legacy.attachments : [],
+            createdAt: legacy.createdAt || now,
+            origin: 'legacy_unclassified',
+            status: 'approved',
+            sourceLabel: 'ذاكرة شخصية قديمة محفوظة قبل تحديث نظام التعليم',
+            schemaVersion: 1,
+          };
+          entries.push({
+            id: legacy.id || 'legacy_private_' + Date.now(),
+            trigger: legacy.prompt.trim(),
+            normalizedTrigger,
+            kind: 'fact',
+            replies: [reply],
+            createdAt: legacy.createdAt || now,
+            updatedAt: legacy.updatedAt || now,
+            useCount: legacy.useCount || 0,
+            lastUsedAt: legacy.lastUsedAt,
+            origin: 'legacy_unclassified',
+            status: 'approved',
+            sourceLabel: 'ذاكرة خاصة قديمة لهذه الشخصية',
+            schemaVersion: 1,
+          });
+          changed = true;
+        }
+        if (changed) await AsyncStorage.setItem(key, JSON.stringify(entries));
+      }
+    }
+    return entries;
   }
 
   static async getEntries(): Promise<FactoryEntry[]> {
