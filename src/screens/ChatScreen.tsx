@@ -679,12 +679,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               </Paragraph>
             </>
           )}
-          
-          {settings && (
-            <Paragraph style={styles.modelInfo}>
-              Model: {settings.selectedModel}
-            </Paragraph>
-          )}
+
         </View>
       ) : (
         <FlatList
@@ -713,7 +708,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           icon={loading ? "loading" : "send"}
           mode="contained"
           onPress={sendMessage}
-          disabled={!inputText.trim() || loading || (!settings && !selectedCharacter)}
+          disabled={!inputText.trim() || loading || !selectedCharacter}
           style={styles.sendButton}
           iconColor="#fff"
           containerColor="#2196f3"
