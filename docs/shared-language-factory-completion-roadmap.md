@@ -165,3 +165,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Guard edit attachment picker results and edited-message reply lookups against character changes; save teaching corrections to the originating character ID and update visible state only if that character remains active (source-level; runtime verification pending).
 - [ ] Review the separate interactive-book screen's async load/save race and swallowed save errors. Its provider/model request path was inspected and left unchanged to preserve the interactive-book flow.
 - [ ] Keep the 12-hour return-greeting threshold marked as an unvalidated product assumption; confirm whether it should remain fixed or become configurable before final behavior sign-off.
+
+- [x] Replace the duplicate readEntries(key) implementation with the distinct readStoredEntries(key) raw-storage reader, leaving one shared-library initializer readEntries(). Updated private migration, shared migration, and private lookup call sites; a source signature scan now finds no duplicate service method names (source-level only; no TypeScript command run).
