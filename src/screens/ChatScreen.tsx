@@ -87,7 +87,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         const processedContent = replaceCharacterVariables(
           openingText,
           selectedCharacter.name,
-          userName
+          userName,
+          selectedCharacter.card.data.botGender || 'female',
+          selectedCharacter.card.data.userAddressGender || 'neutral'
         );
         
         const firstMessage: Message = {
@@ -193,7 +195,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
           selectedCharacter.name,
-          userProfile?.name || 'User'
+          userProfile?.name || 'User',
+          selectedCharacter.card.data.botGender || 'female',
+          selectedCharacter.card.data.userAddressGender || 'neutral'
         );
         responseAttachments = learnedReply.reply.attachments || [];
         replyScope = learnedReply.scope;
