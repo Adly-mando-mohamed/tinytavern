@@ -228,7 +228,7 @@ export class ReplyFactoryService {
     const cleanTrigger = prompt.trim().replace(/\s+/g, ' ');
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
-    if (!normalizedTrigger || !cleanResponse) return null;
+    if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
 
     const key = this.privateKey(characterId);
     return this.enqueue(async () => {
