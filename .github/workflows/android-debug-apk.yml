@@ -72,8 +72,12 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Enable embedded JavaScript bundle in debug APK
-        run: node scripts/enable-debug-js-bundle.cjs
+      - name: Enable animated GIF support and embedded JavaScript bundle
+        run: |
+          if ! grep -q '^expo\\.gif\\.enabled=' android/gradle.properties; then
+            printf '\\nexpo.gif.enabled=true\\n' >> android/gradle.properties
+          fi
+          node scripts/enable-debug-js-bundle.cjs
 
       - name: Build installable debug APK
         working-directory: android
