@@ -212,3 +212,6 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [x] Prevent duplicate page-1 fetches during character-card browser refresh, ignore stale pagination responses, and deduplicate appended server entries by ID (source-level; runtime verification pending).
 - [x] Validate remote character-card metadata structure and required text fields before using it to render or import a character/book (source-level; runtime verification pending).
+
+- [x] Serialize character and book catalog read-modify-write operations; validate stored JSON list shape and refuse to treat malformed storage as an empty catalog. Character/book deletion commits metadata first and treats file cleanup as best-effort; failed PNG character/book imports roll back newly copied avatars/covers where applicable (source-level; runtime verification pending).
+- [x] Remove the verbose PNG debug pass from normal character/book import flows and remove all content previews from the retained diagnostic utility, avoiding routine full-file base64 scans and character-card payloads in device logs (source-level; runtime verification pending).
