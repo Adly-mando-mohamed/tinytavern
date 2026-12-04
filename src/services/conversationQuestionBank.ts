@@ -12,7 +12,7 @@ export interface ConversationQuestion {
 
 export class ConversationQuestionBankService {
   private static readonly STORAGE_KEY = 'conversation_question_bank_v1';
-  private static readonly LEGACY_IDS = /^reply_question_v4_\\d+$/;
+  private static readonly LEGACY_IDS = /^reply_question_v4_\d+$/;
 
   static async getQuestions(): Promise<ConversationQuestion[]> {
     const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
@@ -39,7 +39,7 @@ export class ConversationQuestionBankService {
   }
 
   static async addQuestion(text: string): Promise<ConversationQuestion> {
-    const clean = text.trim().replace(/\\s+/g, ' ');
+    const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب السؤال الأول.');
     const questions = await this.getQuestions();
     if (questions.some(item => ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
@@ -60,7 +60,7 @@ export class ConversationQuestionBankService {
   }
 
   static async updateQuestion(id: string, text: string): Promise<void> {
-    const clean = text.trim().replace(/\\s+/g, ' ');
+    const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('السؤال لا يمكن أن يكون فارغًا.');
     const questions = await this.getQuestions();
     if (questions.some(item => item.id !== id && ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
