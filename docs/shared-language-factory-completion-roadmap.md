@@ -40,14 +40,16 @@ Status date: 2026-12-04
 ### B. Matcher and response quality
 - [ ] Design curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures.
 - [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
-- [ ] Ensure disabled replies are excluded from every shared matching path; verify private reply behavior remains intentionally separate.
+- [x] Shared matcher excludes draft/pending/disabled/archived entries and replies, as well as operationally disabled replies (source-level; runtime verification remains pending).
+- [ ] Verify private reply behavior remains intentionally separate and unaffected by shared lifecycle gates.
 - [ ] Review diversity and last-reply avoidance, including interaction with favorites and disabled replies.
 - [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
 
 ### C. Separate knowledge workflows
 - [ ] Implement a dedicated conversation-question bank and management UI.
 - [ ] Keep teaching prompts/questions separate from conversation questions and unknown-input prompts.
-- [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and warn/confirm when a personal-looking response is deliberately sent to shared storage. Teaching answers are tagged user_taught. Source-level only; not runtime-tested.
+- [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
+- [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Source-level only; not runtime-tested.
 - [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
 
 ### D. Character and content boundaries
@@ -75,4 +77,4 @@ Status date: 2026-12-04
 
 ## Current checkpoint
 
-Reply management, lifecycle metadata/status controls, and explicit preview-and-scope teaching flow are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, and protection against unscoped assistant-message corrections entering shared knowledge are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
