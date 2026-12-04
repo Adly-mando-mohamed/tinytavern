@@ -21,19 +21,15 @@ import {
   Menu,
   Avatar,
 } from 'react-native-paper';
-import { OpenRouterService } from '../services/openrouter';
-import { OllamaService } from '../services/ollama';
-import { OpenAIService } from '../services/openai';
-import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
-import { CharacterCardService } from '../services/characterCard';
-import { Message, MessageAttachment, AppSettings, StoredCharacter } from '../types';
+import { Message, MessageAttachment, StoredCharacter } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { replaceCharacterVariables } from '../utils/variableReplacement';
 import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
 import { CharacterLearningService } from '../services/characterLearning';
+import { ReplyFactoryService } from '../services/replyFactory';
 
 interface Props {
   navigation: any;
@@ -43,7 +39,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
-  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<StoredCharacter | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -119,7 +114,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         if (allCharacters.length > 0) setSelectedCharacter(allCharacters[0]);
         return;
       }
-      setSettings(savedSettings);
       
       // Load selected character if any
       if (savedSettings.selectedCharacter) {
@@ -160,7 +154,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const sendMessage = async () => {
-    if (!inputText.trim() || (!settings && !selectedCharacter)) return;
+    if (!inputText.trim() || !selectedCharacter) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -175,181 +169,56 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     setLoading(true);
 
     try {
-      let responseContent: string = '';
+      let responseContent = '';
       let responseAttachments: MessageAttachment[] = [];
-      const learnedReply = selectedCharacter
-        ? await CharacterLearningService.findReply(selectedCharacter.id, userMessage.content)
-        : null;
 
-      if (learnedReply) {
-        responseContent = learnedReply.response;
-        responseAttachments = learnedReply.attachments || [];
-      } else if (!settings) {
-        responseContent = 'لسه متعلمتش رد مناسب للسؤال ده. عدّل الرد ده بالطريقة اللي تحبها، وأنا هحفظه وأتعلمه تلقائيًا.';
+      // The next user message teaches the reply for the character's pending unknown prompt.
+      const taughtPrompt = await ReplyFactoryService.consumePendingPrompt(
+        selectedCharacter.id,
+        userMessage.content
+      );
+
+      if (taughtPrompt) {
+        responseContent = 'تمام، اتعلمت الرد ده. هقدر أستخدمه معاك ومع باقي الشخصيات كمان.';
       } else {
-      if (settings.provider === 'openrouter') {
-        if (!settings.providerSettings?.openrouter?.apiKey) {
-          throw new Error('OpenRouter API key not configured');
-        }
-
-        const service = new OpenRouterService(settings.providerSettings.openrouter.apiKey);
-        
-        // Prepare messages for OpenRouter API
-        let apiMessages: Array<{role: string, content: string}>;
-        
-        if (selectedCharacter) {
-          // Use character-based system prompt
-          const userName = userProfile?.name || 'User';
-          const characterSystemMessages = CharacterCardService.generateSystemPrompt(selectedCharacter, userName);
-          const userMessages = newMessages.map(msg => ({
-            role: msg.role,
-            content: msg.content,
-          }));
-          
-          // Combine character system messages with user messages
-          apiMessages = [...characterSystemMessages, ...userMessages];
+        const learnedReply = await ReplyFactoryService.findReply(userMessage.content);
+        if (learnedReply) {
+          responseContent = learnedReply.reply.text;
+          responseAttachments = learnedReply.reply.attachments || [];
         } else {
-          // Use regular system prompt
-          const chatMessages = newMessages.map(msg => ({
-            role: msg.role,
-            content: msg.content,
-          }));
-          apiMessages = chatMessages;
+          await ReplyFactoryService.setPendingPrompt(selectedCharacter.id, userMessage.content);
+          responseContent = 'مش لاقية رد مناسب للكلام ده لسه. علّمني أرد أقول إيه، واكتب الرد في رسالتك الجاية.';
         }
-
-        const response = await service.sendMessage(
-          settings.selectedModel, 
-          apiMessages, 
-          selectedCharacter ? undefined : settings.systemPrompt
-        );
-        
-        if (response.choices && response.choices.length > 0) {
-          responseContent = response.choices[0].message.content;
-        } else {
-          throw new Error('No response from OpenRouter');
-        }
-
-      } else if (settings.provider === 'openai') {
-        if (!settings.providerSettings?.openai?.apiKey) {
-          throw new Error('OpenAI API key not configured');
-        }
-
-        const service = new OpenAIService(settings.providerSettings.openai.apiKey);
-        
-        // Prepare messages for OpenAI API (same format as OpenRouter)
-        let apiMessages: Array<{role: string, content: string}>;
-        
-        if (selectedCharacter) {
-          // Use character-based system prompt
-          const userName = userProfile?.name || 'User';
-          const characterSystemMessages = CharacterCardService.generateSystemPrompt(selectedCharacter, userName);
-          const userMessages = newMessages.map(msg => ({
-            role: msg.role,
-            content: msg.content,
-          }));
-          
-          // Combine character system messages with user messages
-          apiMessages = [...characterSystemMessages, ...userMessages];
-        } else {
-          // Use regular system prompt
-          const chatMessages = newMessages.map(msg => ({
-            role: msg.role,
-            content: msg.content,
-          }));
-          apiMessages = chatMessages;
-        }
-
-        const response = await service.sendMessage(
-          settings.selectedModel, 
-          apiMessages, 
-          selectedCharacter ? undefined : settings.systemPrompt
-        );
-        
-        if (response.choices && response.choices.length > 0) {
-          responseContent = response.choices[0].message.content;
-        } else {
-          throw new Error('No response from OpenAI');
-        }
-
-      } else if (settings.provider === 'ollama') {
-        if (!settings.providerSettings?.ollama?.host) {
-          throw new Error('Ollama host not configured');
-        }
-
-        const service = new OllamaService(
-          settings.providerSettings.ollama.host, 
-          settings.providerSettings.ollama.port
-        );
-
-        // Prepare system prompt for Ollama
-        let systemPrompt = settings.systemPrompt;
-        if (selectedCharacter) {
-          // Generate character-based system prompt
-          const userName = userProfile?.name || 'User';
-          const characterPrompts = CharacterCardService.generateSystemPrompt(selectedCharacter, userName);
-          systemPrompt = characterPrompts.map(p => p.content).join('\n');
-        }
-
-        responseContent = await service.sendMessage(
-          newMessages,
-          settings.selectedModel,
-          systemPrompt
-        );
-
-      } else if (settings.provider === 'local') {
-        const config = settings.providerSettings?.local;
-        if (!config?.baseUrl) throw new Error('Local Model server URL is not configured. Open Providers settings first.');
-        const service = new LocalModelService(config.baseUrl, config.apiKey);
-        let apiMessages: Array<{ role: string; content: string }>;
-        if (selectedCharacter) {
-          const userName = userProfile?.name || 'User';
-          const characterSystemMessages = CharacterCardService.generateSystemPrompt(selectedCharacter, userName);
-          apiMessages = [...characterSystemMessages, ...newMessages.map(msg => ({ role: msg.role, content: msg.content }))];
-        } else {
-          apiMessages = newMessages.map(msg => ({ role: msg.role, content: msg.content }));
-        }
-        const response = await service.sendMessage(settings.selectedModel, apiMessages, selectedCharacter ? undefined : settings.systemPrompt);
-        responseContent = response.choices?.[0]?.message?.content || '';
-        if (!responseContent) throw new Error('The local model returned an empty response.');
-
-      } else {
-        throw new Error(`Unsupported provider: ${settings.provider}`);
       }
 
-      }
+      // A short pause gives the other side a natural typing moment without any model call.
+      await new Promise(resolve => setTimeout(resolve, 550));
 
-      if (responseContent || responseAttachments.length > 0) {
-        const assistantMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: responseContent,
-          timestamp: new Date(),
-          ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
-        };
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: responseContent,
+        timestamp: new Date(),
+        ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
+      };
 
-        const finalMessages = [...newMessages, assistantMessage];
-        setMessages(finalMessages);
-        await saveMessages(finalMessages);
-      }
+      const finalMessages = [...newMessages, assistantMessage];
+      setMessages(finalMessages);
+      await saveMessages(finalMessages);
     } catch (error) {
-      console.error('Error sending message:', error);
-      if (selectedCharacter) {
-        const fallbackMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: 'مش قادر أوصل لمحرك الرد دلوقتي. اكتب الرد اللي تحبه بدل الرسالة دي، وأنا هتعلمه تلقائيًا.',
-          timestamp: new Date(),
-        };
-        const fallbackMessages = [...newMessages, fallbackMessage];
-        setMessages(fallbackMessages);
-        try {
-          await saveMessages(fallbackMessages);
-        } catch (saveError) {
-          console.error('Error saving local fallback reply:', saveError);
-        }
-      } else {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-        Alert.alert('Error', `Failed to send message: ${errorMessage}`);
+      console.error('Error handling local reply:', error);
+      const fallbackMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: 'حصلت مشكلة وأنا بحاول أقرأ أو أحفظ الردود. جرّب تبعت الرسالة تاني.',
+        timestamp: new Date(),
+      };
+      const fallbackMessages = [...newMessages, fallbackMessage];
+      setMessages(fallbackMessages);
+      try {
+        await saveMessages(fallbackMessages);
+      } catch (saveError) {
+        console.error('Error saving local error message:', saveError);
       }
     } finally {
       setLoading(false);
@@ -420,7 +289,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       }
 
       const savedAttachments = await CharacterLearningService.savePickedAttachments(
-        selectedCharacter.id,
+        '__shared__',
         selectedAssets
       );
       setEditingMessage(current => current
@@ -467,8 +336,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         }
       }
       if (originalPrompt.trim()) {
-        await CharacterLearningService.saveCorrection(
-          selectedCharacter.id,
+        await ReplyFactoryService.addReply(
           originalPrompt,
           content,
           editingMessage.attachments
