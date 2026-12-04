@@ -407,9 +407,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 onChangeText={setTitle}
                 mode="outlined"
                 style={styles.input}
-                placeholder="Enter the book title"
-                helperText="When importing character cards, this comes from the character 'name'"
-              />
+                placeholder="Enter the book title" />
+              <HelperText type="info">When importing character cards, this comes from the character 'name'</HelperText>
 
               <TextInput
                 label="Author *"
@@ -417,9 +416,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 onChangeText={setAuthor}
                 mode="outlined"
                 style={styles.input}
-                placeholder="Enter the author name (maps from character creator)"
-                helperText="When importing character cards, this comes from the 'creator' field"
-              />
+                placeholder="Enter the author name (maps from character creator)" />
+              <HelperText type="info">When importing character cards, this comes from the 'creator' field</HelperText>
 
               <TextInput
                 label="Genre"
@@ -466,9 +464,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 multiline
                 numberOfLines={3}
                 style={styles.input}
-                placeholder="Describe the world, time period, and initial situation. Use {{user}} and {{char}} for personalization."
-                helperText="Supports template variables: {{user}}, {{char}}, {{book}}, {{author}}"
-              />
+                placeholder="Describe the world, time period, and initial situation. Use {{user}} and {{char}} for personalization." />
+              <HelperText type="info">Supports template variables: {{user}}, {{char}}, {{book}}, {{author}}</HelperText>
 
               <TextInput
                 label="First Page *"
@@ -478,9 +475,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 multiline
                 numberOfLines={4}
                 style={styles.input}
-                placeholder="The opening content that readers will see first. Use {{user}} for reader's name, {{char}} for main character."
-                helperText="Supports variables: {{user}} (reader's name), {{char}} (main character), {{book}} (book title), {{author}} (author name)"
-              />
+                placeholder="The opening content that readers will see first. Use {{user}} for reader's name, {{char}} for main character." />
+              <HelperText type="info">Supports variables: {{user}} (reader's name), {{char}} (main character), {{book}} (book title), {{author}} (author name)</HelperText>
 
               <TextInput
                 label="Creator Notes"
