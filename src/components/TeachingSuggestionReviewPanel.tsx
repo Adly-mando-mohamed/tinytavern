@@ -78,7 +78,7 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
           <Paragraph style={styles.label}>الرد المقترح</Paragraph>
           <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
-          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • المصدر: تعليم المستخدم • النطاق: المكتبة المشتركة</Paragraph>
+          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'محتوى يحتاج مراجعة'} • النطاق: المكتبة المشتركة</Paragraph>
           {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
           {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
           {item.entry.status === 'pending_review' || item.entry.status === 'draft' ? <Paragraph style={styles.warning}>حالة المدخل نفسه «{item.entry.status === 'draft' ? 'مسودة' : 'قيد المراجعة'}»؛ مراجعة الرد هنا لا تعتمد المدخل تلقائيًا.</Paragraph> : null}
