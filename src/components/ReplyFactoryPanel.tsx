@@ -30,6 +30,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | FactoryEntryKind>('all');
   const [visibleCount, setVisibleCount] = useState(30);
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -128,8 +129,108 @@ export const ReplyFactoryPanel: React.FC = () => {
     );
   };
 
+  const selectedEntry = entries.find(entry => entry.id === selectedEntryId) || null;
+
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      {selectedEntry ? (
+        <>
+          <View style={styles.detailHeader}>
+            <IconButton icon="arrow-right" onPress={() => { setSelectedEntryId(null); setEditingReply(null); setTrigger(''); setResponse(''); setAttachments([]); setEditingEntryId(null); }} />
+            <Title style={styles.detailTitle}>تفاصيل المدخل</Title>
+          </View>
+          <Card style={styles.card}>
+            <Card.Content>
+              <Title style={styles.title}>بيانات المدخل</Title>
+              <SegmentedButtons
+                value={kind}
+                onValueChange={value => setKind(value as FactoryEntryKind)}
+                buttons={[
+                  { value: 'phrase', label: 'كلمة / جملة' },
+                  { value: 'topic', label: 'موضوع' },
+                  { value: 'fact', label: 'معلومة' },
+                ]}
+                style={styles.kindSelector}
+              />
+              <TextInput label="الكلمة أو الموضوع" value={trigger} onChangeText={setTrigger} mode="outlined" style={styles.input} />
+              <Button mode="contained" icon="content-save-outline" onPress={async () => {
+                try {
+                  await ReplyFactoryService.updateEntry(selectedEntry.id, trigger, kind);
+                  await loadEntries();
+                  Alert.alert('تم الحفظ', 'تم تحديث بيانات المدخل.');
+                } catch (error) {
+                  Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'حصل خطأ أثناء التعديل.');
+                }
+              }} disabled={!trigger.trim()}>حفظ بيانات المدخل</Button>
+            </Card.Content>
+          </Card>
+
+          <Card style={styles.card}>
+            <Card.Content>
+              <Title style={styles.title}>إضافة رد جديد</Title>
+              <TextInput label="نص الرد" value={response} onChangeText={setResponse} mode="outlined" multiline numberOfLines={4} style={styles.input} />
+              <View style={styles.attachmentRow}>
+                <Button mode="outlined" icon="image-plus" onPress={pickAttachments}>إضافة صور / GIF</Button>
+                <Paragraph style={styles.attachmentCount}>{attachments.length}/5</Paragraph>
+              </View>
+              {attachments.length > 0 && (
+                <View style={styles.attachments}>
+                  {attachments.map(item => (
+                    <View key={item.id} style={styles.attachment}>
+                      <Image source={{ uri: item.uri }} style={styles.preview} />
+                      <IconButton icon="close-circle" size={18} onPress={() => setAttachments(items => items.filter(value => value.id !== item.id))} />
+                    </View>
+                  ))}
+                </View>
+              )}
+              <Button mode="contained" icon="plus" onPress={async () => {
+                await addReply();
+                setResponse('');
+                setAttachments([]);
+              }} loading={saving} disabled={saving || !trigger.trim() || (!response.trim() && attachments.length === 0)} style={styles.addButton}>إضافة الرد للمدخل</Button>
+            </Card.Content>
+          </Card>
+
+          <Title style={styles.listTitle}>الردود المحفوظة ({selectedEntry.replies.length})</Title>
+          {selectedEntry.replies.map(reply => (
+            <Card key={reply.id} style={styles.entryCard}>
+              <Card.Content>
+                {editingReply?.entryId === selectedEntry.id && editingReply.replyId === reply.id ? (
+                  <>
+                    <TextInput value={editingReply.text} onChangeText={value => setEditingReply(current => current ? { ...current, text: value } : current)} mode="outlined" multiline style={styles.input} />
+                    <View style={styles.replyActions}>
+                      <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
+                      <Button compact mode="contained" onPress={async () => {
+                        await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text);
+                        setEditingReply(null);
+                        await loadEntries();
+                      }} disabled={!editingReply.text.trim()}>حفظ</Button>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Paragraph style={styles.replyText}>{reply.text || 'رد مرتبط بوسائط'}</Paragraph>
+                    {reply.attachments.length > 0 && (
+                      <View style={styles.attachments}>
+                        {reply.attachments.map(item => <Image key={item.id} source={{ uri: item.uri }} style={styles.preview} />)}
+                      </View>
+                    )}
+                    <View style={styles.replyActions}>
+                      <Button compact icon="pencil-outline" onPress={() => setEditingReply({ entryId: selectedEntry.id, replyId: reply.id, text: reply.text })}>تعديل الرد</Button>
+                      <Button compact icon="delete-outline" textColor={BookColors.error} onPress={() => Alert.alert('حذف الرد', 'هل تريد حذف الرد ده فقط؟', [
+                        { text: 'إلغاء', style: 'cancel' },
+                        { text: 'حذف', style: 'destructive', onPress: async () => { await ReplyFactoryService.deleteReply(selectedEntry.id, reply.id); await loadEntries(); } },
+                      ])}>حذف</Button>
+                    </View>
+                  </>
+                )}
+              </Card.Content>
+            </Card>
+          ))}
+          {selectedEntry.replies.length === 0 && <Paragraph style={styles.empty}>مفيش ردود محفوظة للمدخل ده لسه.</Paragraph>}
+        </>
+      ) : (
+        <>
       <Card style={styles.card}>
         <Card.Content>
           <Title style={styles.title}>مصنع الردود والمعرفة</Title>
@@ -245,7 +346,7 @@ export const ReplyFactoryPanel: React.FC = () => {
           </Card.Content>
         </Card>
       ) : visibleEntries.map(entry => (
-        <Card key={entry.id} style={styles.entryCard}>
+        <Card key={entry.id} style={styles.entryCard} onPress={() => { setSelectedEntryId(entry.id); setTrigger(entry.trigger); setKind(entry.kind); setResponse(''); setAttachments([]); setEditingEntryId(null); setEditingReply(null); }}>
           <Card.Content>
             <View style={styles.entryHeader}>
               <View style={styles.entryTitle}>
@@ -306,6 +407,8 @@ export const ReplyFactoryPanel: React.FC = () => {
           عرض 30 مدخل كمان ({filteredEntries.length - visibleCount} متبقي)
         </Button>
       )}
+        </>
+      )}
     </ScrollView>
   );
 };
@@ -331,6 +434,9 @@ const styles = StyleSheet.create({
   addButton: { marginTop: 12 },
   hint: { color: BookColors.onSurfaceVariant, marginTop: 10, fontSize: 12 },
   listTitle: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 10 },
+  detailHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  detailTitle: { color: BookColors.onSurface, fontFamily: BookTypography.serif, fontSize: 19 },
+  replyActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8 },
   searchInput: { marginBottom: 10, backgroundColor: BookColors.surface },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 14 },
   filterChip: { marginRight: 6, marginBottom: 6 },
