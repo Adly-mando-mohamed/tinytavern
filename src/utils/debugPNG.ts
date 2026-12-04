@@ -28,7 +28,7 @@ export class PNGDebugger {
       
       // Check PNG signature
       const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
-      const actualSignature = [];
+      const actualSignature: number[] = [];
       for (let i = 0; i < 8; i++) {
         actualSignature.push(binaryData.charCodeAt(i));
       }
