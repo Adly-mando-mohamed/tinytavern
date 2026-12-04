@@ -324,7 +324,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         <>
       <Card style={styles.card}>
         <Card.Content>
-          <Title style={styles.title}>مصنع الردود والمعرفة</Title>
+          <Title style={styles.title}>Read my mind! 📚</Title>
           <Paragraph style={styles.description}>
             اكتب كلمة أو جملة أو موضوعًا، ثم أضف الردود التي تريد أن تتعلمها الشخصيات كلها.
             يمكنك إضافة أكثر من رد لنفس الإدخال، وسيتم اختيار رد منها عند المحادثة.
