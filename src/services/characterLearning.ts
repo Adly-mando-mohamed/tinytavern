@@ -148,29 +148,29 @@ export class CharacterLearningService {
     attachments: MessageAttachment[] = []
   ): Promise<void> {
     return this.enqueue(async () => {
-        const normalizedPrompt = this.normalize(prompt);
-        if (!normalizedPrompt || (!response.trim() && attachments.length === 0)) return;
-    
-        const replies = await this.getReplies(characterId);
-        const existingIndex = replies.findIndex(item => item.normalizedPrompt === normalizedPrompt);
-        const now = new Date().toISOString();
-        const existing = existingIndex >= 0 ? replies[existingIndex] : undefined;
-        const corrected: CharacterLearnedReply = {
-          id: existing?.id || ('learned_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
-          prompt: prompt.trim(),
-          normalizedPrompt,
-          response: response.trim(),
-          attachments,
-          createdAt: existing?.createdAt || now,
-          updatedAt: now,
-          useCount: existing?.useCount || 0,
-          lastUsedAt: existing?.lastUsedAt,
-        };
-    
-        if (existingIndex >= 0) replies[existingIndex] = corrected;
-        else replies.unshift(corrected);
-    
-        await AsyncStorage.setItem(this.key(characterId), JSON.stringify(replies));
+      const normalizedPrompt = this.normalize(prompt);
+      if (!normalizedPrompt || (!response.trim() && attachments.length === 0)) return;
+
+      const replies = await this.getReplies(characterId);
+      const existingIndex = replies.findIndex(item => item.normalizedPrompt === normalizedPrompt);
+      const now = new Date().toISOString();
+      const existing = existingIndex >= 0 ? replies[existingIndex] : undefined;
+      const corrected: CharacterLearnedReply = {
+        id: existing?.id || ('learned_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
+        prompt: prompt.trim(),
+        normalizedPrompt,
+        response: response.trim(),
+        attachments,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+        useCount: existing?.useCount || 0,
+        lastUsedAt: existing?.lastUsedAt,
+      };
+
+      if (existingIndex >= 0) replies[existingIndex] = corrected;
+      else replies.unshift(corrected);
+
+      await AsyncStorage.setItem(this.key(characterId), JSON.stringify(replies));
     });
   }
 
@@ -179,46 +179,46 @@ export class CharacterLearningService {
     prompt: string
   ): Promise<CharacterLearnedReply | null> {
     return this.enqueue(async () => {
-        const normalized = this.normalize(prompt);
-        if (!normalized) return null;
-    
-        const replies = await this.getReplies(characterId);
-        let match = replies.find(item => item.normalizedPrompt === normalized);
-    
-        if (!match) {
-          const queryTokens = new Set(normalized.split(' ').filter(Boolean));
-          if (queryTokens.size < 2 || normalized.length < 8) return null;
-    
-          const queryPairs = this.bigrams(normalized);
-          let bestScore = 0;
-          for (const candidate of replies) {
-            const candidateTokens = new Set(candidate.normalizedPrompt.split(' ').filter(Boolean));
-            if (candidateTokens.size < 2 || candidate.normalizedPrompt.length < 8) continue;
-    
-            const tokenIntersection = Array.from(queryTokens).filter(token => candidateTokens.has(token)).length;
-            const tokenUnion = new Set([...Array.from(queryTokens), ...Array.from(candidateTokens)]).size;
-            const tokenScore = tokenUnion ? tokenIntersection / tokenUnion : 0;
-            const candidatePairs = this.bigrams(candidate.normalizedPrompt);
-            const pairIntersection = Array.from(queryPairs).filter(pair => candidatePairs.has(pair)).length;
-            const pairTotal = queryPairs.size + candidatePairs.size;
-            const pairScore = pairTotal ? (2 * pairIntersection) / pairTotal : 0;
-            const score = tokenScore * 0.75 + pairScore * 0.25;
-    
-            if (score > bestScore) {
-              bestScore = score;
-              match = candidate;
-            }
+      const normalized = this.normalize(prompt);
+      if (!normalized) return null;
+
+      const replies = await this.getReplies(characterId);
+      let match = replies.find(item => item.normalizedPrompt === normalized);
+
+      if (!match) {
+        const queryTokens = new Set(normalized.split(' ').filter(Boolean));
+        if (queryTokens.size < 2 || normalized.length < 8) return null;
+
+        const queryPairs = this.bigrams(normalized);
+        let bestScore = 0;
+        for (const candidate of replies) {
+          const candidateTokens = new Set(candidate.normalizedPrompt.split(' ').filter(Boolean));
+          if (candidateTokens.size < 2 || candidate.normalizedPrompt.length < 8) continue;
+
+          const tokenIntersection = Array.from(queryTokens).filter(token => candidateTokens.has(token)).length;
+          const tokenUnion = new Set([...Array.from(queryTokens), ...Array.from(candidateTokens)]).size;
+          const tokenScore = tokenUnion ? tokenIntersection / tokenUnion : 0;
+          const candidatePairs = this.bigrams(candidate.normalizedPrompt);
+          const pairIntersection = Array.from(queryPairs).filter(pair => candidatePairs.has(pair)).length;
+          const pairTotal = queryPairs.size + candidatePairs.size;
+          const pairScore = pairTotal ? (2 * pairIntersection) / pairTotal : 0;
+          const score = tokenScore * 0.75 + pairScore * 0.25;
+
+          if (score > bestScore) {
+            bestScore = score;
+            match = candidate;
           }
-          // Keep fuzzy matching conservative so similar but different questions do not share a reply.
-          if (bestScore < 0.84) return null;
         }
-    
-        const usedAt = new Date().toISOString();
-        const updated = replies.map(item => item.id === match!.id
-          ? { ...item, useCount: item.useCount + 1, lastUsedAt: usedAt }
-          : item);
-        await AsyncStorage.setItem(this.key(characterId), JSON.stringify(updated));
-        return match || null;
+        // Keep fuzzy matching conservative so similar but different questions do not share a reply.
+        if (bestScore < 0.84) return null;
+      }
+
+      const usedAt = new Date().toISOString();
+      const updated = replies.map(item => item.id === match!.id
+        ? { ...item, useCount: item.useCount + 1, lastUsedAt: usedAt }
+        : item);
+      await AsyncStorage.setItem(this.key(characterId), JSON.stringify(updated));
+      return match || null;
     });
   }
 
