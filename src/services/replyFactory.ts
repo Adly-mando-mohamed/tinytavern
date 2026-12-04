@@ -354,6 +354,30 @@ export class ReplyFactoryService {
   }
 
 
+  static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: text.trim() } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async deleteReply(entryId: string, replyId: string): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.filter(reply => reply.id !== replyId),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
   static async deleteEntry(entryId: string): Promise<void> {
     await this.enqueue(async () => {
       const entries = await this.getEntries();
