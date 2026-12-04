@@ -7,19 +7,19 @@ This is a source review and design plan only. No tests or APK build were run.
 ## Current UI findings
 
 - `App.tsx` uses a native stack navigator and a custom bottom navigation bar. Settings is a separate route but is not part of the bottom navigation.
-- `SettingsScreen.tsx` currently combines four unrelated areas in one segmented tab row: shared reply factory, opening messages, Book AI provider, and image provider.
+- `SettingsScreen.tsx` now contains only Book AI provider and image-provider configuration. Shared reply management and the distinct opening-message library live under the dedicated Factory route.
 - `ReplyFactoryPanel.tsx` currently places the add/edit form and the entire saved-entry list in one long scroll view. There is no search, category filter, question-bank view, review queue, or paginated/virtualized library list.
 - The panel already reuses React Native Paper components and the existing BookColors/BookTypography theme. Preserve that visual system rather than introducing a new design language.
 - `BottomNavBar.tsx` has four primary destinations (Home, Characters, Books, Explore). Do not add a fifth crowded bottom-nav item for the factory.
 - `ChatScreen.tsx` already has an unknown-input teaching prompt flow. Keep ordinary chat visually stable; teaching UI should remain contextual and optional, with explicit save-scope selection.
-- `ConversationLibraryPanel.tsx` is a distinct opening-message library and should stay separate from shared replies and conversation questions.
+- `ConversationLibraryPanel.tsx` is a distinct opening-message library, surfaced as its own Factory section and kept separate from shared replies and conversation questions.
 
 ## Recommended navigation
 
 1. Keep the existing four-item bottom navigation unchanged.
-2. Add a dedicated Factory entry point from Home (a compact card/shortcut) and a secondary entry in Settings or the existing character-management utility area. The Home shortcut should be discoverable but not dominate the home screen.
+2. Use the dedicated Factory shortcut on Home as the clear entry point; do not add factory management to Provider Settings or add a crowded bottom-nav item.
 3. Add a dedicated `Factory` stack route with a small factory dashboard.
-4. Keep `Settings` focused on provider configuration (Book AI and Image Provider). Move factory and opening-message management out of provider settings in a later controlled UI change.
+4. Keep `Settings` focused on provider configuration (Book AI and Image Provider). Factory and opening-message management are separate sections under the Factory route.
 5. Keep `Chat` unchanged except for a subtle optional teaching affordance in the existing unknown-reply flow.
 
 ## Factory screen structure
