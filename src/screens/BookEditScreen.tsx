@@ -465,7 +465,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 numberOfLines={3}
                 style={styles.input}
                 placeholder="Describe the world, time period, and initial situation. Use {{user}} and {{char}} for personalization." />
-              <HelperText type="info">Supports template variables: {{user}}, {{char}}, {{book}}, {{author}}</HelperText>
+              <HelperText type="info">Supports template variables: {'{{user}}'}, {'{{char}}'}, {'{{book}}'}, {'{{author}}'}</HelperText>
 
               <TextInput
                 label="First Page *"
@@ -476,7 +476,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 numberOfLines={4}
                 style={styles.input}
                 placeholder="The opening content that readers will see first. Use {{user}} for reader's name, {{char}} for main character." />
-              <HelperText type="info">Supports variables: {{user}} (reader's name), {{char}} (main character), {{book}} (book title), {{author}} (author name)</HelperText>
+              <HelperText type="info">Supports variables: {'{{user}}'} (reader's name), {'{{char}}'} (main character), {'{{book}}'} (book title), {'{{author}}'} (author name)</HelperText>
 
               <TextInput
                 label="Creator Notes"
