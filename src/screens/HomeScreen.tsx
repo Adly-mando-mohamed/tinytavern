@@ -359,6 +359,31 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           )}
         </View>
 
+        {/* Shared language factory shortcut */}
+        <View style={styles.section}>
+          <Card style={styles.factoryShortcutCard}>
+            <Card.Content style={styles.factoryShortcutContent}>
+              <Avatar.Icon size={46} icon="book-edit-outline" style={styles.factoryShortcutIcon} />
+              <View style={styles.factoryShortcutText}>
+                <Title style={styles.factoryShortcutTitle}>مصنع اللغة والمعرفة</Title>
+                <Paragraph style={styles.factoryShortcutDescription}>
+                  إدارة الردود والمعرفة المشتركة لكل الشخصيات
+                </Paragraph>
+              </View>
+              <IconButton
+                icon="chevron-left"
+                onPress={() => navigation.navigate('Factory')}
+                accessibilityLabel="فتح مصنع اللغة والمعرفة"
+              />
+            </Card.Content>
+            <Card.Actions>
+              <Button mode="text" onPress={() => navigation.navigate('Factory')}>
+                فتح المصنع
+              </Button>
+            </Card.Actions>
+          </Card>
+        </View>
+
         {/* Quick Actions */}
         <View style={styles.section}>
           <Title style={styles.sectionTitle}>Quick Actions</Title>
@@ -454,6 +479,25 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingBottom: 40,
+  },
+  factoryShortcutCard: {
+    backgroundColor: BookColors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: BookColors.primaryLight,
+  },
+  factoryShortcutContent: { flexDirection: 'row', alignItems: 'center' },
+  factoryShortcutIcon: { backgroundColor: BookColors.surfaceVariant },
+  factoryShortcutText: { flex: 1, marginLeft: 10 },
+  factoryShortcutTitle: {
+    fontSize: 17,
+    fontFamily: BookTypography.serif,
+    color: BookColors.onSurface,
+  },
+  factoryShortcutDescription: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: BookColors.onSurfaceVariant,
   },
   greetingSection: {
     alignItems: 'center',
