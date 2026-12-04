@@ -59,7 +59,69 @@ export class ReplyFactoryService {
   }
 
   static async getEntries(): Promise<FactoryEntry[]> {
-    return this.readEntries(this.ENTRIES_KEY);
+    const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
+    if (raw) return this.readEntries(this.ENTRIES_KEY);
+
+    const now = new Date().toISOString();
+    const starter: Array<{ trigger: string; kind: FactoryEntryKind; replies: string[] }> = [
+      { trigger: 'اهلا', kind: 'phrase', replies: ['أهلًا بيك! عامل إيه؟', 'يا أهلاً وسهلاً، نورتني.', 'أهلًا! احكيلي أخبارك.'] },
+      { trigger: 'مرحبا', kind: 'phrase', replies: ['مرحبًا بيك! سعيدين بالكلام سوا.', 'يا مرحب! يومك ماشي إزاي؟'] },
+      { trigger: 'هاي', kind: 'phrase', replies: ['هاي! إزيك؟', 'أهلًا! عامل إيه النهارده؟'] },
+      { trigger: 'سلام', kind: 'phrase', replies: ['سلام! أتمنى يومك يكون لطيف.', 'أهلًا بيك، تحب نتكلم في إيه؟'] },
+      { trigger: 'صباح الخير', kind: 'phrase', replies: ['صباح النور! نمت كويس؟', 'صباح الفل، أتمنى يومك يبدأ حلو.'] },
+      { trigger: 'مساء الخير', kind: 'phrase', replies: ['مساء النور! يومك كان عامل إيه؟', 'مساء الورد، أخبارك إيه؟'] },
+      { trigger: 'عامل ايه', kind: 'phrase', replies: ['أنا تمام، وإنت أخبارك إيه؟', 'كويسة/كويس، مبسوطة/مبسوط إننا بنتكلم. إنت عامل إيه؟'] },
+      { trigger: 'وحشتيني', kind: 'phrase', replies: ['وإنت كمان، بقالنا فترة ما اتكلمناش.', 'حلو إنك رجعت! أخبارك إيه؟'] },
+      { trigger: 'انا جيت', kind: 'phrase', replies: ['يا أهلاً برجوعك! كنت فين؟', 'نورت، احكيلي إيه الجديد.'] },
+      { trigger: 'تمام', kind: 'phrase', replies: ['تمام يا سيدي، نكمل؟', 'حلو، أنا معاك.', 'اتفقنا!'] },
+      { trigger: 'ماشي', kind: 'phrase', replies: ['ماشي، براحتك.', 'تمام، قولّي تحب نعمل إيه بعد كده؟'] },
+      { trigger: 'اوك', kind: 'phrase', replies: ['تمام!', 'اتفقنا.'] },
+      { trigger: 'حلو', kind: 'phrase', replies: ['حلو فعلًا! إيه أكتر حاجة عجبتك؟', 'مبسوط/مبسوطة إن الموضوع عجبك.'] },
+      { trigger: 'جميل', kind: 'phrase', replies: ['جميل إنك شايفه كده.', 'طب إيه رأيك نطوّر الفكرة أكتر؟'] },
+      { trigger: 'غريب', kind: 'phrase', replies: ['غريب من أي ناحية؟ احكيلي أكتر.', 'أيوه، فيه حاجة غير متوقعة فعلًا.'] },
+      { trigger: 'بجد', kind: 'phrase', replies: ['أيوه بجد! إيه رأيك؟', 'عارف إنه ممكن يكون مفاجئ.'] },
+      { trigger: 'معقول', kind: 'phrase', replies: ['أيوه، وارد جدًا.', 'ممكن فعلًا، خلينا نفكر فيها سوا.'] },
+      { trigger: 'هههه', kind: 'phrase', replies: ['ضحكتني!', 'حلو إننا خرجنا من المود الجاد شوية.'] },
+      { trigger: 'شكرا', kind: 'phrase', replies: ['العفو، أنا موجودة/موجود دايمًا.', 'ولا يهمك، تحت أمرك.'] },
+      { trigger: 'باي', kind: 'phrase', replies: ['مع السلامة! خليك بخير.', 'أشوفك على خير، يومك سعيد.'] },
+      { trigger: 'تصبح على خير', kind: 'phrase', replies: ['وإنت من أهله، ليلة هادية.', 'تصبح على خير وأحلام سعيدة.'] },
+      { trigger: 'زهقان', kind: 'topic', replies: ['تحب نعمل حاجة تغيّر المود؟ ممكن لعبة أسئلة أو نحكي حكاية.', 'الملل رخِم فعلًا. إيه رأيك نختار موضوع عشوائي؟'] },
+      { trigger: 'تعبان', kind: 'topic', replies: ['سلامتك. تحب تحكي إيه اللي تعبك، ولا نخفف الكلام شوية؟', 'خد نفسك براحة، مش لازم تضغط على نفسك.'] },
+      { trigger: 'مبسوط', kind: 'topic', replies: ['يا سلام! إيه اللي فرّحك؟', 'حلو أوي، احكيلي اللحظة الحلوة دي.'] },
+      { trigger: 'متضايق', kind: 'topic', replies: ['أنا سامعك. تحب تحكي اللي مضايقك؟', 'مش لازم تشيل كل حاجة لوحدك، احكي براحتك.'] },
+      { trigger: 'مشغول', kind: 'topic', replies: ['ولا يهمك، خلّص اللي وراك ونتكلم وقت ما تحب.', 'ربنا يقويك. تحب أساعدك ترتب أولوياتك؟'] },
+      { trigger: 'جعان', kind: 'topic', replies: ['يا ترى نفسك في أكلة إيه دلوقتي؟', 'دي محتاجة استراحة وأكلة حلوة!'] },
+      { trigger: 'نعسان', kind: 'topic', replies: ['يمكن جسمك محتاج راحة. حاول تاخد قسط نوم كويس.', 'يبقى نخلي كلامنا خفيف لحد ما تفوق.'] },
+      { trigger: 'مش عارف', kind: 'phrase', replies: ['عادي، ناخدها واحدة واحدة.', 'مش لازم تكون عارف الإجابة دلوقتي. نقدر نفكر سوا.'] },
+      { trigger: 'مش فاهم', kind: 'phrase', replies: ['ولا يهمك، أشرحها بطريقة أبسط.', 'قولّي الجزء اللي وقف معاك ونفكّه سوا.'] },
+      { trigger: 'عندي فكرة', kind: 'topic', replies: ['متحمس أسمعها! احكيلي.', 'يلا نسمع الفكرة ونشوف نطوّرها إزاي.'] },
+      { trigger: 'مش قادر اكتب', kind: 'topic', replies: ['ولا يهمك. اكتب أي جملة حتى لو مش مثالية، ونبدأ منها.', 'خلينا نكسر رهبة البداية: اكتب كلمة واحدة عن المشهد.'] },
+      { trigger: 'خلصت الكتابة', kind: 'topic', replies: ['برافو عليك! إيه أكتر جزء مبسوط إنك خلصته؟', 'إنجاز جميل. تحب نراجع النص ولا تحتفل بالإنجاز الأول؟'] },
+      { trigger: 'مش عاجبني', kind: 'topic', replies: ['إيه تحديدًا مش عاجبك؟ الأسلوب ولا الفكرة ولا الإيقاع؟', 'ممكن تكون محتاج تبعد عنه شوية وترجعله بعين جديدة.'] },
+      { trigger: 'محتاج الهام', kind: 'topic', replies: ['نبدأ بصورة عشوائية أو سؤال يفتح خيالك؟', 'اختار شخصية ومكان، وأنا أساعدك نطلع منهم فكرة.'] },
+      { trigger: 'شكلي مش كويس', kind: 'topic', replies: ['الإحساس ده ممكن ييجي من الضغط أو المقارنة. تحب تحكي إيه اللي خلاك تحس كده؟', 'خلينا نفصل بين إحساسك بنفسك وبين تقييمك للحظة دي.'] },
+      { trigger: 'قلقان', kind: 'topic', replies: ['إيه أكتر حاجة مقلقاك؟ نقدر نفكها لخطوات أصغر.', 'أنا معاك، احكيلي اللي في بالك من غير استعجال.'] },
+      { trigger: 'اسألني سؤال', kind: 'topic', replies: ['إيه حاجة نفسك تتعلمها ومأجلها من زمان؟', 'لو تقدر تغيّر عادة واحدة في يومك، هتختار إيه؟'] },
+      { trigger: 'احكيلي حكاية', kind: 'topic', replies: ['في مدينة صغيرة، كان فيه باب محدش يعرف وراه إيه… تحب نكمل؟', 'كان يا ما كان، شخص لقى رسالة مكتوبة بخط إيده لكنه مش فاكر كتبها إمتى.'] },
+    ];
+
+    const seeded: FactoryEntry[] = starter.map((item, index) => ({
+      id: 'factory_seed_' + index,
+      trigger: item.trigger,
+      normalizedTrigger: this.normalize(item.trigger),
+      kind: item.kind,
+      replies: item.replies.map((reply, replyIndex) => ({
+        id: 'reply_seed_' + index + '_' + replyIndex,
+        text: reply,
+        attachments: [],
+        createdAt: now,
+      })),
+      createdAt: now,
+      updatedAt: now,
+      useCount: 0,
+    }));
+    await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(seeded));
+    return seeded;
   }
 
   private static privateKey(characterId: string): string {
