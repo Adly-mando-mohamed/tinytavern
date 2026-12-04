@@ -49,6 +49,7 @@ Status date: 2026-12-04
 ### B. Matcher and response quality
 - [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; implementation and regression fixtures remain pending.
 - [ ] Design curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures.
+- [x] Improve initial attached-negation coverage, local negation scope, alternative `ولا`, contrast-clause boundaries, and mixed-polarity fuzzy abstention (source-level; not runtime-tested).
 - [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
 - [x] Shared matcher excludes draft/pending/disabled/archived entries and replies, as well as operationally disabled replies (source-level; runtime verification remains pending).
 - [x] Review private reply routing: per-character storage keys are isolated, private replies are checked before shared replies, and shared lifecycle gates do not govern private entries (source-level only).
