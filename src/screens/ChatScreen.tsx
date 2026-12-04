@@ -222,6 +222,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       await StorageService.saveMessages(newMessages, characterId ?? selectedCharacter?.id);
     } catch (error) {
       console.error('Error saving messages:', error);
+      throw error;
     }
   };
 
@@ -349,11 +350,19 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
-            setMessages([]);
-            setUnknownPrompt(null);
-            setTeachingMessageId(null);
-            setTeachingResponse('');
-            await StorageService.clearMessages(targetCharacterId);
+            if (sendInProgressRef.current) {
+              Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل مسح المحادثة.');
+              return;
+            }
+            try {
+              await StorageService.clearMessages(targetCharacterId);
+              setMessages([]);
+              setUnknownPrompt(null);
+              setTeachingMessageId(null);
+              setTeachingResponse('');
+            } catch (error) {
+              Alert.alert('تعذر مسح المحادثة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء مسح المحادثة.');
+            }
           },
         },
       ]
@@ -365,6 +374,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     const requestId = characterLoadRequestRef.current;
     const messageSnapshot = messages;
     if (!targetCharacterId) return;
+    if (sendInProgressRef.current) {
+      Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل حذف رسالة.');
+      return;
+    }
     Alert.alert(
       'Delete Message',
       'Are you sure you want to delete this message?',
@@ -375,9 +388,17 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
+            if (sendInProgressRef.current) {
+              Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل حذف رسالة.');
+              return;
+            }
             const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
-            setMessages(updatedMessages);
-            await saveMessages(updatedMessages, targetCharacterId);
+            try {
+              await saveMessages(updatedMessages, targetCharacterId);
+              setMessages(updatedMessages);
+            } catch (error) {
+              Alert.alert('تعذر حذف الرسالة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ التعديل.');
+            }
           },
         },
       ]
