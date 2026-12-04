@@ -21,6 +21,7 @@ export interface FactoryEntry {
   updatedAt: string;
   useCount: number;
   lastUsedAt?: string;
+  lastReplyId?: string;
 }
 
 export class ReplyFactoryService {
@@ -141,14 +142,22 @@ export class ReplyFactoryService {
     }
 
     if (!match || !match.replies.length) return null;
-    const selected = match.replies[Math.floor(Math.random() * match.replies.length)];
+    const alternatives = match.replies.length > 1
+      ? match.replies.filter(item => item.id !== match!.lastReplyId)
+      : match.replies;
+    const selected = alternatives[Math.floor(Math.random() * alternatives.length)];
     const usedAt = new Date().toISOString();
 
     await this.enqueue(async () => {
       const current = await this.getEntries();
       const index = current.findIndex(item => item.id === match!.id);
       if (index < 0) return;
-      current[index] = { ...current[index], useCount: current[index].useCount + 1, lastUsedAt: usedAt };
+      current[index] = {
+        ...current[index],
+        useCount: current[index].useCount + 1,
+        lastUsedAt: usedAt,
+        lastReplyId: selected.id,
+      };
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(current));
     });
 
