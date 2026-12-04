@@ -530,7 +530,7 @@ export class ReplyFactoryService {
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
-    if (this.isCharacterSpecificReply(cleanTrigger) || this.isCharacterSpecificReply(cleanResponse)) {
+    if (this.isCharacterSpecificTrigger(cleanTrigger) || this.isCharacterSpecificReply(cleanResponse)) {
       throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احتفظ به في ذاكرة الشخصية بدل المكتبة المشتركة.');
     }
 
@@ -677,7 +677,7 @@ export class ReplyFactoryService {
     const prompt = await AsyncStorage.getItem(key);
     if (!prompt) return null;
 
-    if (scope === 'shared' && (this.isCharacterSpecificReply(prompt) || this.isCharacterSpecificReply(response))) {
+    if (scope === 'shared' && (this.isCharacterSpecificTrigger(prompt) || this.isCharacterSpecificReply(response))) {
       throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احفظه في ذاكرة الشخصية أو أعد صياغته كمحتوى عام.');
     }
     const saved = scope === 'character'
@@ -689,6 +689,14 @@ export class ReplyFactoryService {
   }
 
   static isCharacterSpecificReplyText(value: string): boolean {
+    return this.isCharacterSpecificReply(value);
+  }
+
+  private static isCharacterSpecificTrigger(value: string): boolean {
+    const normalized = this.normalize(value);
+    // These are generic conversation openers, not disclosures of personal facts.
+    // Keep the exception narrow so phrases such as "عندي مرض" remain private.
+    if (/^عندي (فكره|مسوده|سؤال|خبر( حلو| وحش)?)($| )/.test(normalized)) return false;
     return this.isCharacterSpecificReply(value);
   }
 
