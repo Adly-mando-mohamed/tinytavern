@@ -33,8 +33,8 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <IconButton
-          icon={section === 'library' ? 'arrow-right' : 'arrow-left'}
-          onPress={() => section === 'library' ? setSection('home') : navigation.goBack()}
+          icon={section !== 'home' ? 'arrow-right' : 'arrow-left'}
+          onPress={() => section !== 'home' ? setSection('home') : navigation.goBack()}
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
