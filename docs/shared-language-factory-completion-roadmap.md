@@ -56,7 +56,7 @@ Status date: 2026-12-04
 - [x] Shared matcher excludes draft/pending/disabled/archived entries and replies, as well as operationally disabled replies (source-level; runtime verification remains pending).
 - [x] Review private reply routing: per-character storage keys are isolated, private replies are checked before shared replies, and shared lifecycle gates do not govern private entries (source-level only).
 - [ ] Verify private reply behavior remains intentionally separate and unaffected by shared lifecycle gates through later regression tests.
-- [ ] Review diversity and last-reply avoidance, including interaction with favorites and disabled replies.
+- [x] Source review confirms disabled/draft/pending/archived replies are excluded, favorites are visual-only, and the last selected reply is avoided when alternatives exist (runtime verification pending).
 - [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
 
 ### C. Separate knowledge workflows
@@ -82,12 +82,12 @@ Status date: 2026-12-04
 - [x] Add library lifecycle status filters and normalized search across trigger/reply text; distinguish loading, error, and empty states (source-level; not runtime-tested).
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
 - [ ] Keep per-character private memory isolated; no cross-character leakage.
-- [ ] Preserve independent image generation and the interactive-book provider path.
+- [x] Source review confirms image generation remains independent and BookChatScreen continues using its existing provider/model path; runtime verification remains pending.
 - [ ] Before device verification, review external service endpoints: `CharacterCardsBrowserService` still hard-codes an ngrok-free host, and the image-generator default is also an ngrok URL; no durable replacement endpoint is documented, so do not guess one.
 
 ### E. Library UX and lifecycle
 - [x] Add a dedicated Read my mind! dashboard shortcut and Factory route; move both reply-factory management and the separate opening-message library out of Provider Settings, leaving Settings focused on providers (source-level; not runtime-tested).
-- [ ] Keep provider settings focused on providers; move factory management to the dedicated factory area as designed.
+- [x] Keep Provider Settings limited to Book AI and Image Provider; factory and opening-message management now live under the dedicated Factory route (source-level; runtime untested).
 - [x] Add lifecycle status filters, normalized text search, and library loading/error/empty states (source-level; not runtime-tested).
 - [ ] Add richer search fields (aliases/category/context) after schema and migration design is settled.
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
