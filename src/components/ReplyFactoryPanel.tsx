@@ -130,7 +130,14 @@ export const ReplyFactoryPanel: React.FC = () => {
   const normalizedSearch = ReplyFactoryService.normalize(search);
   const filteredEntries = entries.filter(entry => {
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
-    if (statusFilter !== 'all' && (entry.status || 'approved') !== statusFilter && !entry.replies.some(reply => (reply.status || 'approved') === statusFilter)) return false;
+    if (statusFilter !== 'all') {
+      const entryStatus = entry.status || 'approved';
+      if (entryStatus !== 'approved') {
+        if (entryStatus !== statusFilter) return false;
+      } else if (!entry.replies.some(reply => (reply.status || 'approved') === statusFilter)) {
+        return false;
+      }
+    }
     if (!normalizedSearch) return true;
     const searchableText = ReplyFactoryService.normalize([entry.trigger, ...entry.replies.map(reply => reply.text || '')].join(' '));
     return searchableText.includes(normalizedSearch);
