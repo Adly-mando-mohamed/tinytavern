@@ -264,6 +264,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             setMessages([]);
+            setUnknownPrompt(null);
+            setTeachDialogVisible(false);
             await StorageService.clearMessages(selectedCharacter?.id);
           },
         },
@@ -802,6 +804,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           <Dialog.Content>
             <Paragraph style={{ marginBottom: 8 }}>المدخل اللي ملوش رد:</Paragraph>
             <Paragraph style={{ fontWeight: '600', marginBottom: 12 }}>{unknownPrompt || ''}</Paragraph>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+              <Button compact mode="outlined" onPress={() => setTeachingResponse('ممكن توضحلي أكتر؟')}>طلب توضيح</Button>
+              <Button compact mode="outlined" onPress={() => setTeachingResponse('احكيلي تفاصيل أكتر، أنا سامعك.')}>تشجيع على الكلام</Button>
+              <Button compact mode="outlined" onPress={() => setTeachingResponse('فهمت قصدك، كمّل.')}>رد قصير</Button>
+            </View>
             <TextInput
               label="اكتب الرد اللي تحب الشخصية تقوله"
               value={teachingResponse}
