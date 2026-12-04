@@ -178,9 +178,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       );
 
       if (taughtPrompt) {
-        responseContent = 'تمام، اتعلمت الرد ده. هقدر أستخدمه معاك ومع باقي الشخصيات كمان.';
+        responseContent = taughtPrompt.scope === 'character'
+          ? 'حفظت المعلومة دي في ذاكرة الشخصية دي بس، ومش هشاركها مع باقي الشخصيات.'
+          : 'تمام، اتعلمت الرد ده. هستخدمه معاك ومع باقي الشخصيات كمان.';
       } else {
-        const learnedReply = await ReplyFactoryService.findReply(userMessage.content);
+        const learnedReply = await ReplyFactoryService.findReply(
+          selectedCharacter.id,
+          userMessage.content
+        );
         if (learnedReply) {
           responseContent = replaceCharacterVariables(
             learnedReply.reply.text,
