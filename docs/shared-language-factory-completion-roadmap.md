@@ -47,10 +47,12 @@ Status date: 2026-12-04
 - [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
 
 ### B. Matcher and response quality
+- [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; implementation and regression fixtures remain pending.
 - [ ] Design curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures.
 - [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
 - [x] Shared matcher excludes draft/pending/disabled/archived entries and replies, as well as operationally disabled replies (source-level; runtime verification remains pending).
-- [ ] Verify private reply behavior remains intentionally separate and unaffected by shared lifecycle gates.
+- [x] Review private reply routing: per-character storage keys are isolated, private replies are checked before shared replies, and shared lifecycle gates do not govern private entries (source-level only).
+- [ ] Verify private reply behavior remains intentionally separate and unaffected by shared lifecycle gates through later regression tests.
 - [ ] Review diversity and last-reply avoidance, including interaction with favorites and disabled replies.
 - [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
 
