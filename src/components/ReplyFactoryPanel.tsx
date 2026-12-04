@@ -36,6 +36,8 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [entries, setEntries] = useState<FactoryEntry[]>([]);
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | FactoryEntryKind>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | FactoryContentStatus>('all');
+  const [loadingEntries, setLoadingEntries] = useState(true);
   const [visibleCount, setVisibleCount] = useState(30);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,6 +50,8 @@ export const ReplyFactoryPanel: React.FC = () => {
     } catch (error) {
       console.error('Could not load shared reply factory:', error);
       Alert.alert('خطأ', 'تعذر قراءة بيانات المصنع. لم يتم تغيير أي بيانات.');
+    } finally {
+      setLoadingEntries(false);
     }
   };
 
@@ -120,13 +124,12 @@ export const ReplyFactoryPanel: React.FC = () => {
     ]);
   };
 
-  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const normalizedSearch = ReplyFactoryService.normalize(search);
   const filteredEntries = entries.filter(entry => {
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
+    if (statusFilter !== 'all' && entry.status !== statusFilter && !entry.replies.some(reply => reply.status === statusFilter)) return false;
     if (!normalizedSearch) return true;
-    const searchableText = [entry.trigger, ...entry.replies.map(reply => reply.text || '')]
-      .join(' ')
-      .toLocaleLowerCase();
+    const searchableText = ReplyFactoryService.normalize([entry.trigger, ...entry.replies.map(reply => reply.text || '')].join(' '));
     return searchableText.includes(normalizedSearch);
   });
   const visibleEntries = filteredEntries.slice(0, visibleCount);
@@ -150,7 +153,7 @@ export const ReplyFactoryPanel: React.FC = () => {
       setAttachments(current => [...current, ...saved]);
     } catch (error) {
       console.error('Could not add factory media:', error);
-      Alert.alert('خطأ', 'تعذر إضافة الصور أو ملفات GIF المحددة.');
+      Alert.alert('خطأ', 'تعذر إضافة الصور المحددة.');
     }
   };
 
@@ -246,7 +249,7 @@ export const ReplyFactoryPanel: React.FC = () => {
               <Title style={styles.title}>إضافة رد جديد</Title>
               <TextInput label="نص الرد" value={response} onChangeText={setResponse} mode="outlined" multiline numberOfLines={4} style={styles.input} />
               <View style={styles.attachmentRow}>
-                <Button mode="outlined" icon="image-plus" onPress={pickAttachments}>إضافة صور / GIF</Button>
+                <Button mode="outlined" icon="image-plus" onPress={pickAttachments}>إضافة صور</Button>
                 <Paragraph style={styles.attachmentCount}>{attachments.length}/5</Paragraph>
               </View>
               {attachments.length > 0 && (
@@ -424,7 +427,29 @@ export const ReplyFactoryPanel: React.FC = () => {
           </Chip>
         ))}
       </View>
-      {entries.length === 0 ? (
+      <View style={styles.filterRow}>
+        {([
+          { value: 'all', label: 'كل الحالات' },
+          { value: 'approved', label: 'معتمد' },
+          { value: 'pending_review', label: 'مراجعة' },
+          { value: 'draft', label: 'مسودة' },
+          { value: 'disabled', label: 'معطّل' },
+          { value: 'archived', label: 'مؤرشف' },
+        ] as const).map(option => (
+          <Chip
+            key={option.value}
+            compact
+            selected={statusFilter === option.value}
+            onPress={() => { setStatusFilter(option.value); setVisibleCount(30); }}
+            style={styles.filterChip}
+          >
+            {option.label}
+          </Chip>
+        ))}
+      </View>
+      {loadingEntries ? (
+        <Card style={styles.card}><Card.Content><Paragraph style={styles.empty}>جاري تحميل المكتبة…</Paragraph></Card.Content></Card>
+      ) : entries.length === 0 ? (
         <Card style={styles.card}>
           <Card.Content>
             <Paragraph style={styles.empty}>المصنع لسه فاضي. أول إدخال تضيفه هيكون متاحًا لكل الشخصيات.</Paragraph>
@@ -433,7 +458,7 @@ export const ReplyFactoryPanel: React.FC = () => {
       ) : filteredEntries.length === 0 ? (
         <Card style={styles.card}>
           <Card.Content>
-            <Paragraph style={styles.empty}>مفيش نتائج مطابقة. جرّب كلمة تانية أو غيّر نوع المحتوى.</Paragraph>
+            <Paragraph style={styles.empty}>مفيش نتائج مطابقة. جرّب كلمة تانية أو غيّر نوع المحتوى أو الحالة.</Paragraph>
           </Card.Content>
         </Card>
       ) : visibleEntries.map(entry => (
