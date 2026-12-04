@@ -21,6 +21,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [entryCount, setEntryCount] = useState<number | null>(null);
 
   useEffect(() => {
+    if (section !== 'home') return;
     let mounted = true;
     ReplyFactoryService.getEntries()
       .then(entries => {
@@ -30,7 +31,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [section]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
