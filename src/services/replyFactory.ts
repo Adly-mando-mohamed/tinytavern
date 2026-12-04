@@ -421,7 +421,8 @@ export class ReplyFactoryService {
     response: string,
     attachments: MessageAttachment[] = [],
     kind: FactoryEntryKind = 'phrase',
-    origin: 'user_taught' | 'editor_created' = 'editor_created'
+    origin: 'user_taught' | 'editor_created' = 'editor_created',
+    initialStatus: FactoryContentStatus = 'approved'
   ): Promise<FactoryEntry | null> {
     const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
     const cleanResponse = response.trim();
@@ -442,9 +443,9 @@ export class ReplyFactoryService {
         attachments,
         createdAt: now,
         origin,
-        status: 'approved',
-        sourceLabel: origin === 'user_taught' ? 'إجابة علّمها المستخدم' : 'أُضيف من محرر المكتبة',
-        reviewedAt: now,
+        status: initialStatus,
+        sourceLabel: origin === 'user_taught' ? (initialStatus === 'pending_review' ? 'اقتراح تعليم ينتظر المراجعة' : 'إجابة علّمها المستخدم') : 'أُضيف من محرر المكتبة',
+        ...(initialStatus === 'approved' ? { reviewedAt: now } : {}),
         schemaVersion: 1,
       };
 
@@ -468,8 +469,7 @@ export class ReplyFactoryService {
           useCount: 0,
           origin,
           status: 'approved',
-          sourceLabel: origin === 'user_taught' ? 'مدخل أُنشئ بالتعليم' : 'مدخل أُنشئ من محرر المكتبة',
-          reviewedAt: now,
+          sourceLabel: origin === 'user_taught' ? 'مدخل يحتوي اقتراح تعليم' : 'مدخل أُنشئ من محرر المكتبة',
           schemaVersion: 1,
         };
         entries.unshift(entry);
