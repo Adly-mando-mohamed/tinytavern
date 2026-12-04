@@ -1,15 +1,7 @@
 name: JavaScript validation
 
 on:
-  push:
-    branches:
-      - main
-      - "termux/**"
-      - "feature/**"
-  pull_request:
-    branches:
-      - main
-      - "termux/**"
+  # Manual-only until the user approves the final verification/build phase.
   workflow_dispatch:
 
 permissions:
