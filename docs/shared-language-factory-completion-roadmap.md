@@ -88,6 +88,7 @@ Status date: 2026-12-04
 - [ ] Reconcile this roadmap with all original user requirements and prior design notes.
 - [ ] Review every changed file and service/UI integration path; check for dead code, incomplete routes, schema drift, and compatibility issues.
 - [ ] Confirm all data migrations are backward-compatible and preserve user edits, deletions, reply order, favorite/disabled state, and attachments.
+- [x] Add a non-destructive, character-scoped migration path from the legacy `character_learned_replies_<id>` store into the new private reply store; leave legacy source data untouched (source-level; not runtime-tested).
 - [ ] Prepare a concise test matrix covering service, migration, matching, gender, teaching scopes, privacy isolation, media, RTL, navigation, and performance.
 - [ ] Only then ask for explicit approval to run tests/type-check/build and device verification.
 - [ ] Keep merge as a separate later decision requiring explicit permission.
