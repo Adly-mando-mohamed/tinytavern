@@ -1,0 +1,76 @@
+# Shared Language Factory — Completion Roadmap
+
+Branch: `feature/shared-reply-factory`
+Purpose: keep the full agreed scope visible through implementation so work does not drift into premature testing/building.
+Status date: 2026-12-04
+
+## Working rules
+
+- Do not merge this branch into `feature/character-learning-media` without explicit user permission.
+- Do not run tests, type-check/build, create an APK, install an APK, or request device verification until the full logical implementation and source review are complete and the user is explicitly asked for approval.
+- At the eventual test/build checkpoint, first reconcile this roadmap against the original requirements and all related project notes. Report completed items, remaining gaps, risks, and exact verification plan before asking.
+- Preserve the existing visual language, RTL behavior, character-private memory boundaries, independent image generation, and interactive-book model path.
+- Keep changes incremental and review each changed source file; static inspection is not a substitute for tests.
+
+## Completed implementation slices
+
+- [x] Shared deterministic response/knowledge service established for ordinary character chat.
+- [x] Starter Egyptian Arabic phrase/topic material expanded; starter revisions preserve user-customized and deleted content.
+- [x] Initial gender-template handling and normalization.
+- [x] Initial negation guards for exact, contained, and fuzzy matching; still needs a curated regression corpus and broader semantic review.
+- [x] Conversation question variants expanded separately in the shared dictionary; a fully managed independent question bank remains outstanding.
+- [x] Factory UX architecture and navigation/integration design notes.
+- [x] Library search, content-kind filters, incremental 30-entry display.
+- [x] Entry detail view with entry editing, reply editing/deletion, reply creation, and media preview.
+- [x] Reply management: favorites, temporary enable/disable, and manual ordering.
+- [x] Library now reports active/disabled/total reply counts and warns when an entry has no active replies.
+
+## Remaining logical implementation and review
+
+### A. Shared library completeness
+- [ ] Complete and curate the full user-supplied Egyptian Arabic starter material; deduplicate and preserve meaning/provenance.
+- [ ] Review facts vs phrases vs topics and avoid treating personal facts as shared.
+- [ ] Add status/provenance/source metadata and clear lifecycle semantics (built-in, taught, imported, editor-created; draft/review/approved/disabled/archived).
+- [ ] Add aliases/context fields only after schema and migration design is settled.
+- [ ] Decide whether favorite replies should remain visual bookmarks or influence response ranking; do not silently change ranking.
+- [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
+
+### B. Matcher and response quality
+- [ ] Design curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures.
+- [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
+- [ ] Ensure disabled replies are excluded from every shared matching path; verify private reply behavior remains intentionally separate.
+- [ ] Review diversity and last-reply avoidance, including interaction with favorites and disabled replies.
+- [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
+
+### C. Separate knowledge workflows
+- [ ] Implement a dedicated conversation-question bank and management UI.
+- [ ] Keep teaching prompts/questions separate from conversation questions and unknown-input prompts.
+- [ ] Complete explicit teaching flow: user answer is a proposed bot response only when prompted; preview; choose shared vs character-private scope; confirm save.
+- [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
+
+### D. Character and content boundaries
+- [ ] Character usage screen: explain shared access without exposing private memory.
+- [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
+- [ ] Keep per-character private memory isolated; no cross-character leakage.
+- [ ] Preserve independent image generation and the interactive-book provider path.
+
+### E. Library UX and lifecycle
+- [ ] Complete dashboard/navigation entry points without adding a crowded bottom tab.
+- [ ] Keep provider settings focused on providers; move factory management to the dedicated factory area as designed.
+- [ ] Add status filters, richer search (aliases/category/context), and empty/error/loading states.
+- [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
+- [ ] Assess virtualization/performance before the library grows beyond practical ScrollView limits.
+- [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
+- [ ] Review media type support and storage lifecycle; do not label image-only picker support as verified GIF support.
+
+### F. Final source review before asking for tests/build
+- [ ] Reconcile this roadmap with all original user requirements and prior design notes.
+- [ ] Review every changed file and service/UI integration path; check for dead code, incomplete routes, schema drift, and compatibility issues.
+- [ ] Confirm all data migrations are backward-compatible and preserve user edits, deletions, reply order, favorite/disabled state, and attachments.
+- [ ] Prepare a concise test matrix covering service, migration, matching, gender, teaching scopes, privacy isolation, media, RTL, navigation, and performance.
+- [ ] Only then ask for explicit approval to run tests/type-check/build and device verification.
+- [ ] Keep merge as a separate later decision requiring explicit permission.
+
+## Current checkpoint
+
+Reply management and empty/disabled-entry clarity are implemented at source level. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
