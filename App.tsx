@@ -9,6 +9,7 @@ import { useFonts, Forum_400Regular } from '@expo-google-fonts/forum';
 import { bookTheme } from './src/styles/theme';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { FactoryScreen } from './src/screens/FactoryScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { CharacterStorageService } from './src/services/characterStorage';
 import { BookStorageService } from './src/services/bookStorage';
@@ -105,6 +106,7 @@ export default function App() {
                   <Stack.Screen name="Home" component={HomeScreen} />
                   <Stack.Screen name="Chat" component={ChatScreen} />
                   <Stack.Screen name="Settings" component={SettingsScreen} />
+                  <Stack.Screen name="Factory" component={FactoryScreen} />
                   <Stack.Screen name="Characters" component={CharacterManagementScreen} />
                   <Stack.Screen name="CharacterEdit" component={CharacterEditScreen as React.ComponentType<any>} />
                   <Stack.Screen name="CharacterDetail" component={CharacterDetailScreen as React.ComponentType<any>} />
