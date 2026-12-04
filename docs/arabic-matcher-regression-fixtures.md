@@ -63,10 +63,9 @@ Status: documentation only. These cases have not been executed.
 
 ## Shared-trigger privacy and migration cases
 
-- Generic trigger `عندي فكرة` is allowed in the shared library.
-- Generic trigger `عندي سؤال` is allowed in the shared library.
+- Exact generic trigger `عندي فكرة` is allowed in the shared library; adding personal details after it must not inherit the exception.
+- Exact generic trigger `عندي سؤال` is allowed in the shared library.
 - Extended trigger `عندي سؤال عن مرضي` is not covered by the generic-opener exception and must be rejected from shared storage by the personal-content guard.
-- Generic trigger `عندي فكرة` is allowed only as the exact generic opener; adding personal details after it must not inherit the exception.
 - Personal trigger `عندي مرض` is rejected from shared storage.
 - A response containing `بحب القراءة` is rejected from shared storage as a personal preference.
 - Editing a shared trigger or reply into personal-looking content must be rejected.
