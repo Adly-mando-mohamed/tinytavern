@@ -106,15 +106,15 @@ export default function App() {
                   <Stack.Screen name="Chat" component={ChatScreen} />
                   <Stack.Screen name="Settings" component={SettingsScreen} />
                   <Stack.Screen name="Characters" component={CharacterManagementScreen} />
-                  <Stack.Screen name="CharacterEdit" component={CharacterEditScreen} />
-                  <Stack.Screen name="CharacterDetail" component={CharacterDetailScreen} />
+                  <Stack.Screen name="CharacterEdit" component={CharacterEditScreen as React.ComponentType<any>} />
+                  <Stack.Screen name="CharacterDetail" component={CharacterDetailScreen as React.ComponentType<any>} />
                   <Stack.Screen name="Profile" component={ProfileScreen} />
                   
                   {/* Book Screens */}
                   <Stack.Screen name="Books" component={BookManagementScreen} />
-                  <Stack.Screen name="BookDetail" component={BookDetailScreen} />
+                  <Stack.Screen name="BookDetail" component={BookDetailScreen as React.ComponentType<any>} />
                   <Stack.Screen name="BookChat" component={BookChatScreen} />
-                  <Stack.Screen name="BookEdit" component={BookEditScreen} />
+                  <Stack.Screen name="BookEdit" component={BookEditScreen as React.ComponentType<any>} />
                   
                   {/* Gallery Screens */}
                   <Stack.Screen name="Gallery" component={GalleryScreen} />
@@ -122,7 +122,7 @@ export default function App() {
                   
                   {/* Character Cards Browser Screens */}
                   <Stack.Screen name="CharacterCardsBrowser" component={CharacterCardsBrowserScreen} />
-                  <Stack.Screen name="CharacterCardDetail" component={CharacterCardDetailScreen} />
+                  <Stack.Screen name="CharacterCardDetail" component={CharacterCardDetailScreen as React.ComponentType<any>} />
                 </Stack.Navigator>
               </View>
               {shouldShowBottomNav && navigationRef && (
