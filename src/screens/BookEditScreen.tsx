@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   TextInput,
+  HelperText,
   Button,
   Card,
   Title,
