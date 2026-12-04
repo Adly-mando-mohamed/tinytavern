@@ -63,6 +63,7 @@ Status date: 2026-12-04
 - [x] Add a dedicated conversation-question bank with separate local storage, CRUD, enable/disable, duplicate checks, and one-time migration of legacy question variants plus built-in starter prompts on fresh installs (source-level; not runtime-tested).
 - [x] Add a management panel under Read my mind! and route explicit "اسألني سؤال" requests to enabled conversation questions.
 - [x] Exclude migrated conversation questions and their old trigger from ordinary shared-reply matching.
+- [x] Hide the legacy `اسألني سؤال` trigger from the shared-reply library and its dashboard count so users do not mistake the migrated question bank for ordinary shared replies or delete it before migration.
 - [x] Build a separate teaching-question bank with its own storage, editable prompt templates, enable/disable/delete controls, and `{{input}}` substitution; keep it distinct from conversation questions and unknown-input prompts (source-level; not runtime-tested).
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
 - [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Shared corrections also enter pending review rather than bypassing the approval queue (source-level; not runtime-tested).
