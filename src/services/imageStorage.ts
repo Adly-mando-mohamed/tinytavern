@@ -93,8 +93,12 @@ export class ImageStorageService {
         return [];
       }
 
-      const images: GeneratedImage[] = JSON.parse(imagesJson);
-      
+      const parsed: unknown = JSON.parse(imagesJson);
+      if (!Array.isArray(parsed)) {
+        throw new Error('Generated image metadata is not a list.');
+      }
+      const images = parsed as GeneratedImage[];
+
       // Convert date strings back to Date objects
       return images.map(image => ({
         ...image,
@@ -102,7 +106,7 @@ export class ImageStorageService {
       }));
     } catch (error) {
       console.error('Error getting images:', error);
-      return [];
+      throw new Error('Generated image metadata could not be read safely.');
     }
   }
 
