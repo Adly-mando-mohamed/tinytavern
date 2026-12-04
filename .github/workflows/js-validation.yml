@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Termux shell scripts
+        run: bash -n scripts/termux-preflight.sh scripts/termux-check.sh scripts/termux-build-android.sh && git diff --check
       - uses: actions/setup-node@v4
         with:
           node-version: 20
