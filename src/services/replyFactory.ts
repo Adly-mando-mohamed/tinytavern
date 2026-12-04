@@ -207,7 +207,7 @@ export class ReplyFactoryService {
   private static isCharacterSpecificReply(value: string): boolean {
     const normalized = this.normalize(value);
     return /(^| )(اسمي|عمري|ساكن|ساكنه|اسكن|عايش|عايشه|اعيش|اتولدت|ولدت|مولود|مولوده|بحب|احب|بكره|اكره|بفضل|افضل|عندي|معايا|اهلي|عيلتي|مراتي|جوزي|متجوز|متزوجه|ابني|بنتي|اخويا|اختي|امي|ابويا|شغلي|بشتغل|اشتغل|اشتغلت|درست|اتعلمت|اتخرجت|سافرت|زرت|عشت|حياتي|تجربتي)( |$)/.test(normalized) ||
-      /(^| )انا من (اسكندريه|القاهره|الجيزه|طنطا|المنصوره|الاسماعليه|بورسعيد|السويس)( |$)/.test(normalized);
+      /(^| )انا من /.test(normalized);
   }
 
   static async addCharacterReply(
