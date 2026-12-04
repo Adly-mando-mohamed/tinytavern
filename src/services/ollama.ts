@@ -15,12 +15,18 @@ export class OllamaService {
       return this.port ? `${this.host}:${this.port}` : this.host;
     }
     
-    // If port is provided, use it with http
-    if (this.port) {
-      return `http://${this.host}:${this.port}`;
+    // Ollama listens on 11434 by default when using a loopback host.
+    const normalizedHost = this.host.trim().toLowerCase();
+    const isLoopback = normalizedHost === 'localhost' ||
+      normalizedHost === '127.0.0.1' ||
+      normalizedHost === '::1' ||
+      normalizedHost === '[::1]';
+    const effectivePort = this.port || (isLoopback ? 11434 : undefined);
+
+    if (effectivePort) {
+      return `http://${this.host}:${effectivePort}`;
     }
-    
-    // Default to http without port
+
     return `http://${this.host}`;
   }
 
