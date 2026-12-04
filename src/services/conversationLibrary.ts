@@ -145,19 +145,41 @@ export class ConversationLibraryService {
   static async importOpeningMessages(json: string): Promise<number> {
     const imported: unknown = JSON.parse(json);
     if (!Array.isArray(imported)) throw new Error('ملف الاستيراد لازم يكون قائمة رسائل.');
-    const valid = imported.filter((item: any) =>
-      item && typeof item.text === 'string' && item.text.trim() &&
-      typeof item.category === 'string'
-    ).map((item: any, index: number) => ({
-      id: 'opening_import_' + Date.now() + '_' + index,
-      text: item.text.trim(),
-      category: item.category as OpeningCategory,
-      enabled: item.enabled !== false,
-      favorite: item.favorite === true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }));
+    if (imported.length > 500) throw new Error('ملف الاستيراد كبير جدًا؛ الحد الأقصى 500 رسالة في المرة الواحدة.');
+
+    const allowedCategories: OpeningCategory[] = [
+      'friendly', 'return', 'playful', 'reflective', 'morning', 'evening',
+      'romantic', 'calm', 'spontaneous', 'creative', 'resume',
+    ];
     const current = await this.getOpeningMessages();
+    const seen = new Set(current.map(item =>
+      item.category + ':' + item.text.trim().toLocaleLowerCase()
+    ));
+    const now = new Date().toISOString();
+    const valid: OpeningMessage[] = [];
+
+    imported.forEach((candidate: unknown, index: number) => {
+      if (!candidate || typeof candidate !== 'object') return;
+      const item = candidate as Record<string, unknown>;
+      if (typeof item.text !== 'string' || !item.text.trim() || item.text.length > 2000) return;
+      if (typeof item.category !== 'string' || !allowedCategories.includes(item.category as OpeningCategory)) return;
+
+      const text = item.text.trim();
+      const category = item.category as OpeningCategory;
+      const signature = category + ':' + text.toLocaleLowerCase();
+      if (seen.has(signature)) return;
+      seen.add(signature);
+      valid.push({
+        id: 'opening_import_' + Date.now() + '_' + index,
+        text,
+        category,
+        enabled: item.enabled !== false,
+        favorite: item.favorite === true,
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([...valid, ...current]));
     return valid.length;
   }
