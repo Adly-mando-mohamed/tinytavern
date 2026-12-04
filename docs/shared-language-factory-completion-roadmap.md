@@ -77,6 +77,7 @@ Status date: 2026-12-05
 - [x] Keep a successfully edited chat message saved even if its follow-up knowledge correction is rejected by privacy validation; report the knowledge-save failure separately instead of presenting the already-saved conversation edit as failed (source-level; not runtime-tested).
 - [x] Handle privacy-validation failures when editing a shared reply in the factory panel with a user-facing alert rather than an unhandled promise rejection (source-level; not runtime-tested).
 - [x] Add a shared teaching-suggestion review queue: taught shared replies enter `pending_review`, show trigger/reply and source, and require manual approval before matching; personal-looking answers remain blocked from shared storage (source-level; not runtime-tested).
+- [x] Show attached image previews inside the shared-suggestion review queue so media is visible before approval (source-level; not runtime-tested).
 - [x] Keep suggestion approval/rejection scoped to the selected reply; do not silently approve or archive the entire parent entry or sibling replies (source-level; not runtime-tested).
 - [x] Route unknown-input teaching prompts through the dedicated teaching-question bank while preserving explicit preview and shared/private confirmation (source-level; not runtime-tested).
 
