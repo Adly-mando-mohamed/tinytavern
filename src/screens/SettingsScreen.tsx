@@ -97,8 +97,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           setImageGenAuthKey(settings.providerSettings.imageGenerator.authKey || '');
         }
 
-        // Fetch models for current provider
-        await fetchModelsForProvider(settings.provider || 'openrouter', settings);
       }
     } catch (error) {
       console.error('Error loading settings:', error);
@@ -481,7 +479,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.headerPlaceholder} />
       </View>
 
-      {/* Current Status Information */}
+      {activeTab !== 'factory' && (
+        <>
       <Card style={styles.statusCard}>
         <Card.Content>
           <Title style={styles.statusTitle}>Current Configuration</Title>
@@ -501,7 +500,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </Card.Content>
       </Card>
-
+        </>
+      )}
       {/* Tab Navigation */}
       <View style={styles.tabContainer}>
         <SegmentedButtons
