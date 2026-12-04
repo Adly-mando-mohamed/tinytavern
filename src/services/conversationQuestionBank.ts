@@ -48,7 +48,7 @@ export class ConversationQuestionBankService {
           entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')
         )
       )
-      .map(({ reply }) => ({
+      .map(({ entry, reply }) => ({
         id: reply.id,
         text: reply.text,
         isEnabled: (entry.status === undefined || entry.status === 'approved') &&
