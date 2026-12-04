@@ -170,6 +170,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     try {
       let responseContent = '';
       let responseAttachments: MessageAttachment[] = [];
+      let replyScope: 'shared' | 'character' | undefined;
 
       // The next user message teaches the reply for the character's pending unknown prompt.
       const taughtPrompt = await ReplyFactoryService.consumePendingPrompt(
@@ -193,6 +194,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
             userProfile?.name || 'User'
           );
           responseAttachments = learnedReply.reply.attachments || [];
+          replyScope = learnedReply.scope;
         } else {
           await ReplyFactoryService.setPendingPrompt(selectedCharacter.id, userMessage.content);
           responseContent = 'الرد المناسب للكلام ده مش موجود عندي لسه. ممكن تعلّمني أرد أقول إيه؟ اكتب الرد في رسالتك الجاية.';
@@ -208,7 +210,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         content: responseContent,
         timestamp: new Date(),
         ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
-        ...(learnedReply ? { replyScope: learnedReply.scope } : {}),
+        ...(replyScope ? { replyScope } : {}),
       };
 
       const finalMessages = [...newMessages, assistantMessage];
