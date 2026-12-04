@@ -117,6 +117,8 @@ export interface CharacterCardV2Data {
   tags?: string[];
   creator_notes?: string;
   talkativeness?: number;
+  botGender?: 'female' | 'male';
+  userAddressGender?: 'masculine' | 'feminine' | 'neutral';
 }
 
 export interface CharacterCardV2 {
