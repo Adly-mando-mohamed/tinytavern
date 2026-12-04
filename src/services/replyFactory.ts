@@ -28,6 +28,26 @@ export class ReplyFactoryService {
   private static readonly ENTRIES_KEY = 'shared_reply_factory_v1';
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
+  private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
+  private static readonly STARTER_VERSION = '2';
+  private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
+    'reply_seed_1_0': { from: 'مرحبًا بيك! سعيدين بالكلام سوا.', to: 'أهلًا بيك، مبسوطين إننا بنتكلم سوا.' },
+    'reply_seed_3_0': { from: 'سلام! أتمنى يومك يكون لطيف.', to: 'سلام، يا رب يومك يعدّي على خير.' },
+    'reply_seed_4_1': { from: 'صباح الفل، أتمنى يومك يبدأ حلو.', to: 'صباح الفل، يا رب يومك يبدأ بمزاج رايق.' },
+    'reply_seed_7_1': { from: 'حلو إنك رجعت! أخبارك إيه؟', to: 'نورت تاني، إيه أخبارك؟' },
+    'reply_seed_9_0': { from: 'تمام يا سيدي، نكمل؟', to: 'تمام، نكمل منين؟' },
+    'reply_seed_13_0': { from: 'جميل إنك شايفه كده.', to: 'حلو إنك شايف الموضوع كده.' },
+    'reply_seed_25_1': { from: 'دي محتاجة استراحة وأكلة حلوة!', to: 'طب ما تاخدلك حاجة تاكلها؟ نفسك في إيه؟' },
+    'reply_seed_26_0': { from: 'يمكن جسمك محتاج راحة. حاول تاخد قسط نوم كويس.', to: 'واضح إنك محتاج ترتاح شوية. لو تقدر، نام بدري النهارده.' },
+    'reply_seed_30_0': { from: 'متحمس أسمعها! احكيلي.', to: '{{char:متحمس|متحمسة}} أسمعها! احكيلي.' },
+    'reply_seed_32_0': { from: 'برافو عليك! إيه أكتر جزء مبسوط إنك خلصته؟', to: 'برافو! إيه أكتر جزء فرحان إنك خلصته؟' },
+    'reply_seed_33_0': { from: 'إيه تحديدًا مش عاجبك؟ الأسلوب ولا الفكرة ولا الإيقاع؟', to: 'إيه بالظبط مش عاجبك؟ الأسلوب ولا الفكرة ولا إيقاع الكلام؟' },
+    'reply_seed_34_1': { from: 'اختار شخصية ومكان، وأنا أساعدك نطلع منهم فكرة.', to: '{{user:اختار|اختاري|اختار}} شخصية ومكان، وأنا أساعدك نطلع منهم فكرة.' },
+    'reply_seed_40_0': { from: 'آسف إن يومك كان تقيل. تحب تحكيلي إيه اللي حصل؟', to: '{{char:آسف|آسفة}} إن يومك كان تقيل. تحب تحكيلي إيه اللي حصل؟' },
+    'reply_seed_53_0': { from: 'قف عند آخر مشهد واضح في دماغك، واكتب جملة واحدة بعده.', to: 'ارجع لآخر مشهد واضح في دماغك، واكتب بعده جملة واحدة بس.' },
+    'reply_seed_55_0': { from: 'النقد مش حكم على قيمتك. نقدر نفرّق بين الملاحظة المفيدة والكلام المحبط.', to: 'النقد مش مقياس لقيمتك. نقدر ناخد منه المفيد ونسيب الكلام اللي يحبطك.' },
+    'reply_seed_58_0': { from: 'إيه أكتر حاجة الشخصية عايزاها؟ وإيه الحاجة اللي خايفة تخسرها؟', to: 'الشخصية نفسها في إيه؟ وإيه أكتر حاجة خايفة تخسرها؟' },
+  };
   private static writeQueue: Promise<unknown> = Promise.resolve();
 
   static normalize(value: string): string {
@@ -60,8 +80,6 @@ export class ReplyFactoryService {
 
   static async getEntries(): Promise<FactoryEntry[]> {
     const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
-    if (raw) return this.readEntries(this.ENTRIES_KEY);
-
     const now = new Date().toISOString();
     const starter: Array<{ trigger: string; kind: FactoryEntryKind; replies: string[] }> = [
       { trigger: 'اهلا', kind: 'phrase', replies: ['أهلًا بيك! عامل إيه؟', 'يا أهلاً وسهلاً، نورتني.', 'أهلًا! احكيلي أخبارك.'] },
@@ -129,7 +147,28 @@ export class ReplyFactoryService {
       { trigger: 'اكيد', kind: 'phrase', replies: ['اتفقنا!', 'حلو، نبدأ على بركة الله.'] },
       { trigger: 'كفاية', kind: 'phrase', replies: ['حاضر، نوقف هنا.', 'تمام، مش هضغط عليك.'] },
       { trigger: 'متحمس', kind: 'phrase', replies: ['حماسك معدي! إيه اللي متحمس له؟', 'جميل، خلينا نستغل الطاقة دي ونبدأ.'] },
-      { trigger: 'حاسس بالوحدة', kind: 'topic', replies: ['الإحساس بالوحدة صعب. تحب تحكيلي إمتى بيكون أقوى؟', 'أنا أقدر أسمعك هنا، وكمان التواصل مع شخص تثق فيه ممكن يفرق.'] },
+      { trigger: 'حاسس بالوحدة', kind: 'topic', replies: ['الإحساس بالوحدة صعب. تحب تحكيلي إمتى بيكون أقوى؟', 'أنا أقدر أسمعك هنا، وكمان وجود حد قريب منك تثق فيه ممكن يفرق.'] },
+      { trigger: 'محتاج اتكلم', kind: 'topic', replies: ['أنا معاك، قول اللي في بالك براحتك.', 'تحب تبدأ من أكتر حاجة شاغلة بالك، ولا تحكي من أول الموضوع؟'] },
+      { trigger: 'مش عايز اتكلم', kind: 'topic', replies: ['براحتك، مش هضغط عليك. ممكن نقعد في كلام خفيف أو نسيبها لوقت تاني.', 'تمام، مش لازم تتكلم دلوقتي. أنا هنا لما تحب ترجع.'] },
+      { trigger: 'مخنوق', kind: 'topic', replies: ['حاسس إن في حاجات كتير متراكمة عليك؟ تحب تحكي واحدة واحدة؟', 'خد نفس واهدأ براحتك. إيه أكتر حاجة مضايقاك دلوقتي؟'] },
+      { trigger: 'محبط', kind: 'topic', replies: ['عارف إن الإحباط بيخلّي كل حاجة تقيلة. إيه اللي حصل وخلاك تحس كده؟', 'مش لازم تحل كل حاجة مرة واحدة. نبدأ بالجزء اللي مضايقك أكتر.'] },
+      { trigger: 'فشلت', kind: 'topic', replies: ['اللي حصل تجربة صعبة، بس مش معناه إنك فاشل. تحب نفهم إيه اللي ما ظبطش؟', 'ممكن نراجع اللي حصل بهدوء ونشوف إيه اللي نقدر نتعلمه منه.'] },
+      { trigger: 'اترفضت', kind: 'topic', replies: ['الرفض بيوجع، خصوصًا لو كنت متعلّق بالموضوع. تحب تحكيلي حصل إيه؟', 'عارف إن الموضوع مش سهل. تحب تفضفض الأول ولا نفكر في الخطوة الجاية؟'] },
+      { trigger: 'عندي خبر حلو', kind: 'topic', replies: ['يا سلام! قول بسرعة، إيه الخبر الحلو؟', 'فرحتني! احكيلي حصل إيه.'] },
+      { trigger: 'عندي خبر وحش', kind: 'topic', replies: ['أنا معاك. تحب تقولي إيه اللي حصل؟', 'خد وقتك واحكي براحتك، مش لازم ترتب كلامك.'] },
+      { trigger: 'محتاج نصيحة', kind: 'topic', replies: ['احكيلي الموقف، وإيه الاختيارات اللي قدامك؟', 'أكيد. قولّي التفاصيل، ونفكر سوا من غير استعجال.'] },
+      { trigger: 'عايز اغير جو', kind: 'topic', replies: ['يلا نغيّر المود! تحب لعبة سريعة ولا سؤال غريب ولا حكاية؟', 'طب نعمل حاجة خفيفة: أختارلك سؤال عشوائي؟'] },
+      { trigger: 'زهقت من الروتين', kind: 'topic', replies: ['حاسس إن الأيام بقت شبه بعض؟ إيه تغيير بسيط نفسك تجربه؟', 'ممكن نبدأ بحاجة صغيرة تكسر الروتين، حتى لو مشوار أو نشاط مختلف.'] },
+      { trigger: 'عايز اتعلم', kind: 'topic', replies: ['حلو! إيه الحاجة اللي نفسك تتعلمها؟', 'نبدأ من الصفر وبالراحة. عندك موضوع معين في بالك؟'] },
+      { trigger: 'مش عارف ابدأ', kind: 'topic', replies: ['ولا يهمك، نبدأ بأصغر خطوة. إيه اللي بتحاول تبدأه؟', 'مش محتاج تعرف كل الطريق من دلوقتي. قولّي بس عايز توصل لإيه.'] },
+      { trigger: 'الحوار مش طبيعي', kind: 'topic', replies: ['حاسس إن الكلام بين الشخصيات مش شبه كلام الناس؟ ابعتلي جزء منه ونظبطه.', 'خلينا نشوف إيه اللي مخلّيه مصطنع: الكلمات ولا طول الرد ولا طريقة التفاعل؟'] },
+      { trigger: 'الشخصية مش واضحة', kind: 'topic', replies: ['تعالى نحددها أكتر: هي عايزة إيه، وبتخاف من إيه، وبتتعامل مع الناس إزاي؟', 'ممكن نبدأ بثلاث حاجات: طبعها، هدفها، والحاجة اللي بتميزها.'] },
+      { trigger: 'النهاية مش عاجباني', kind: 'topic', replies: ['حاسس إن النهاية مش مناسبة للأحداث؟ تحب تكون مؤثرة ولا مفاجئة ولا مفتوحة؟', 'نراجع اللي القصة وعدت القارئ بيه، ونشوف نهاية ترضي مسار الحكاية.'] },
+      { trigger: 'عايز اسمي شخصية', kind: 'topic', replies: ['قولّي الشخصية من أي نوع والعالم اللي عايشة فيه، ونختار اسم يليق بيها.', 'تحب الاسم يكون مصري، عربي، ولا من عالم خيالي؟'] },
+      { trigger: 'مش عارف اكمل القصة', kind: 'topic', replies: ['قولّي آخر حاجة حصلت في القصة، ونطلع منها كذا احتمال للحدث اللي بعده.', 'ممكن نرجع لهدف البطل والعقبة اللي قدامه؛ غالبًا منها هيطلع المشهد الجاي.'] },
+      { trigger: 'محتاج فكرة', kind: 'topic', replies: ['فكرة في إيه؟ قصة، مشروع، هدية، ولا حاجة تعملها دلوقتي؟', 'أديك بداية: شخص يلاقي حاجة مش بتاعته، بس مكتوب عليها اسمه. تحب نكمل من هنا؟'] },
+      { trigger: 'عايز اكتب مشهد', kind: 'topic', replies: ['المشهد بيحصل فين، ومين موجود فيه، وإيه اللي لازم يتغير بنهايته؟', 'قولّي إحساس المشهد أو هدفه، ونبني بدايته سوا.'] },
+      { trigger: 'محتاج تشجيع', kind: 'topic', replies: ['إنت مش مطالب تبقى ممتاز من أول مرة. المهم تاخد الخطوة اللي تقدر عليها دلوقتي.', 'فاكر إنك وصلت لحد هنا بعد محاولات؟ ادّي نفسك فرصة تكمل واحدة واحدة.'] },
     ];
 
     const seeded: FactoryEntry[] = starter.map((item, index) => ({
@@ -147,7 +186,49 @@ export class ReplyFactoryService {
       updatedAt: now,
       useCount: 0,
     }));
+    if (raw) {
+      const current = await this.readEntries(this.ENTRIES_KEY);
+      const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
+      if (version !== this.STARTER_VERSION) {
+        const merged = [...current];
+        for (const seedEntry of seeded) {
+          let existingIndex = merged.findIndex(item => item.id === seedEntry.id);
+          if (existingIndex < 0) {
+            // Do not overwrite or duplicate a user-created entry with the same trigger.
+            if (!merged.some(item => item.normalizedTrigger === seedEntry.normalizedTrigger)) {
+              merged.push(seedEntry);
+            }
+            continue;
+          }
+
+          const existing = merged[existingIndex];
+          const replies = [...existing.replies];
+          for (const seedReply of seedEntry.replies) {
+            const replyIndex = replies.findIndex(item => item.id === seedReply.id);
+            if (replyIndex >= 0) {
+              const legacyRevision = this.LEGACY_REPLY_REVISIONS[seedReply.id];
+              if (legacyRevision && replies[replyIndex].text === legacyRevision.from) {
+                replies[replyIndex] = { ...replies[replyIndex], text: legacyRevision.to };
+              }
+              continue;
+            }
+            const duplicate = replies.some(item =>
+              this.normalize(item.text) === this.normalize(seedReply.text) &&
+              item.attachments.length === seedReply.attachments.length
+            );
+            if (!duplicate) replies.push(seedReply);
+          }
+          merged[existingIndex] = { ...existing, replies };
+        }
+        await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(merged));
+        await AsyncStorage.setItem(this.STARTER_VERSION_KEY, this.STARTER_VERSION);
+        return merged;
+      }
+      return current;
+    }
+
     await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(seeded));
+    await AsyncStorage.setItem(this.STARTER_VERSION_KEY, this.STARTER_VERSION);
     return seeded;
   }
 
