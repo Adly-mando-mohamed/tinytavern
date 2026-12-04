@@ -68,7 +68,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   };
 
   const addReply = async () => {
-    if (!trigger.trim() || (!response.trim() && attachments.length === 0)) return;
+    if (!trigger.trim() || (!editingEntryId && !response.trim() && attachments.length === 0)) return;
     setSaving(true);
     try {
       if (editingEntryId) {
@@ -183,10 +183,10 @@ export const ReplyFactoryPanel: React.FC = () => {
             disabled={saving || !trigger.trim() || (!editingEntryId && !response.trim() && attachments.length === 0)}
             style={styles.addButton}
           >
-            إضافة الرد للمصنع
+            {editingEntryId ? 'حفظ تعديل المدخل' : 'إضافة الرد للمصنع'}
           </Button>
           <Paragraph style={styles.hint}>
-            لإضافة رد آخر لنفس الكلمة، اترك الكلمة كما هي وغيّر نص الرد ثم اضغط إضافة مرة ثانية.
+            {editingEntryId ? 'عدّل الكلمة أو الموضوع ثم احفظ. الردود المرتبطة بها ستظل محفوظة.' : 'لإضافة رد آخر لنفس الكلمة، اترك الكلمة كما هي وغيّر نص الرد ثم اضغط إضافة مرة ثانية.'}
           </Paragraph>
         </Card.Content>
       </Card>
