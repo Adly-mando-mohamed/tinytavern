@@ -114,6 +114,16 @@ export class ReplyFactoryService {
     const entries = await this.getEntries();
     let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.length > 0);
 
+    // A saved keyword or phrase should also match when it appears inside a longer sentence.
+    if (!match) {
+      const paddedQuery = ' ' + normalized + ' ';
+      const contained = entries
+        .filter(item => item.replies.length > 0 &&
+          paddedQuery.includes(' ' + item.normalizedTrigger + ' '))
+        .sort((left, right) => right.normalizedTrigger.length - left.normalizedTrigger.length);
+      match = contained[0];
+    }
+
     if (!match) {
       const queryTokens = new Set(normalized.split(' ').filter(Boolean));
       if (queryTokens.size < 2 || normalized.length < 8) return null;
