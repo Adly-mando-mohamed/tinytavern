@@ -8,6 +8,7 @@ Status date: 2026-12-04
 
 - App display name: Frog. Keep the existing Android application ID `com.virkill.tinytavern` and Expo slug stable for this rename to avoid breaking installed-app identity, stored data, or EAS project linkage.
 - Shared factory product name: Read my mind! 📚.
+- Frog mascot artwork generated as a visual concept; launcher/adaptive icon assets are not yet committed or wired to app config.
 
 ## Working rules
 
@@ -17,7 +18,8 @@ Status date: 2026-12-04
 - Preserve the existing visual language, RTL behavior, character-private memory boundaries, independent image generation, and interactive-book model path.
 - Keep changes incremental and review each changed source file; static inspection is not a substitute for tests.
 
-- [x] Product naming decision recorded and app display name changed to Frog; factory branding changed to Read my mind! 📚 (source-level; icon asset integration remains pending).
+- [x] Product naming decision recorded and app display name changed to Frog; factory branding changed to Read my mind! 📚 (source-level).
+- [ ] Integrate generated Frog mascot artwork as Android launcher/adaptive icon assets and verify safe-zone composition; image generation is complete, repository asset integration remains pending.
 
 ## Completed implementation slices
 
@@ -53,8 +55,10 @@ Status date: 2026-12-04
 - [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
 
 ### C. Separate knowledge workflows
-- [ ] Implement a dedicated conversation-question bank and management UI.
-- [ ] Keep teaching prompts/questions separate from conversation questions and unknown-input prompts.
+- [x] Add a dedicated conversation-question bank with separate local storage, CRUD, enable/disable, duplicate checks, and one-time migration of legacy question variants (source-level; not runtime-tested).
+- [x] Add a management panel under Read my mind! and route explicit "اسألني سؤال" requests to enabled conversation questions.
+- [x] Exclude migrated conversation questions and their old trigger from ordinary shared-reply matching.
+- [ ] Build a separate teaching-question bank; keep it distinct from conversation questions and unknown-input prompts.
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
 - [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Source-level only; not runtime-tested.
 - [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
@@ -84,4 +88,4 @@ Status date: 2026-12-04
 
 ## Current checkpoint
 
-Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, and protection against unscoped assistant-message corrections entering shared knowledge are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, and a separate conversation-question bank with legacy migration are implemented at source level. Protection against unscoped assistant-message corrections entering shared knowledge remains in place. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
