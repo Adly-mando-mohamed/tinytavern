@@ -20,6 +20,8 @@ import {
   ActivityIndicator,
   Menu,
   Avatar,
+  Dialog,
+  Portal,
 } from 'react-native-paper';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
@@ -29,6 +31,7 @@ import { replaceCharacterVariables } from '../utils/variableReplacement';
 import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
 import { ReplyFactoryService } from '../services/replyFactory';
+import { ConversationLibraryService } from '../services/conversationLibrary';
 
 interface Props {
   navigation: any;
@@ -46,6 +49,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [selectedAvatarUri, setSelectedAvatarUri] = useState<string | null>(null);
   const [selectedAvatarName, setSelectedAvatarName] = useState<string | null>(null);
+  const [unknownPrompt, setUnknownPrompt] = useState<string | null>(null);
+  const [teachDialogVisible, setTeachDialogVisible] = useState(false);
+  const [teachingResponse, setTeachingResponse] = useState('');
   const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
@@ -67,12 +73,19 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       const savedMessages = await StorageService.getMessages(characterId);
       
       // If no saved messages and we have a character with first_mes, add it
-      if (savedMessages.length === 0 && selectedCharacter?.card.data.first_mes) {
+      if (savedMessages.length === 0 && selectedCharacter) {
         const userName = userProfile?.name || 'User';
-        
-        // Use variable replacement utility for characters
+        const opening = await ConversationLibraryService.getOpeningMessage({
+          characterId,
+          isReturning: false,
+        });
+        const openingText = opening?.text || selectedCharacter.card.data.first_mes;
+        if (!openingText) {
+          setMessages([]);
+          return;
+        }
         const processedContent = replaceCharacterVariables(
-          selectedCharacter.card.data.first_mes,
+          openingText,
           selectedCharacter.name,
           userName
         );
@@ -172,32 +185,31 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       let responseAttachments: MessageAttachment[] = [];
       let replyScope: 'shared' | 'character' | undefined;
 
-      // The next user message teaches the reply for the character's pending unknown prompt.
-      const taughtPrompt = await ReplyFactoryService.consumePendingPrompt(
+      const learnedReply = await ReplyFactoryService.findReply(
         selectedCharacter.id,
         userMessage.content
       );
-
-      if (taughtPrompt) {
-        responseContent = taughtPrompt.scope === 'character'
-          ? 'حفظت المعلومة دي في ذاكرة الشخصية دي بس، ومش هشاركها مع باقي الشخصيات.'
-          : 'تمام، اتعلمت الرد ده. هستخدمه معاك ومع باقي الشخصيات كمان.';
-      } else {
-        const learnedReply = await ReplyFactoryService.findReply(
-          selectedCharacter.id,
-          userMessage.content
+      if (learnedReply) {
+        responseContent = replaceCharacterVariables(
+          learnedReply.reply.text,
+          selectedCharacter.name,
+          userProfile?.name || 'User'
         );
-        if (learnedReply) {
-          responseContent = replaceCharacterVariables(
-            learnedReply.reply.text,
-            selectedCharacter.name,
-            userProfile?.name || 'User'
-          );
-          responseAttachments = learnedReply.reply.attachments || [];
-          replyScope = learnedReply.scope;
+        responseAttachments = learnedReply.reply.attachments || [];
+        replyScope = learnedReply.scope;
+        setUnknownPrompt(null);
+      } else {
+        const normalized = ReplyFactoryService.normalize(userMessage.content);
+        const tokens = normalized.split(' ').filter(Boolean);
+        const ambiguous = normalized.length <= 2 ||
+          (tokens.length === 1 && normalized.length <= 3) ||
+          /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
+        if (ambiguous) {
+          setUnknownPrompt(null);
+          responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
-          await ReplyFactoryService.setPendingPrompt(selectedCharacter.id, userMessage.content);
-          responseContent = 'الرد المناسب للكلام ده مش موجود عندي لسه. ممكن تعلّمني أرد أقول إيه؟ اكتب الرد في رسالتك الجاية.';
+          setUnknownPrompt(userMessage.content);
+          responseContent = 'مش لاقي رد مناسب للكلام ده في مكتبتي لسه. نقدر نكمل كلامنا عادي، ولو حابب تعلّمني رد للشخصية استخدم خيار التعليم اللي تحت المحادثة.';
         }
       }
 
@@ -374,6 +386,25 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const cancelEditMessage = () => {
     setEditingMessage(null);
+  };
+
+  const saveTaughtReply = async () => {
+    if (!selectedCharacter || !unknownPrompt || !teachingResponse.trim()) return;
+    try {
+      const response = teachingResponse.trim();
+      if (ReplyFactoryService.isCharacterSpecificReplyText(response)) {
+        await ReplyFactoryService.addCharacterReply(selectedCharacter.id, unknownPrompt, response);
+        Alert.alert('تم التعليم', 'اتحفظ الرد في ذاكرة الشخصية دي بس.');
+      } else {
+        await ReplyFactoryService.addReply(unknownPrompt, response);
+        Alert.alert('تم التعليم', 'اتحفظ الرد في المكتبة المشتركة وبقى متاحًا لكل الشخصيات.');
+      }
+      setTeachingResponse('');
+      setTeachDialogVisible(false);
+      setUnknownPrompt(null);
+    } catch (error) {
+      Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ الرد.');
+    }
   };
 
   const openAvatarViewer = (avatarUri: string, name: string) => {
@@ -714,6 +745,22 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         />
       )}
 
+      {unknownPrompt && selectedCharacter && (
+        <Card style={{ marginHorizontal: 12, marginBottom: 6, borderColor: BookColors.primaryLight, borderWidth: 1 }}>
+          <Card.Content style={{ paddingVertical: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Paragraph style={{ fontSize: 12, color: BookColors.onSurfaceVariant }}>
+                  اقتراح اختياري: تقدر تعلّم {selectedCharacter.name} ردًا جديدًا على الرسالة السابقة. مش لازم توقف المحادثة علشان تعلّمها.
+                </Paragraph>
+              </View>
+              <Button compact mode="outlined" onPress={() => setTeachDialogVisible(true)}>علّم الشخصية</Button>
+              <IconButton icon="close" size={18} onPress={() => setUnknownPrompt(null)} />
+            </View>
+          </Card.Content>
+        </Card>
+      )}
+
       <View style={styles.inputContainer}>
         <TextInput
           label="Type a message..."
@@ -744,6 +791,31 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           </Paragraph>
         </View>
       )}
+
+      <Portal>
+        <Dialog visible={teachDialogVisible} onDismiss={() => setTeachDialogVisible(false)}>
+          <Dialog.Title>تعليم رد جديد</Dialog.Title>
+          <Dialog.Content>
+            <Paragraph style={{ marginBottom: 8 }}>المدخل اللي ملوش رد:</Paragraph>
+            <Paragraph style={{ fontWeight: '600', marginBottom: 12 }}>{unknownPrompt || ''}</Paragraph>
+            <TextInput
+              label="اكتب الرد اللي تحب الشخصية تقوله"
+              value={teachingResponse}
+              onChangeText={setTeachingResponse}
+              mode="outlined"
+              multiline
+              numberOfLines={4}
+            />
+            <Paragraph style={{ fontSize: 11, marginTop: 8 }}>
+              الحفظ مش هيتم إلا لما تضغط «حفظ الرد». المعلومات الشخصية الواضحة هتفضل في ذاكرة الشخصية وحدها.
+            </Paragraph>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setTeachDialogVisible(false)}>إلغاء</Button>
+            <Button mode="contained" onPress={saveTaughtReply} disabled={!teachingResponse.trim()}>حفظ الرد</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
 
       <ImageViewerModal
         visible={imageViewerVisible}
