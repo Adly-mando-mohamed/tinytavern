@@ -7,19 +7,33 @@ cd "$ROOT"
 echo "== TinyTavern Android debug build on Termux =="
 bash scripts/termux-preflight.sh
 
-export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/AndroidOpenCLProbe/sdk}}"
+export ANDROID_HOME="$SDK"
+export ANDROID_SDK_ROOT="$SDK"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+
+if [ "${NEW_ARCH_ENABLED:-true}" = "true" ]; then
+  export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-$SDK/ndk/26.1.10909125}}"
+  export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+fi
 
 echo
 echo "[1/3] Generating native Android project (Expo prebuild)"
 npx expo prebuild --platform android
 
+# Termux uses its native aapt2 wrapper when available; keep any existing
+# project-specific override untouched.
+if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/aapt2" ] && [ -f android/gradle.properties ]; then
+  if ! grep -q '^android\.aapt2FromMavenOverride=' android/gradle.properties; then
+    printf '\nandroid.aapt2FromMavenOverride=%s\n' "$PREFIX/bin/aapt2" >> android/gradle.properties
+  fi
+fi
+
 [ -x android/gradlew ] || chmod +x android/gradlew
 echo
-echo "[2/3] Building debug APK with the generated Gradle wrapper"
+echo "[2/3] Building debug APK with the generated Gradle wrapper (max 2 workers)"
 cd android
-./gradlew --no-daemon --stacktrace assembleDebug
+./gradlew --no-daemon --max-workers=2 --stacktrace assembleDebug
 cd "$ROOT"
 
 APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
