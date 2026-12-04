@@ -297,9 +297,13 @@ export const ReplyFactoryPanel: React.FC = () => {
                     <View style={styles.replyActions}>
                       <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
                       <Button compact mode="contained" onPress={async () => {
-                        await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text);
-                        setEditingReply(null);
-                        await loadEntries();
+                        try {
+                          await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text);
+                          setEditingReply(null);
+                          await loadEntries();
+                        } catch (error) {
+                          Alert.alert('تعذر حفظ الرد', error instanceof Error ? error.message : 'حصل خطأ أثناء تحديث الرد.');
+                        }
                       }} disabled={!editingReply.text.trim()}>حفظ</Button>
                     </View>
                   </>
