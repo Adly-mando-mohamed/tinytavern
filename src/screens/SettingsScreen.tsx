@@ -62,7 +62,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [testingImageGen, setTestingImageGen] = useState(false);
   
   // Tab state
-  const [activeTab, setActiveTab] = useState<'factory' | 'openings' | 'llm' | 'image'>('factory');
+  const [activeTab, setActiveTab] = useState<'factory' | 'openings' | 'llm' | 'image'>('llm');
 
   useEffect(() => {
     loadSettings();
