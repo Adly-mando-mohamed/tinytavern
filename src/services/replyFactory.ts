@@ -738,6 +738,10 @@ export class ReplyFactoryService {
     return this.isCharacterSpecificReply(value);
   }
 
+  static isCharacterSpecificTriggerText(value: string): boolean {
+    return this.isCharacterSpecificTrigger(value);
+  }
+
   private static isCharacterSpecificTrigger(value: string): boolean {
     const normalized = this.normalize(value);
     // These are generic conversation openers, not disclosures of personal facts.
