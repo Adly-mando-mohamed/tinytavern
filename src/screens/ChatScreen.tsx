@@ -65,6 +65,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   // Ignore stale asynchronous loads so a fast character switch cannot show another character's chat.
   useEffect(() => {
     const requestId = ++characterLoadRequestRef.current;
+    setLoading(false);
     if (selectedCharacter) {
       loadMessagesWithFirstMessage(selectedCharacter.id, requestId);
     } else {
@@ -174,9 +175,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const saveMessages = async (newMessages: Message[]) => {
+  const saveMessages = async (newMessages: Message[], characterId?: string) => {
     try {
-      await StorageService.saveMessages(newMessages, selectedCharacter?.id);
+      await StorageService.saveMessages(newMessages, characterId ?? selectedCharacter?.id);
     } catch (error) {
       console.error('Error saving messages:', error);
     }
@@ -184,6 +185,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const sendMessage = async () => {
     if (!inputText.trim() || !selectedCharacter) return;
+    const requestId = characterLoadRequestRef.current;
+    const characterId = selectedCharacter.id;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -260,8 +263,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
       if (needsTeaching) setTeachingMessageId(assistantMessage.id);
       const finalMessages = [...newMessages, assistantMessage];
-      setMessages(finalMessages);
-      await saveMessages(finalMessages);
+      if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
+      await saveMessages(finalMessages, characterId);
     } catch (error) {
       console.error('Error handling local reply:', error);
       const fallbackMessage: Message = {
@@ -271,14 +274,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         timestamp: new Date(),
       };
       const fallbackMessages = [...newMessages, fallbackMessage];
-      setMessages(fallbackMessages);
+      if (requestId === characterLoadRequestRef.current) setMessages(fallbackMessages);
       try {
-        await saveMessages(fallbackMessages);
+        await saveMessages(fallbackMessages, characterId);
       } catch (saveError) {
         console.error('Error saving local error message:', saveError);
       }
     } finally {
-      setLoading(false);
+      if (requestId === characterLoadRequestRef.current) setLoading(false);
     }
   };
 
