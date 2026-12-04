@@ -51,12 +51,20 @@ export const replaceVariables = (
 export const replaceCharacterVariables = (
   text: string,
   characterName: string,
-  userName: string
+  userName: string,
+  botGender: 'female' | 'male' = 'female',
+  userAddressGender: 'masculine' | 'feminine' | 'neutral' = 'neutral'
 ): string => {
-  return replaceVariables(text, {
-    characterName,
-    userName,
-  });
+  let result = replaceVariables(text, { characterName, userName });
+  // Template syntax: {{char:male form|female form}} and
+  // {{user:masculine form|feminine form|neutral form}}.
+  result = result.replace(/\\{\\{char:([^|{}]*)\\|([^{}]*)\\}\\}/gi,
+    (_match, male: string, female: string) => botGender === 'male' ? male : female);
+  result = result.replace(/\\{\\{user:([^|{}]*)\\|([^|{}]*)\\|([^{}]*)\\}\\}/gi,
+    (_match, masculine: string, feminine: string, neutral: string) =>
+      userAddressGender === 'masculine' ? masculine :
+      userAddressGender === 'feminine' ? feminine : neutral);
+  return result;
 };
 
 /**
