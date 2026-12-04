@@ -27,7 +27,7 @@ Status date: 2026-12-04
 - [x] Starter Egyptian Arabic phrase/topic material expanded; starter revisions preserve user-customized and deleted content.
 - [x] Initial gender-template handling and normalization.
 - [x] Initial negation guards for exact, contained, and fuzzy matching; still needs a curated regression corpus and broader semantic review.
-- [x] Conversation question variants expanded separately in the shared dictionary; a fully managed independent question bank remains outstanding.
+- [x] Conversation question variants retained for backward compatibility and migrated into a fully managed independent question bank.
 - [x] Factory UX architecture and navigation/integration design notes.
 - [x] Library search, content-kind filters, incremental 30-entry display.
 - [x] Entry detail view with entry editing, reply editing/deletion, reply creation, and media preview.
@@ -47,7 +47,7 @@ Status date: 2026-12-04
 - [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
 
 ### B. Matcher and response quality
-- [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; implementation and regression fixtures remain pending.
+- [x] Perform source-level Arabic matcher review and record concrete negation/normalization edge cases; initial clause-aware safeguards and regression fixtures are now present, with execution and broader semantic review still pending.
 - [x] Document curated Arabic normalization, polarity, negation-scope, exception, contrast-clause, double-negative, and negated-question fixtures for the later test phase (`docs/arabic-matcher-regression-fixtures.md`); execution remains pending.
 - [x] Improve initial attached-negation coverage, local negation scope, alternative `ولا`, contrast-clause boundaries, and mixed-polarity fuzzy abstention (source-level; not runtime-tested).
 - [ ] Review fuzzy-match thresholds, ambiguity handling, phrase boundaries, and clarification/abstention behavior.
@@ -65,6 +65,7 @@ Status date: 2026-12-04
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
 - [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Shared corrections also enter pending review rather than bypassing the approval queue (source-level; not runtime-tested).
 - [x] Add a shared teaching-suggestion review queue: taught shared replies enter `pending_review`, show trigger/reply and source, and require manual approval before matching; personal-looking answers remain blocked from shared storage (source-level; not runtime-tested).
+- [x] Keep suggestion approval/rejection scoped to the selected reply; do not silently approve or archive the entire parent entry or sibling replies (source-level; not runtime-tested).
 - [x] Route unknown-input teaching prompts through the dedicated teaching-question bank while preserving explicit preview and shared/private confirmation (source-level; not runtime-tested).
 
 ### D. Character and content boundaries
