@@ -116,7 +116,10 @@ export class ConversationLibraryService {
     category?: OpeningCategory;
   }): Promise<OpeningMessage | null> {
     const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
-    const preferred = options.isReturning
+    const openedKey = 'tinytavern_opening_seen_' + options.characterId;
+    const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
+    const isReturning = options.isReturning || hasOpenedBefore;
+    const preferred = isReturning
       ? entries.filter(item => item.category === 'return' || item.category === 'resume')
       : entries.filter(item => item.category !== 'return' && item.category !== 'resume');
     const pool = options.category
@@ -129,6 +132,7 @@ export class ConversationLibraryService {
     const alternatives = usable.filter(item => item.id !== lastId);
     const selected = (alternatives.length ? alternatives : usable)[Math.floor(Math.random() * (alternatives.length || usable.length))];
     await AsyncStorage.setItem(key, selected.id);
+    await AsyncStorage.setItem(openedKey, '1');
     return selected;
   }
 
