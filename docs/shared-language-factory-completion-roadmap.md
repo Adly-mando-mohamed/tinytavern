@@ -32,7 +32,7 @@ Status date: 2026-12-04
 - [x] Define the distinction between phrases, topics, and non-personal shared facts; keep personal facts character-private (design recorded).
 - [x] Define origin/provenance and lifecycle semantics (design recorded).
 - [x] Add additive entry/reply origin and lifecycle metadata, backward-compatible v5 migration, provenance display, and matching gates for non-usable statuses (source-level implementation; not runtime-tested).
-- [ ] Add user controls to change lifecycle status (draft/review/approve/archive) with confirmation and safe recovery.
+- [x] Add user controls to change entry/reply lifecycle status (draft/review/approve/disable/archive), with explicit confirmation and an in-place recovery path by changing archived content back to an active status. Source-level only; not runtime-tested.
 - [ ] Add aliases/context fields only after schema and migration design is settled.
 - [ ] Decide whether favorite replies should remain visual bookmarks or influence response ranking; do not silently change ranking.
 - [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
@@ -75,4 +75,4 @@ Status date: 2026-12-04
 
 ## Current checkpoint
 
-Reply management and empty/disabled-entry clarity are implemented at source level. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+Reply management, lifecycle metadata, and user-facing entry/reply status controls with confirmation and recovery are implemented at source level. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
