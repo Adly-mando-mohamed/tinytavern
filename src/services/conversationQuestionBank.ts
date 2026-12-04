@@ -168,8 +168,10 @@ export class ConversationQuestionBankService {
   }
 
   static async getRandomQuestion(): Promise<ConversationQuestion | null> {
-    const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
-    if (!enabled.length) return null;
-    return enabled[Math.floor(Math.random() * enabled.length)];
+    return this.enqueue(async () => {
+      const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
+      if (!enabled.length) return null;
+      return enabled[Math.floor(Math.random() * enabled.length)];
+    });
   }
 }
