@@ -381,6 +381,22 @@ export class ReplyFactoryService {
   }
 
 
+  static async updateEntry(entryId: string, trigger: string, kind: FactoryEntryKind): Promise<void> {
+    const cleanTrigger = trigger.trim().replace(/\\s+/g, ' ');
+    const normalizedTrigger = this.normalize(cleanTrigger);
+    if (!normalizedTrigger) throw new Error('اكتب الكلمة أو الموضوع الأول.');
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      if (entries.some(item => item.id !== entryId && item.normalizedTrigger === normalizedTrigger)) {
+        throw new Error('المدخل ده موجود بالفعل في المصنع.');
+      }
+      const updated = entries.map(item => item.id === entryId
+        ? { ...item, trigger: cleanTrigger, normalizedTrigger, kind, updatedAt: new Date().toISOString() }
+        : item);
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
   static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
     await this.enqueue(async () => {
       const entries = await this.getEntries();
