@@ -38,7 +38,7 @@ export interface OpenAIModel {
 
 export type AIModel = OpenRouterModel | OllamaModel | OpenAIModel;
 
-export type ProviderType = 'openrouter' | 'ollama' | 'openai';
+export type ProviderType = 'openrouter' | 'ollama' | 'openai' | 'local';
 
 export interface ProviderSettings {
   openrouter?: {
@@ -50,6 +50,10 @@ export interface ProviderSettings {
   };
   openai?: {
     apiKey: string;
+  };
+  local?: {
+    baseUrl: string;
+    apiKey?: string;
   };
   imageGenerator?: {
     baseUrl: string;

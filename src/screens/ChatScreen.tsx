@@ -23,6 +23,7 @@ import {
 import { OpenRouterService } from '../services/openrouter';
 import { OllamaService } from '../services/ollama';
 import { OpenAIService } from '../services/openai';
+import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
 import { CharacterCardService } from '../services/characterCard';
@@ -284,6 +285,22 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           settings.selectedModel,
           systemPrompt
         );
+
+      } else if (settings.provider === 'local') {
+        const config = settings.providerSettings?.local;
+        if (!config?.baseUrl) throw new Error('Local Model server URL is not configured. Open Providers settings first.');
+        const service = new LocalModelService(config.baseUrl, config.apiKey);
+        let apiMessages: Array<{ role: string; content: string }>;
+        if (selectedCharacter) {
+          const userName = userProfile?.name || 'User';
+          const characterSystemMessages = CharacterCardService.generateSystemPrompt(selectedCharacter, userName);
+          apiMessages = [...characterSystemMessages, ...newMessages.map(msg => ({ role: msg.role, content: msg.content }))];
+        } else {
+          apiMessages = newMessages.map(msg => ({ role: msg.role, content: msg.content }));
+        }
+        const response = await service.sendMessage(settings.selectedModel, apiMessages, selectedCharacter ? undefined : settings.systemPrompt);
+        responseContent = response.choices?.[0]?.message?.content || '';
+        if (!responseContent) throw new Error('The local model returned an empty response.');
 
       } else {
         throw new Error(`Unsupported provider: ${settings.provider}`);

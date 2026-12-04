@@ -24,6 +24,7 @@ import {
 import { OpenRouterService } from '../services/openrouter';
 import { OllamaService } from '../services/ollama';
 import { OpenAIService } from '../services/openai';
+import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { BookStorageService } from '../services/bookStorage';
 import { Message, AppSettings, StoredBook } from '../types';
@@ -262,6 +263,18 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           settings.selectedModel,
           bookSystemPrompt
         );
+
+      } else if (settings.provider === 'local') {
+        const config = settings.providerSettings?.local;
+        if (!config?.baseUrl) throw new Error('Local Model server URL is not configured. Open Providers settings first.');
+        const service = new LocalModelService(config.baseUrl, config.apiKey);
+        const apiMessages = [
+          { role: 'system', content: bookSystemPrompt },
+          ...newMessages.map(msg => ({ role: msg.role, content: stripImageMarkdown(msg.content) })),
+        ];
+        const response = await service.sendMessage(settings.selectedModel, apiMessages);
+        responseContent = response.choices?.[0]?.message?.content || '';
+        if (!responseContent) throw new Error('The local model returned an empty response.');
 
       } else {
         throw new Error(`Unsupported provider: ${settings.provider}`);

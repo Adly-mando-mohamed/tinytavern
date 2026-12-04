@@ -41,6 +41,8 @@ export const StorageService = {
         return migratedSettings;
       }
       
+      // Keep older saved settings compatible with providers added in later versions.
+      parsed.providerSettings = parsed.providerSettings || {};
       return parsed;
     } catch (error) {
       console.error('Error getting settings:', error);

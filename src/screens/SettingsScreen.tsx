@@ -26,6 +26,7 @@ import {
 import { OpenRouterService } from '../services/openrouter';
 import { OllamaService } from '../services/ollama';
 import { OpenAIService } from '../services/openai';
+import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { ProviderType, AIModel, AppSettings, OpenRouterModel, OllamaModel, OpenAIModel } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
@@ -40,6 +41,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [ollamaHost, setOllamaHost] = useState('localhost');
   const [ollamaPort, setOllamaPort] = useState('');
+  const [localBaseUrl, setLocalBaseUrl] = useState('http://127.0.0.1:9931/v1');
+  const [localApiKey, setLocalApiKey] = useState('');
   const [models, setModels] = useState<AIModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('You are a helpful AI assistant.');
@@ -82,6 +85,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           setOllamaHost(settings.providerSettings.ollama.host);
           setOllamaPort(settings.providerSettings.ollama.port?.toString() || '');
         }
+        if (settings.providerSettings?.local) {
+          setLocalBaseUrl(settings.providerSettings.local.baseUrl || 'http://127.0.0.1:9931/v1');
+          setLocalApiKey(settings.providerSettings.local.apiKey || '');
+        }
         if (settings.providerSettings?.imageGenerator) {
           setImageGenBaseUrl(settings.providerSettings.imageGenerator.baseUrl);
           setImageGenPort(settings.providerSettings.imageGenerator.port?.toString() || '');
@@ -111,6 +118,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       const host = settings?.providerSettings?.ollama?.host || ollamaHost;
       const port = settings?.providerSettings?.ollama?.port || (ollamaPort ? parseInt(ollamaPort) : undefined);
       await fetchOllamaModels(host, port);
+    } else if (providerType === 'local') {
+      const config = settings?.providerSettings?.local;
+      await fetchLocalModels(config?.baseUrl || localBaseUrl, config?.apiKey || localApiKey);
     }
   };
 
@@ -160,6 +170,21 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const fetchLocalModels = async (baseUrl: string, apiKey: string) => {
+    setLoading(true);
+    try {
+      const service = new LocalModelService(baseUrl, apiKey);
+      const fetchedModels = await service.getModels();
+      setModels(fetchedModels);
+      if (fetchedModels.length === 0) Alert.alert('Connected', 'The local server responded, but it did not return any models.');
+    } catch (error) {
+      setModels([]);
+      Alert.alert('Local Model Error', error instanceof Error ? error.message : 'Could not reach the local model server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const testConnection = async () => {
     setTestingConnection(true);
     try {
@@ -187,6 +212,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         } else {
           Alert.alert('Error', 'Failed to connect to Ollama. Please check your host and port.');
         }
+      } else if (provider === 'local') {
+        const service = new LocalModelService(localBaseUrl, localApiKey);
+        const fetchedModels = await service.getModels();
+        setModels(fetchedModels);
+        Alert.alert('Success', `Local server connected. ${fetchedModels.length} model(s) found.`);
       }
     } catch (error) {
       Alert.alert('Error', 'Connection test failed.');
@@ -245,6 +275,15 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
 
+    if (provider === 'local') {
+      try {
+        new LocalModelService(localBaseUrl, localApiKey);
+      } catch (error) {
+        Alert.alert('Invalid Local URL', error instanceof Error ? error.message : 'Use http://127.0.0.1:9931/v1.');
+        return;
+      }
+    }
+
     if (provider === 'ollama') {
       if (!ollamaHost.trim()) {
         Alert.alert('Error', 'Please enter Ollama host.');
@@ -271,8 +310,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       }
     }
 
-    if (!selectedModel && models.length > 0) {
-      Alert.alert('Error', 'Please select a model.');
+    if ((provider === 'local' && !selectedModel) || (!selectedModel && models.length > 0)) {
+      Alert.alert('Error', 'Please connect to the server and select a model.');
       return;
     }
 
@@ -280,6 +319,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       const newSettings: AppSettings = {
         provider,
         providerSettings: {
+          ...(settings?.providerSettings || {}),
           ...(provider === 'openrouter' && {
             openrouter: { apiKey: apiKey.trim() }
           }),
@@ -291,6 +331,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               host: ollamaHost.trim(), 
               port: ollamaPort ? parseInt(ollamaPort) : undefined
             }
+          }),
+          ...(provider === 'local' && {
+            local: { baseUrl: localBaseUrl.trim(), apiKey: localApiKey.trim() || undefined }
           }),
           ...(imageGenBaseUrl.trim() && {
             imageGenerator: {
@@ -305,6 +348,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       };
 
       await StorageService.saveSettings(newSettings);
+      setSettings(newSettings);
       Alert.alert('Success', 'Settings saved successfully!', [
         { text: 'OK', onPress: () => navigation.navigate('Home') }
       ]);
@@ -389,6 +433,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       } else if (settings.provider === 'ollama') {
         return settings.providerSettings?.ollama?.host 
           ? `Provider: Ollama\nHost: ${settings.providerSettings.ollama.host}${settings.providerSettings.ollama.port ? ':' + settings.providerSettings.ollama.port : ''}\nModel: ${settings.selectedModel || 'No model selected'}` 
+          : 'Not Configured';
+      } else if (settings.provider === 'local') {
+        return settings.providerSettings?.local?.baseUrl
+          ? `Provider: Local Model\nServer: ${settings.providerSettings.local.baseUrl}\nModel: ${settings.selectedModel || 'No model selected'}`
           : 'Not Configured';
       }
     } catch (error) {
@@ -511,6 +559,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                       label: 'Ollama',
                       icon: 'server',
                     },
+                    {
+                      value: 'local',
+                      label: 'Local Model',
+                      icon: 'cellphone',
+                    },
                   ]}
                   style={styles.providerSelector}
                 />
@@ -560,6 +613,34 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     />
                     <HelperText type="info">
                       Only needed for custom ports (e.g., 11434)
+                    </HelperText>
+                  </>
+                )}
+
+                {provider === 'local' && (
+                  <>
+                    <TextInput
+                      label="Local API Base URL"
+                      value={localBaseUrl}
+                      onChangeText={setLocalBaseUrl}
+                      mode="outlined"
+                      autoCapitalize="none"
+                      keyboardType="url"
+                      style={styles.input}
+                      placeholder="http://127.0.0.1:9931/v1"
+                    />
+                    <TextInput
+                      label="Local API Key (optional)"
+                      value={localApiKey}
+                      onChangeText={setLocalApiKey}
+                      mode="outlined"
+                      secureTextEntry
+                      autoCapitalize="none"
+                      style={styles.input}
+                      placeholder="Only if your local server requires it"
+                    />
+                    <HelperText type="info">
+                      Connects only to this phone (127.0.0.1 / localhost). Start llama-server in Termux first.
                     </HelperText>
                   </>
                 )}
