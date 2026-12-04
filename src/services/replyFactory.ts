@@ -563,13 +563,16 @@ export class ReplyFactoryService {
 
   static async consumePendingPrompt(
     characterId: string,
-    response: string
+    response: string,
+    scope: 'shared' | 'character'
   ): Promise<{ prompt: string; scope: 'shared' | 'character' } | null> {
     const key = this.PENDING_PREFIX + characterId;
     const prompt = await AsyncStorage.getItem(key);
     if (!prompt) return null;
 
-    const scope = this.isCharacterSpecificReply(response) ? 'character' : 'shared';
+    if (scope === 'shared' && this.isCharacterSpecificReply(response)) {
+      throw new Error('الرد يبدو معلومة شخصية. احفظه في ذاكرة الشخصية أو أعد صياغته كمحتوى عام.');
+    }
     const saved = scope === 'character'
       ? await this.addPrivateReply(characterId, prompt, response)
       : await this.addReply(prompt, response, [], 'phrase', 'user_taught');
