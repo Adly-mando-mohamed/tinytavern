@@ -743,6 +743,8 @@ export class CharacterCardService {
     mes_example: string;
     creator?: string;
     tags?: string[];
+    botGender?: 'female' | 'male';
+    userAddressGender?: 'masculine' | 'feminine' | 'neutral';
   }): CharacterCardV3 {
     return {
       spec: 'chara_card_v3',
@@ -762,6 +764,8 @@ export class CharacterCardService {
         alternate_greetings: [],
         tags: data.tags || [],
         talkativeness: 0.5,
+        botGender: data.botGender || 'female',
+        userAddressGender: data.userAddressGender || 'neutral',
       }
     };
   }
