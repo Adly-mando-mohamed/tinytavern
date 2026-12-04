@@ -260,10 +260,10 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
 
       if (isEditing && characterId) {
         // Update existing character
-        let finalAvatarUri = character?.avatar;
+        let finalAvatarUri: string | undefined = character?.avatar;
         
         if (avatarUri && avatarUri !== character?.avatar) {
-          finalAvatarUri = await CharacterStorageService.saveCharacterAvatar(characterId, avatarUri);
+          finalAvatarUri = (await CharacterStorageService.saveCharacterAvatar(characterId, avatarUri)) ?? undefined;
         }
 
         await CharacterStorageService.updateCharacter(characterId, {
