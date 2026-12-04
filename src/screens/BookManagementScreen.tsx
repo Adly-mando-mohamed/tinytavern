@@ -24,7 +24,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { BookStorageService } from '../services/bookStorage';
 import { CharacterCardService } from '../services/characterCard';
-import { PNGDebugger } from '../utils/debugPNG';
 import { StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 
@@ -119,10 +118,6 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
       }
 
       const imageUri = result.assets[0].uri;
-      
-      // Debug the PNG file first
-      console.log('🔧 Debugging PNG file for book import...');
-      await PNGDebugger.debugPNGFile(imageUri);
       
       // Extract character card from PNG (which will be converted to book)
       const characterCard = await CharacterCardService.extractCharacterFromPNG(imageUri);
