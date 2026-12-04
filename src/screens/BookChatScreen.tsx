@@ -429,7 +429,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           if (part.type === 'text') {
             const userName = userProfile?.name || 'Reader';
             const translatedContent = selectedBook ? 
-              replaceBookVariables(part.content, selectedBook.title, userName, selectedBook.card.data.author) : 
+              replaceBookVariables(part.content, selectedBook.title, userName, selectedBook.card.data.author || '') : 
               part.content;
             
             return (
