@@ -11,6 +11,14 @@ export interface ConversationQuestion {
 }
 
 export class ConversationQuestionBankService {
+  private static writeQueue: Promise<unknown> = Promise.resolve();
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
   private static readonly STORAGE_KEY = 'conversation_question_bank_v1';
   private static readonly LEGACY_IDS = /^reply_question_v4_\d+$/;
   private static readonly MIGRATION_VERSION_KEY = 'conversation_question_bank_migration_version';
@@ -92,6 +100,7 @@ export class ConversationQuestionBankService {
   }
 
   static async addQuestion(text: string): Promise<ConversationQuestion> {
+    return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب السؤال الأول.');
     const questions = await this.getQuestions();
@@ -110,9 +119,12 @@ export class ConversationQuestionBankService {
     questions.push(question);
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
     return question;
+  
+    });
   }
 
   static async updateQuestion(id: string, text: string): Promise<void> {
+    return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('السؤال لا يمكن أن يكون فارغًا.');
     const questions = await this.getQuestions();
@@ -123,17 +135,23 @@ export class ConversationQuestionBankService {
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], text: clean, updatedAt: new Date().toISOString() };
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+  
+    });
   }
 
   static async setEnabled(id: string, isEnabled: boolean): Promise<void> {
+    return this.enqueue(async () => {
     const questions = await this.getQuestions();
     const index = questions.findIndex(item => item.id === id);
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], isEnabled, updatedAt: new Date().toISOString() };
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+  
+    });
   }
 
   static async deleteQuestion(id: string): Promise<void> {
+    return this.enqueue(async () => {
     const questions = await this.getQuestions();
     if (!id.startsWith('conversation_question_')) {
       const deletedIds = await this.getDeletedLegacyIds();
@@ -141,6 +159,8 @@ export class ConversationQuestionBankService {
       await AsyncStorage.setItem(this.DELETED_LEGACY_IDS_KEY, JSON.stringify(Array.from(deletedIds)));
     }
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions.filter(item => item.id !== id)));
+  
+    });
   }
 
   static async getRandomQuestion(): Promise<ConversationQuestion | null> {
