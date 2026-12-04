@@ -27,6 +27,9 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [kind, setKind] = useState<FactoryEntryKind>('phrase');
   const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
   const [entries, setEntries] = useState<FactoryEntry[]>([]);
+  const [search, setSearch] = useState('');
+  const [kindFilter, setKindFilter] = useState<'all' | FactoryEntryKind>('all');
+  const [visibleCount, setVisibleCount] = useState(30);
   const [saving, setSaving] = useState(false);
   const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -43,6 +46,17 @@ export const ReplyFactoryPanel: React.FC = () => {
   useEffect(() => {
     loadEntries();
   }, []);
+
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const filteredEntries = entries.filter(entry => {
+    if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
+    if (!normalizedSearch) return true;
+    const searchableText = [entry.trigger, ...entry.replies.map(reply => reply.text || '')]
+      .join(' ')
+      .toLocaleLowerCase();
+    return searchableText.includes(normalizedSearch);
+  });
+  const visibleEntries = filteredEntries.slice(0, visibleCount);
 
   const pickAttachments = async () => {
     try {
@@ -191,14 +205,39 @@ export const ReplyFactoryPanel: React.FC = () => {
         </Card.Content>
       </Card>
 
-      <Title style={styles.listTitle}>المعرفة المحفوظة ({entries.length})</Title>
+      <Title style={styles.listTitle}>المعرفة المحفوظة ({filteredEntries.length} من {entries.length})</Title>
+      <TextInput
+        label="ابحث في الكلمات والردود"
+        value={search}
+        onChangeText={value => { setSearch(value); setVisibleCount(30); }}
+        mode="outlined"
+        left={<TextInput.Icon icon="magnify" />}
+        style={styles.searchInput}
+      />
+      <SegmentedButtons
+        value={kindFilter}
+        onValueChange={value => { setKindFilter(value as 'all' | FactoryEntryKind); setVisibleCount(30); }}
+        buttons={[
+          { value: 'all', label: 'الكل' },
+          { value: 'phrase', label: 'كلمات' },
+          { value: 'topic', label: 'موضوعات' },
+          { value: 'fact', label: 'معلومات' },
+        ]}
+        style={styles.filterSelector}
+      />
       {entries.length === 0 ? (
         <Card style={styles.card}>
           <Card.Content>
             <Paragraph style={styles.empty}>المصنع لسه فاضي. أول إدخال تضيفه هيكون متاحًا لكل الشخصيات.</Paragraph>
           </Card.Content>
         </Card>
-      ) : entries.map(entry => (
+      ) : filteredEntries.length === 0 ? (
+        <Card style={styles.card}>
+          <Card.Content>
+            <Paragraph style={styles.empty}>مفيش نتائج مطابقة. جرّب كلمة تانية أو غيّر نوع المحتوى.</Paragraph>
+          </Card.Content>
+        </Card>
+      ) : visibleEntries.map(entry => (
         <Card key={entry.id} style={styles.entryCard}>
           <Card.Content>
             <View style={styles.entryHeader}>
@@ -255,6 +294,11 @@ export const ReplyFactoryPanel: React.FC = () => {
           </Card.Content>
         </Card>
       ))}
+      {visibleCount < filteredEntries.length && (
+        <Button mode="outlined" icon="chevron-down" onPress={() => setVisibleCount(count => count + 30)} style={styles.loadMoreButton}>
+          عرض 30 مدخل كمان ({filteredEntries.length - visibleCount} متبقي)
+        </Button>
+      )}
     </ScrollView>
   );
 };
@@ -280,6 +324,9 @@ const styles = StyleSheet.create({
   addButton: { marginTop: 12 },
   hint: { color: BookColors.onSurfaceVariant, marginTop: 10, fontSize: 12 },
   listTitle: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 10 },
+  searchInput: { marginBottom: 10, backgroundColor: BookColors.surface },
+  filterSelector: { marginBottom: 14 },
+  loadMoreButton: { marginTop: 4, marginBottom: 16 },
   entryCard: {
     marginBottom: 10,
     backgroundColor: BookColors.surface,
