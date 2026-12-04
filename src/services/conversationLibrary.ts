@@ -71,7 +71,7 @@ export class ConversationLibraryService {
     return result;
   }
 
-  static async getOpeningMessages(): Promise<OpeningMessage[]> {
+  private static async readOpeningMessages(): Promise<OpeningMessage[]> {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const now = new Date().toISOString();
@@ -91,11 +91,15 @@ export class ConversationLibraryService {
     return parsed as OpeningMessage[];
   }
 
+  static async getOpeningMessages(): Promise<OpeningMessage[]> {
+    return this.enqueue(() => this.readOpeningMessages());
+  }
+
   static async addOpeningMessage(text: string, category: OpeningCategory): Promise<OpeningMessage> {
     return this.enqueue(async () => {
     const clean = text.trim();
     if (!clean) throw new Error('اكتب نص الرسالة الافتتاحية الأول.');
-    const entries = await this.getOpeningMessages();
+    const entries = await this.readOpeningMessages();
     const now = new Date().toISOString();
     const entry: OpeningMessage = {
       id: 'opening_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
@@ -109,7 +113,7 @@ export class ConversationLibraryService {
 
   static async updateOpeningMessage(id: string, changes: Partial<Pick<OpeningMessage, 'text' | 'category' | 'enabled' | 'favorite'>>): Promise<void> {
     return this.enqueue(async () => {
-    const entries = await this.getOpeningMessages();
+    const entries = await this.readOpeningMessages();
     const updated = entries.map(item => item.id === id
       ? { ...item, ...changes, updatedAt: new Date().toISOString() }
       : item);
@@ -120,7 +124,7 @@ export class ConversationLibraryService {
 
   static async deleteOpeningMessage(id: string): Promise<void> {
     return this.enqueue(async () => {
-    const entries = await this.getOpeningMessages();
+    const entries = await this.readOpeningMessages();
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(entries.filter(item => item.id !== id)));
   
     });
@@ -134,7 +138,7 @@ export class ConversationLibraryService {
     allowRomantic?: boolean;
   }): Promise<OpeningMessage | null> {
     return this.enqueue(async () => {
-      const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
+      const entries = (await this.readOpeningMessages()).filter(item => item.enabled);
       const openedKey = 'tinytavern_opening_seen_' + options.characterId;
       const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
       const isReturning = options.isReturning || hasOpenedBefore;
@@ -172,7 +176,7 @@ export class ConversationLibraryService {
       'friendly', 'return', 'playful', 'reflective', 'morning', 'evening',
       'romantic', 'calm', 'spontaneous', 'creative', 'resume',
     ];
-    const current = await this.getOpeningMessages();
+    const current = await this.readOpeningMessages();
     const seen = new Set(current.map(item =>
       item.category + ':' + item.text.trim().toLocaleLowerCase()
     ));
