@@ -211,7 +211,7 @@ export class ReplyFactoryService {
     const normalized = this.normalize(value);
     return /(^| )(اسمي|عمري|ساكن|ساكنه|اسكن|عايش|عايشه|اعيش|اتولدت|ولدت|مولود|مولوده|بحب|احب|بكره|اكره|بفضل|افضل|عندي|معايا|اهلي|عيلتي|مراتي|جوزي|متجوز|متزوجه|ابني|بنتي|اخويا|اختي|امي|ابويا|شغلي|بشتغل|اشتغل|اشتغلت|درست|اتعلمت|اتخرجت|سافرت|زرت|عشت|حياتي|تجربتي)( |$)/.test(normalized) ||
       /(^| )انا من /.test(normalized) ||
-      /\\b(my name is|i am|i'm|i live|i like|i love|i hate|i prefer|i work|i was born|my family|my wife|my husband|my age|i grew up)\\b/i.test(value);
+      /\b(my name is|i am|i'm|i live|i like|i love|i hate|i prefer|i work|i was born|my family|my wife|my husband|my age|i grew up)\b/i.test(value);
   }
 
   static async addCharacterReply(
