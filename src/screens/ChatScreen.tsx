@@ -78,6 +78,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         const opening = await ConversationLibraryService.getOpeningMessage({
           characterId,
           isReturning: false,
+          allowRomantic: Boolean(
+            selectedCharacter.card.data.tags?.some(tag => /romance|romantic|رومانسي/i.test(tag)) ||
+            /romance|romantic|رومانسي/i.test(selectedCharacter.card.data.personality || '')
+          ),
         });
         const openingText = opening?.text || selectedCharacter.card.data.first_mes;
         if (!openingText) {
