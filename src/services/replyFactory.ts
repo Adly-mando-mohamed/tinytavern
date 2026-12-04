@@ -680,6 +680,50 @@ export class ReplyFactoryService {
     });
   }
 
+  static async setEntryStatus(entryId: string, status: FactoryContentStatus): Promise<void> {
+    const allowed: FactoryContentStatus[] = ['draft', 'pending_review', 'approved', 'disabled', 'archived'];
+    if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
+
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const index = entries.findIndex(entry => entry.id === entryId);
+      if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
+      const now = new Date().toISOString();
+      entries[index] = {
+        ...entries[index],
+        status,
+        ...(status === 'approved' ? { reviewedAt: now } : {}),
+        updatedAt: now,
+      };
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+    });
+  }
+
+  static async setReplyStatus(entryId: string, replyId: string, status: FactoryContentStatus): Promise<void> {
+    const allowed: FactoryContentStatus[] = ['draft', 'pending_review', 'approved', 'disabled', 'archived'];
+    if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
+
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const entryIndex = entries.findIndex(entry => entry.id === entryId);
+      if (entryIndex < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
+      const replyIndex = entries[entryIndex].replies.findIndex(reply => reply.id === replyId);
+      if (replyIndex < 0) throw new Error('الرد المطلوب لم يعد موجودًا.');
+      const now = new Date().toISOString();
+      const entry = entries[entryIndex];
+      entries[entryIndex] = {
+        ...entry,
+        updatedAt: now,
+        replies: entry.replies.map(reply => reply.id !== replyId ? reply : {
+          ...reply,
+          status,
+          ...(status === 'approved' ? { reviewedAt: now } : {}),
+        }),
+      };
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+    });
+  }
+
   static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
     await this.enqueue(async () => {
       const entries = await this.getEntries();
