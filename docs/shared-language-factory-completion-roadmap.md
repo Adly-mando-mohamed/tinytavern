@@ -150,3 +150,13 @@ Status date: 2026-12-05
 ## Current checkpoint
 
 Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, separate conversation and teaching question banks, a shared-suggestion review queue, and a character-usage/privacy explainer are implemented at source level. Fresh-install starter questions now migrate into the conversation bank; existing installs also receive later starter additions through a versioned, additive migration that respects deletion tombstones and avoids duplicate text. Opening-message JSON imports now have size/count/category/text validation and duplicate filtering. Edits to previously shared replies are queued for review. Protection against unscoped assistant-message corrections entering shared knowledge remains in place. Lifecycle status remains distinct from the operational reply enable/disable toggle. No manually initiated tests, type-check, build, APK creation, installation, or merge have been run. The CI trigger incident and its automatic run results are documented above; future workflow runs are manual-only. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+
+
+## Additional source-review fixes (2026-12-05, continued)
+
+- [x] Prevent overlapping chat sends from building replies against the same stale message snapshot; the screen now allows only one in-flight send at a time (source-level; runtime verification pending).
+- [x] Capture and verify the originating character/request before confirming chat clear or message deletion; deletion persists to the captured character ID instead of whichever character happens to be selected later (source-level; runtime verification pending).
+- [x] Remove a duplicated 318-line block of ReplyFactoryService methods that had been appended after the class-closing brace. The valid implementations already existed inside the class; the out-of-class duplicate block was removed.
+- [x] Serialize per-character private-reply lookup through the same service queue as private-reply writes, preventing a lookup from racing a same-process write (source-level; runtime verification pending).
+- [ ] Review remaining ChatScreen edit/teaching flows for stale character-switch side effects and storage-error reporting.
+- [ ] Review all changed source files for accidental duplicate/out-of-scope code and finish the end-to-end source audit before requesting any validation/build approval.
