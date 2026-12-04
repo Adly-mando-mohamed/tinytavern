@@ -22,6 +22,9 @@ Status: documentation only. These cases have not been executed.
 | `ابدأ من هنا` | `هنا` | Match; imperative `ابدأ` must not be mistaken for standalone negation |
 | `مش تعبان مع ذلك زهقان` | `زهقان` | Match positive contrast clause after `مع ذلك` |
 | `مش تعبان مع ذلك زهقان` | `تعبان` | Abstain from negative clause before `مع ذلك` |
+| `ابدأ من هنا` | `هنا` | Match; imperative `ابدأ` must not be mistaken for standalone negation |
+| `مش تعبان مع ذلك زهقان` | `زهقان` | Match positive contrast clause after `مع ذلك` |
+| `مش تعبان مع ذلك زهقان` | `تعبان` | Abstain from negative clause before `مع ذلك` |
 | `عايز قهوة ولا شاي` | `شاي` | Match; alternative `ولا` is not negation by itself |
 | `مش زعلان ولا متضايق` | `متضايق` | Abstain; `ولا` continues the negative clause |
 | `مش تعبان، بس زهقان` | `زهقان` | Match positive clause |
