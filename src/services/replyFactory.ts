@@ -149,9 +149,29 @@ export class ReplyFactoryService {
     return foundOccurrence;
   }
 
+  private static splitPolarityClauses(value: string): string[] {
+    return value
+      .split(/[،,;؛.!؟?\\n]+|\\s+(?:بس|لكن|انما)\\s+/)
+      .map(clause => this.normalize(clause))
+      .filter(Boolean);
+  }
+
+  private static isNegatedOccurrenceInText(
+    originalQuery: string,
+    normalizedQuery: string,
+    trigger: string
+  ): boolean {
+    const clauses = this.splitPolarityClauses(originalQuery);
+    const matchingClauses = clauses.filter(clause =>
+      (' ' + clause + ' ').includes(' ' + trigger + ' ')
+    );
+    if (!matchingClauses.length) return this.isNegatedOccurrence(normalizedQuery, trigger);
+    return matchingClauses.every(clause => this.isNegatedOccurrence(clause, trigger));
+  }
+
   private static hasMixedPolarityContrast(value: string): boolean {
-    return this.hasNegation(value) &&
-      value.split(' ').some(word => ['بس', 'لكن', 'انما'].includes(word));
+    const polarities = this.splitPolarityClauses(value).map(clause => this.hasNegation(clause));
+    return polarities.includes(true) && polarities.includes(false);
   }
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -523,14 +543,14 @@ export class ReplyFactoryService {
       const contained = entries
         .filter(item => item.replies.some(reply => isUsable(item, reply)) &&
           paddedQuery.includes(' ' + item.normalizedTrigger + ' ') &&
-          !this.isNegatedOccurrence(normalized, item.normalizedTrigger))
+          !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger))
         .sort((left, right) => right.normalizedTrigger.length - left.normalizedTrigger.length);
       match = contained[0];
     }
 
     if (!match) {
       // The fuzzy scorer has no clause model; abstain rather than crossing a contrastive polarity boundary.
-      if (this.hasMixedPolarityContrast(normalized)) return null;
+      if (this.hasMixedPolarityContrast(prompt)) return null;
       const queryTokens = new Set(normalized.split(' ').filter(Boolean));
       if (queryTokens.size < 2 || normalized.length < 8) return null;
 
@@ -684,7 +704,7 @@ export class ReplyFactoryService {
       item.replies.length > 0 &&
       (item.normalizedTrigger === normalized ||
         ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
-          !this.isNegatedOccurrence(normalized, item.normalizedTrigger)))
+          !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger)))
     );
     if (privateEntry?.replies.length) {
       return { entry: privateEntry, reply: privateEntry.replies[0], scope: 'character' };
