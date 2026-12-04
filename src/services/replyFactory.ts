@@ -442,7 +442,9 @@ export class ReplyFactoryService {
               : entry.sourceLabel || (isBuiltIn ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
             schemaVersion: 1,
             replies: entry.replies.map(reply => {
-              const personalReply = !isBuiltIn && this.isCharacterSpecificReply(reply.text);
+              const isBuiltInReply = reply.origin === 'built_in' ||
+                reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_');
+              const personalReply = !isBuiltIn && !isBuiltInReply && this.isCharacterSpecificReply(reply.text);
               const quarantineReply = (personalTrigger || personalReply) &&
                 (reply.status === undefined || reply.status === 'approved');
               return {
