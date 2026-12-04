@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, IconButton, Paragraph, Title } from 'react-native-paper';
 import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
 import { ConversationQuestionBankPanel } from '../components/ConversationQuestionBankPanel';
+import { TeachingQuestionBankPanel } from '../components/TeachingQuestionBankPanel';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { BookColors, BookTypography } from '../styles/theme';
 
@@ -11,7 +12,7 @@ interface Props {
   navigation: any;
 }
 
-type FactorySection = 'home' | 'library' | 'conversationQuestions';
+type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions';
 
 export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [section, setSection] = useState<FactorySection>('home');
@@ -38,7 +39,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : 'Read my mind! 📚'}
+          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
@@ -47,6 +48,8 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
         <ReplyFactoryPanel />
       ) : section === 'conversationQuestions' ? (
         <ConversationQuestionBankPanel />
+      ) : section === 'teachingQuestions' ? (
+        <TeachingQuestionBankPanel />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Card style={styles.introCard}>
@@ -87,6 +90,17 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
                 <Paragraph style={styles.sectionDescription}>إضافة وتعديل وحذف الأسئلة وتفعيلها أو إيقافها، بعيدًا عن أسئلة التعليم.</Paragraph>
               </View>
               <IconButton icon="chevron-left" onPress={() => setSection('conversationQuestions')} />
+            </Card.Content>
+          </Card>
+
+          <Card style={styles.sectionCard} onPress={() => setSection('teachingQuestions')}>
+            <Card.Content style={styles.sectionContent}>
+              <View style={styles.sectionIcon}><IconButton icon="school-outline" size={25} /></View>
+              <View style={styles.sectionText}>
+                <Title style={styles.sectionName}>بنك أسئلة التعليم</Title>
+                <Paragraph style={styles.sectionDescription}>صياغات تسأل بها الشخصية المستخدم عن الرد المناسب، منفصلة عن أسئلة فتح الحوار.</Paragraph>
+              </View>
+              <IconButton icon="chevron-left" onPress={() => setSection('teachingQuestions')} />
             </Card.Content>
           </Card>
 
