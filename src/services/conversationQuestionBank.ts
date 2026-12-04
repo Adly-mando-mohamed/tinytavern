@@ -13,21 +13,40 @@ export interface ConversationQuestion {
 export class ConversationQuestionBankService {
   private static readonly STORAGE_KEY = 'conversation_question_bank_v1';
   private static readonly LEGACY_IDS = /^reply_question_v4_\d+$/;
+  private static readonly DELETED_LEGACY_IDS_KEY = 'conversation_question_bank_deleted_legacy_ids_v1';
+
+  private static async getDeletedLegacyIds(): Promise<Set<string>> {
+    const raw = await AsyncStorage.getItem(this.DELETED_LEGACY_IDS_KEY);
+    if (!raw) return new Set<string>();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.some(item => typeof item !== 'string')) {
+      throw new Error('سجل حذف أسئلة المحادثة القديمة غير صالح.');
+    }
+    return new Set(parsed as string[]);
+  }
 
   static async getQuestions(): Promise<ConversationQuestion[]> {
     const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) throw new Error('بيانات بنك أسئلة المحادثة غير صالحة.');
-      return parsed as ConversationQuestion[];
+      const deletedIds = await this.getDeletedLegacyIds();
+      const questions = (parsed as ConversationQuestion[]).filter(item => !deletedIds.has(item.id));
+      if (questions.length !== parsed.length) {
+        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+      }
+      return questions;
     }
 
+    const deletedIds = await this.getDeletedLegacyIds();
     const entries = await ReplyFactoryService.getEntries();
     const legacy = entries
       .flatMap(entry => entry.replies.map(reply => ({ entry, reply })))
       .filter(({ entry, reply }) =>
-        this.LEGACY_IDS.test(reply.id) ||
-        entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')
+        !deletedIds.has(reply.id) && (
+          this.LEGACY_IDS.test(reply.id) ||
+          entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')
+        )
       )
       .map(({ reply }) => ({
         id: reply.id,
@@ -88,6 +107,11 @@ export class ConversationQuestionBankService {
 
   static async deleteQuestion(id: string): Promise<void> {
     const questions = await this.getQuestions();
+    if (!id.startsWith('conversation_question_')) {
+      const deletedIds = await this.getDeletedLegacyIds();
+      deletedIds.add(id);
+      await AsyncStorage.setItem(this.DELETED_LEGACY_IDS_KEY, JSON.stringify(Array.from(deletedIds)));
+    }
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions.filter(item => item.id !== id)));
   }
 
