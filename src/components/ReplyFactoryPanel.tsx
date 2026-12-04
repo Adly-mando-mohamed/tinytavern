@@ -214,17 +214,24 @@ export const ReplyFactoryPanel: React.FC = () => {
         left={<TextInput.Icon icon="magnify" />}
         style={styles.searchInput}
       />
-      <SegmentedButtons
-        value={kindFilter}
-        onValueChange={value => { setKindFilter(value as 'all' | FactoryEntryKind); setVisibleCount(30); }}
-        buttons={[
+      <View style={styles.filterRow}>
+        {([
           { value: 'all', label: 'الكل' },
           { value: 'phrase', label: 'كلمات' },
           { value: 'topic', label: 'موضوعات' },
           { value: 'fact', label: 'معلومات' },
-        ]}
-        style={styles.filterSelector}
-      />
+        ] as const).map(option => (
+          <Chip
+            key={option.value}
+            compact
+            selected={kindFilter === option.value}
+            onPress={() => { setKindFilter(option.value); setVisibleCount(30); }}
+            style={styles.filterChip}
+          >
+            {option.label}
+          </Chip>
+        ))}
+      </View>
       {entries.length === 0 ? (
         <Card style={styles.card}>
           <Card.Content>
@@ -325,7 +332,8 @@ const styles = StyleSheet.create({
   hint: { color: BookColors.onSurfaceVariant, marginTop: 10, fontSize: 12 },
   listTitle: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 10 },
   searchInput: { marginBottom: 10, backgroundColor: BookColors.surface },
-  filterSelector: { marginBottom: 14 },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 14 },
+  filterChip: { marginRight: 6, marginBottom: 6 },
   loadMoreButton: { marginTop: 4, marginBottom: 16 },
   entryCard: {
     marginBottom: 10,
