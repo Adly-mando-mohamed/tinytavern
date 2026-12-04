@@ -8,7 +8,7 @@ This is a source review and design plan only. No tests or APK build were run.
 
 - `App.tsx` uses a native stack navigator and a custom bottom navigation bar. Settings is a separate route but is not part of the bottom navigation.
 - `SettingsScreen.tsx` now contains only Book AI provider and image-provider configuration. Shared reply management and the distinct opening-message library live under the dedicated Factory route.
-- `ReplyFactoryPanel.tsx` currently places the add/edit form and the entire saved-entry list in one long scroll view. There is no search, category filter, question-bank view, review queue, or paginated/virtualized library list.
+- `ReplyFactoryPanel.tsx` now provides normalized search across triggers/replies, phrase/topic/fact and lifecycle filters, entry details, reply editing/deletion, lifecycle controls, favorites, enable/disable, ordering, attachment previews, and incremental 30-entry display. It still uses `ScrollView` rather than virtualization, has no alias/category/context fields, and keeps the new-entry editor above the list.
 - The panel already reuses React Native Paper components and the existing BookColors/BookTypography theme. Preserve that visual system rather than introducing a new design language.
 - `BottomNavBar.tsx` has four primary destinations (Home, Characters, Books, Explore). Do not add a fifth crowded bottom-nav item for the factory.
 - `ChatScreen.tsx` already has an unknown-input teaching prompt flow. Keep ordinary chat visually stable; teaching UI should remain contextual and optional, with explicit save-scope selection.
@@ -27,18 +27,18 @@ This is a source review and design plan only. No tests or APK build were run.
 ### Factory dashboard
 - Header: "مصنع اللغة والمعرفة"
 - Search entry available immediately.
-- Compact summary: active library entries, questions, pending suggestions.
-- Four clear destinations: Library, Questions, User suggestions, Character usage.
+- Compact summary: visible library entries.
+- Current destinations: Library, Opening messages, Conversation questions, Teaching questions, User suggestions, and Character usage.
 - Advanced quality/history tools in a secondary section, not on the first screen.
 
 ### Library
-- Search by trigger, alias, response, and category.
-- Filter by content type (phrase, topic, fact) and status.
+- Search currently covers trigger and reply text.
+- Filter by content type (phrase, topic, fact) and lifecycle status; alias/category/context search remains future work.
 - Show a compact entry row/card with trigger, category, number of variants, and status.
 - Open a detail view to edit responses, gender templates, aliases, provenance, and media.
 - Add new content through a focused screen or bottom sheet; do not keep a large editor permanently above the list.
 - Use FlatList/SectionList or equivalent virtualization for large libraries; avoid rendering thousands of entries in a ScrollView.
-- Keep attachment previews small and preserve the current image/GIF attachment handling.
+- Keep attachment previews small. The current picker is image-only; GIF/APNG/animated WebP selection and rendering remain unverified.
 
 ### Questions
 - Conversation icebreakers and follow-up questions are a separate collection from teaching prompts.
