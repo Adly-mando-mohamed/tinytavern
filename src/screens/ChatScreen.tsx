@@ -331,7 +331,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       if (result.canceled || !result.assets?.length) return;
       const remainingSlots = Math.max(0, 5 - editingMessage.attachments.length);
       if (remainingSlots === 0) {
-        Alert.alert('Attachment limit', 'A reply can contain up to five images or GIFs.');
+        Alert.alert('Attachment limit', 'A message can contain up to five images.');
         return;
       }
       const selectedAssets = result.assets.slice(0, remainingSlots);
@@ -345,7 +345,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         : current);
     } catch (error) {
       console.error('Error selecting chat media:', error);
-      Alert.alert('Media Error', 'Could not add the selected image or GIF.');
+      Alert.alert('Media Error', 'Could not add the selected image.');
     }
   };
 
