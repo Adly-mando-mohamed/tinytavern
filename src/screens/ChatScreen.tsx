@@ -452,22 +452,33 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           }
         }
         if (originalPrompt.trim()) {
-          if (originalMessage.replyScope === 'character') {
-            await ReplyFactoryService.addCharacterReply(
-              selectedCharacter.id,
-              originalPrompt,
-              content,
-              editingMessage.attachments
-            );
-          } else if (originalMessage.replyScope === 'shared') {
-            await ReplyFactoryService.addReply(
-              originalPrompt,
-              content,
-              editingMessage.attachments,
-              'phrase',
-              'user_taught',
-              'pending_review'
-            );
+          if (originalMessage.replyScope === 'character' || originalMessage.replyScope === 'shared') {
+            try {
+              if (originalMessage.replyScope === 'character') {
+                await ReplyFactoryService.addCharacterReply(
+                  selectedCharacter.id,
+                  originalPrompt,
+                  content,
+                  editingMessage.attachments
+                );
+              } else {
+                await ReplyFactoryService.addReply(
+                  originalPrompt,
+                  content,
+                  editingMessage.attachments,
+                  'phrase',
+                  'user_taught',
+                  'pending_review'
+                );
+              }
+            } catch (knowledgeError) {
+              Alert.alert(
+                'تم تعديل المحادثة، لكن لم يُحفظ الرد',
+                knowledgeError instanceof Error
+                  ? knowledgeError.message
+                  : 'تم حفظ تعديل الرسالة في المحادثة، لكن تعذر حفظ الرد في مساحة المعرفة.'
+              );
+            }
           } else {
             Alert.alert(
               'تم تعديل الرسالة',
