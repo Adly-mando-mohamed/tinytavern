@@ -131,7 +131,7 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
           Start or stop the Ollama already installed in Termux. Models stay in Termux and are never removed.
         </Paragraph>
         <Paragraph selectable>
-          One-time Termux setup: mkdir -p ~/.termux && touch ~/.termux/termux.properties && if grep -q '^allow-external-apps=' ~/.termux/termux.properties; then sed -i 's/^allow-external-apps=.*/allow-external-apps=true/' ~/.termux/termux.properties; else echo 'allow-external-apps=true' >> ~/.termux/termux.properties; fi && termux-reload-settings
+          {String.raw`One-time Termux setup: mkdir -p ~/.termux && touch ~/.termux/termux.properties && if grep -q '^allow-external-apps=' ~/.termux/termux.properties; then sed -i 's/^allow-external-apps=.*/allow-external-apps=true/' ~/.termux/termux.properties; else echo 'allow-external-apps=true' >> ~/.termux/termux.properties; fi && termux-reload-settings`}
         </Paragraph>
         <Paragraph>
           Termux: {status?.installed ? 'Installed' : 'Not detected'} · Permission: {status?.permissionGranted ? 'Granted' : 'Not granted'} · Server: {serverRunning ? 'Running' : 'Not detected'}
