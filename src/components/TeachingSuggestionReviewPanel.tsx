@@ -7,6 +7,7 @@ import { BookColors, BookTypography } from '../styles/theme';
 interface PendingSuggestion {
   entry: FactoryEntry;
   reply: FactoryReply;
+  duplicateWarning: boolean;
 }
 
 export const TeachingSuggestionReviewPanel: React.FC = () => {
@@ -16,9 +17,17 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
   const load = useCallback(async () => {
     try {
       const entries = await ReplyFactoryService.getEntries();
-      setItems(entries.flatMap(entry => entry.replies
+      const pending = entries.flatMap(entry => entry.replies
         .filter(reply => reply.status === 'pending_review')
-        .map(reply => ({ entry, reply }))));
+        .map(reply => ({ entry, reply })));
+      setItems(pending.map(item => ({
+        ...item,
+        duplicateWarning: entries.some(entry => entry.replies.some(reply =>
+          !(entry.id === item.entry.id && reply.id === item.reply.id) &&
+          entry.normalizedTrigger === item.entry.normalizedTrigger &&
+          ReplyFactoryService.normalize(reply.text) === ReplyFactoryService.normalize(item.reply.text)
+        )),
+      })));
     } catch (error) {
       Alert.alert('تعذر تحميل المقترحات', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.');
     } finally { setLoading(false); }
@@ -67,7 +76,8 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
           <Paragraph style={styles.label}>الرد المقترح</Paragraph>
           <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
-          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • {item.reply.origin === 'user_taught' ? 'علّمه المستخدم' : 'مصدر آخر'}</Paragraph>
+          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'اقتراح من التعليم'} • المصدر: تعليم المستخدم • النطاق: المكتبة المشتركة</Paragraph>
+          {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
           <View style={styles.actions}>
             <Button mode="contained" onPress={() => approve(item)}>اعتماد وإتاحة</Button>
             <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
@@ -90,4 +100,5 @@ const styles = StyleSheet.create({
   reply: { color: BookColors.onSurface, lineHeight: 22 },
   meta: { color: BookColors.onSurfaceVariant, fontSize: 11, marginTop: 9 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 10 },
+  warning: { color: BookColors.error, fontSize: 12, lineHeight: 18, marginTop: 7 },
 });
