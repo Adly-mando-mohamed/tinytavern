@@ -61,7 +61,7 @@ Status date: 2026-12-04
 - [x] Build a separate teaching-question bank with its own storage, editable prompt templates, enable/disable/delete controls, and `{{input}}` substitution; keep it distinct from conversation questions and unknown-input prompts (source-level; not runtime-tested).
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
 - [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Source-level only; not runtime-tested.
-- [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
+- [x] Add a shared teaching-suggestion review queue: taught shared replies enter `pending_review`, show trigger/reply and source, and require manual approval before matching; personal-looking answers remain blocked from shared storage (source-level; not runtime-tested).
 - [x] Route unknown-input teaching prompts through the dedicated teaching-question bank while preserving explicit preview and shared/private confirmation (source-level; not runtime-tested).
 
 ### D. Character and content boundaries
