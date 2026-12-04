@@ -25,6 +25,7 @@ import {
 } from 'react-native-paper';
 import { OpenRouterService } from '../services/openrouter';
 import { OllamaService } from '../services/ollama';
+import { TermuxOllamaControls } from '../components/TermuxOllamaControls';
 import { OpenAIService } from '../services/openai';
 import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
@@ -614,6 +615,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     <HelperText type="info">
                       Only needed for custom ports (e.g., 11434)
                     </HelperText>
+                    <TermuxOllamaControls
+                      host={ollamaHost}
+                      port={ollamaPort ? parseInt(ollamaPort, 10) : undefined}
+                      onModelsRefresh={() => fetchOllamaModels(ollamaHost, ollamaPort ? parseInt(ollamaPort, 10) : undefined)}
+                    />
                   </>
                 )}
 
