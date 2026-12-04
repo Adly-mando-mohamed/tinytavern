@@ -9,6 +9,8 @@ export interface FactoryReply {
   text: string;
   attachments: MessageAttachment[];
   createdAt: string;
+  isFavorite?: boolean;
+  isEnabled?: boolean;
 }
 
 export interface FactoryEntry {
@@ -432,7 +434,7 @@ export class ReplyFactoryService {
     if (!normalized) return null;
 
     const entries = await this.getEntries();
-    let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.length > 0);
+    let match = entries.find(item => item.normalizedTrigger === normalized && item.replies.some(reply => reply.isEnabled !== false));
 
     // A saved keyword or phrase should also match when it appears inside a longer sentence.
     if (!match) {
@@ -452,7 +454,7 @@ export class ReplyFactoryService {
       const queryPairs = this.bigrams(normalized);
       let bestScore = 0;
       for (const candidate of entries) {
-        if (!candidate.replies.length) continue;
+        if (!candidate.replies.some(reply => reply.isEnabled !== false)) continue;
         // Never let fuzzy similarity turn a negative statement into a positive reply (or vice versa).
         if (this.hasNegation(normalized) !== this.hasNegation(candidate.normalizedTrigger)) continue;
         if (this.isNegatedOccurrence(normalized, candidate.normalizedTrigger)) continue;
@@ -475,10 +477,12 @@ export class ReplyFactoryService {
       if (bestScore < 0.84) return null;
     }
 
-    if (!match || !match.replies.length) return null;
-    const alternatives = match.replies.length > 1
-      ? match.replies.filter(item => item.id !== match!.lastReplyId)
-      : match.replies;
+    if (!match) return null;
+    const enabledReplies = match.replies.filter(item => item.isEnabled !== false);
+    if (!enabledReplies.length) return null;
+    const alternatives = enabledReplies.length > 1
+      ? enabledReplies.filter(item => item.id !== match!.lastReplyId)
+      : enabledReplies;
     const selected = alternatives[Math.floor(Math.random() * alternatives.length)];
     const usedAt = new Date().toISOString();
 
@@ -628,6 +632,46 @@ export class ReplyFactoryService {
         ...entry,
         updatedAt: new Date().toISOString(),
         replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: text.trim() } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async setReplyFavorite(entryId: string, replyId: string, isFavorite: boolean): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, isFavorite } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async setReplyEnabled(entryId: string, replyId: string, isEnabled: boolean): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const updated = entries.map(entry => entry.id !== entryId ? entry : {
+        ...entry,
+        updatedAt: new Date().toISOString(),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, isEnabled } : reply),
+      });
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+    });
+  }
+
+  static async moveReply(entryId: string, replyId: string, direction: 'up' | 'down'): Promise<void> {
+    await this.enqueue(async () => {
+      const entries = await this.getEntries();
+      const updated = entries.map(entry => {
+        if (entry.id !== entryId) return entry;
+        const replies = [...entry.replies];
+        const index = replies.findIndex(reply => reply.id === replyId);
+        const target = direction === 'up' ? index - 1 : index + 1;
+        if (index < 0 || target < 0 || target >= replies.length) return entry;
+        [replies[index], replies[target]] = [replies[target], replies[index]];
+        return { ...entry, replies, updatedAt: new Date().toISOString() };
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
     });
