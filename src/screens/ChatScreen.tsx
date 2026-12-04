@@ -333,8 +333,24 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      Alert.alert('Error', `Failed to send message: ${errorMessage}`);
+      if (selectedCharacter) {
+        const fallbackMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: 'مش قادر أوصل لمحرك الرد دلوقتي. اكتب الرد اللي تحبه بدل الرسالة دي، وأنا هتعلمه تلقائيًا.',
+          timestamp: new Date(),
+        };
+        const fallbackMessages = [...newMessages, fallbackMessage];
+        setMessages(fallbackMessages);
+        try {
+          await saveMessages(fallbackMessages);
+        } catch (saveError) {
+          console.error('Error saving local fallback reply:', saveError);
+        }
+      } else {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        Alert.alert('Error', `Failed to send message: ${errorMessage}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -815,7 +831,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           icon={loading ? "loading" : "send"}
           mode="contained"
           onPress={sendMessage}
-          disabled={!inputText.trim() || loading || !settings}
+          disabled={!inputText.trim() || loading || (!settings && !selectedCharacter)}
           style={styles.sendButton}
           iconColor="#fff"
           containerColor="#2196f3"
