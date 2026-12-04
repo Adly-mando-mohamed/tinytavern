@@ -209,3 +209,6 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [x] Remove full chat messages, system prompts, provider response payloads, and character-card metadata/PNG payload fragments from debug logs. Provider failures now expose HTTP status without echoing raw error bodies into alerts/logs (source-level; runtime verification pending).
 - [x] Review Android Termux/Ollama command integration: it checks installation and RUN_COMMAND permission, invokes only fixed start/stop scripts, binds Ollama to 127.0.0.1, and does not interpolate user-supplied command text (source review only; Android verification pending).
+
+- [x] Prevent duplicate page-1 fetches during character-card browser refresh, ignore stale pagination responses, and deduplicate appended server entries by ID (source-level; runtime verification pending).
+- [x] Validate remote character-card metadata structure and required text fields before using it to render or import a character/book (source-level; runtime verification pending).
