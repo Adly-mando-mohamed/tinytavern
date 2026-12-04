@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, IconButton, Paragraph, Title } from 'react-native-paper';
 import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
+import { ConversationQuestionBankPanel } from '../components/ConversationQuestionBankPanel';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { BookColors, BookTypography } from '../styles/theme';
 
@@ -10,7 +11,7 @@ interface Props {
   navigation: any;
 }
 
-type FactorySection = 'home' | 'library';
+type FactorySection = 'home' | 'library' | 'conversationQuestions';
 
 export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [section, setSection] = useState<FactorySection>('home');
@@ -37,13 +38,15 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : 'Read my mind! 📚'}
+          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
 
       {section === 'library' ? (
         <ReplyFactoryPanel />
+      ) : section === 'conversationQuestions' ? (
+        <ConversationQuestionBankPanel />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Card style={styles.introCard}>
@@ -76,13 +79,14 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
             </Card.Content>
           </Card>
 
-          <Card style={styles.sectionCard}>
+          <Card style={styles.sectionCard} onPress={() => setSection('conversationQuestions')}>
             <Card.Content style={styles.sectionContent}>
               <View style={styles.sectionIcon}><IconButton icon="comment-question-outline" size={25} /></View>
               <View style={styles.sectionText}>
-                <Title style={styles.sectionName}>أسئلة المحادثة</Title>
-                <Paragraph style={styles.sectionDescription}>مجموعة مستقلة لأسئلة فتح الحوار ومتابعته. فصلها عن أسئلة التعليم قيد التطوير.</Paragraph>
+                <Title style={styles.sectionName}>بنك أسئلة المحادثة</Title>
+                <Paragraph style={styles.sectionDescription}>إضافة وتعديل وحذف الأسئلة وتفعيلها أو إيقافها، بعيدًا عن أسئلة التعليم.</Paragraph>
               </View>
+              <IconButton icon="chevron-left" onPress={() => setSection('conversationQuestions')} />
             </Card.Content>
           </Card>
 
