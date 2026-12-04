@@ -29,7 +29,7 @@ export class ReplyFactoryService {
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
-  private static readonly STARTER_VERSION = '3';
+  private static readonly STARTER_VERSION = '4';
   private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
     'reply_seed_0_0': { from: 'أهلًا بيك! عامل إيه؟', to: 'أهلًا بيك! أخبارك إيه؟' },
     'reply_seed_1_0': { from: 'مرحبًا بيك! سعيدين بالكلام سوا.', to: 'أهلًا بيك، مبسوطين إننا بنتكلم سوا.' },
@@ -89,6 +89,32 @@ export class ReplyFactoryService {
       .replace(/[^\u0600-\u06FFa-z0-9\s]/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  // Egyptian Arabic negation must be considered before matching a positive trigger.
+  // Keep the scope local so a negation in one clause does not cancel a later clause.
+  private static hasNegation(value: string): boolean {
+    return /(^| )(مش|موش|مفيش|مفيش|مبقاش|مبقتش|معدش|معدتش|مبقاش|مشهوش)( |$)/.test(value) ||
+      /(^| )ما [^ ]+ش( |$)/.test(value) ||
+      /(^| )(ولا|ابدا|أبدًا)( |$)/.test(value);
+  }
+
+  private static isNegatedOccurrence(query: string, trigger: string): boolean {
+    if (this.hasNegation(trigger)) return false;
+    const words = query.split(' ').filter(Boolean);
+    const triggerWords = trigger.split(' ').filter(Boolean);
+    if (!triggerWords.length || triggerWords.length > words.length) return false;
+
+    for (let start = 0; start <= words.length - triggerWords.length; start += 1) {
+      const matches = triggerWords.every((word, offset) => words[start + offset] === word);
+      if (!matches) continue;
+      const prefix = words.slice(Math.max(0, start - 2), start);
+      if (prefix.some(word =>
+        ['مش', 'موش', 'مفيش', 'مبقاش', 'مبقتش', 'معدش', 'معدتش', 'ولا'].includes(word)
+      )) return true;
+      if (start >= 2 && words[start - 2] === 'ما' && words[start - 1].endsWith('ش')) return true;
+    }
+    return false;
   }
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -221,6 +247,62 @@ export class ReplyFactoryService {
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
         const merged = [...current];
+        const questionEntry = merged.find(item => item.normalizedTrigger === this.normalize('اسألني سؤال'));
+        if (questionEntry) {
+          const questions = [
+            'إيه حاجة صغيرة حصلت النهارده وخلّت يومك أحسن؟',
+            'لو عندك يوم فاضي من غير أي التزامات، هتقضيه إزاي؟',
+            'إيه موضوع ممكن تتكلم فيه بالساعات من غير ما تزهق؟',
+            'إيه أكتر مكان بتحس فيه إنك على طبيعتك؟',
+            'فيه مهارة نفسك تتعلمها حتى لو للمتعة بس؟',
+            'إيه ذكرى بسيطة كل ما تفتكرها تبتسم؟',
+            'بتحب تخطط لكل حاجة ولا تسيب مساحة للمفاجآت؟',
+            'لو هتختار أكلة تاكلها أسبوع كامل، هتختار إيه؟',
+            'إيه أكتر صفة بتقدّرها في الناس؟',
+            'إيه حاجة كنت فاكرها صعبة وطلعت أسهل مما توقعت؟',
+            'لو تقدر ترجع ليوم واحد من حياتك، تختار أنهي يوم؟',
+            'إيه نوع الحكايات اللي بيشدك: الغموض ولا الكوميديا ولا الدراما؟',
+            'بتاخد قراراتك بسرعة ولا لازم تفكر فيها كتير؟',
+            'إيه عادة صغيرة نفسك تدخلها في يومك؟',
+            'إيه أكتر حاجة بتفصلك عن ضغط اليوم؟',
+            'لو هتسافر يومين، تفضّل البحر ولا مكان هادي وسط الطبيعة؟',
+            'مين أكتر شخصية خيالية فضلت فاكرها بعد ما خلصت العمل؟',
+            'إيه حاجة نفسك تجربها بس لسه مأجلها؟',
+            'بتحب تسمع رأي الناس قبل القرار ولا تفضّل تقرر لوحدك؟',
+            'إيه أكتر حاجة بتخليك تحس إن وقتك ما راحش على الفاضي؟',
+            'لو هتكتب قصة قصيرة، تحب تبدأها بموقف غريب ولا بسر؟',
+            'إيه تفصيلة صغيرة ممكن تغيّر مودك للأحسن؟',
+            'بتفضّل القعدة الهادية مع شخص قريب ولا الخروجة وسط ناس كتير؟',
+            'إيه أكتر حاجة اتعلمتها من تجربة ما كانتش سهلة؟',
+            'لو تقدر تتقن حاجة في لحظة، هتختار إيه؟',
+            'إيه سؤال نفسك حد يسألهولك ومحدش سأله؟',
+            'بتحب تحتفظ بالحاجات القديمة ولا بتستغنى عنها بسهولة؟',
+            'إيه أكتر وقت في اليوم بتحس فيه إن دماغك رايقة؟',
+            'لو هتغيّر حاجة واحدة في روتينك، هتغيّر إيه؟',
+            'إيه تفصيلة في شخصية البطل بتخليك تحب الحكاية؟',
+            'بتستمتع أكتر إنك تكتشف حاجة جديدة ولا تتعمق في حاجة بتحبها؟',
+            'إيه إنجاز صغير عملته وكنت مبسوط بنفسك بسببه؟',
+            'لو عندك فرصة تقابل شخصية من رواية أو فيلم، هتختار مين؟',
+            'إيه أكتر حاجة بتساعدك تبدأ لما تكون مش في المود؟',
+            'بتحب المفاجآت ولا بتحب تعرف اللي هيحصل من بدري؟',
+            'إيه موضوع نفسك تفهمه أكتر الفترة دي؟',
+            'لو هتختار عنوان لليوم بتاعك، هتسميه إيه؟',
+            'إيه حاجة نفسك الناس تفهمها عنك من غير ما تضطر تشرحها؟',
+            'بتحب تشتغل أو تذاكر في هدوء تام ولا مع صوت في الخلفية؟',
+            'إيه أكتر حاجة بتخليك تكمل في حاجة بدأت فيها؟'
+          ];
+          for (let index = 0; index < questions.length; index += 1) {
+            const questionId = 'reply_question_v4_' + index;
+            if (questionEntry.replies.some(reply => reply.id === questionId)) continue;
+            questionEntry.replies.push({
+              id: questionId,
+              text: questions[index],
+              attachments: [],
+              createdAt: now,
+            });
+          }
+          questionEntry.updatedAt = now;
+        }
         for (const seedEntry of seeded) {
           let existingIndex = merged.findIndex(item => item.id === seedEntry.id);
           if (existingIndex < 0) {
@@ -338,7 +420,8 @@ export class ReplyFactoryService {
       const paddedQuery = ' ' + normalized + ' ';
       const contained = entries
         .filter(item => item.replies.length > 0 &&
-          paddedQuery.includes(' ' + item.normalizedTrigger + ' '))
+          paddedQuery.includes(' ' + item.normalizedTrigger + ' ') &&
+          !this.isNegatedOccurrence(normalized, item.normalizedTrigger))
         .sort((left, right) => right.normalizedTrigger.length - left.normalizedTrigger.length);
       match = contained[0];
     }
@@ -351,6 +434,9 @@ export class ReplyFactoryService {
       let bestScore = 0;
       for (const candidate of entries) {
         if (!candidate.replies.length) continue;
+        // Never let fuzzy similarity turn a negative statement into a positive reply (or vice versa).
+        if (this.hasNegation(normalized) !== this.hasNegation(candidate.normalizedTrigger)) continue;
+        if (this.isNegatedOccurrence(normalized, candidate.normalizedTrigger)) continue;
         const candidateTokens = new Set(candidate.normalizedTrigger.split(' ').filter(Boolean));
         if (candidateTokens.size < 2 || candidate.normalizedTrigger.length < 8) continue;
 
@@ -488,7 +574,8 @@ export class ReplyFactoryService {
     const privateEntry = privateEntries.find(item =>
       item.replies.length > 0 &&
       (item.normalizedTrigger === normalized ||
-        (' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' '))
+        ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
+          !this.isNegatedOccurrence(normalized, item.normalizedTrigger)))
     );
     if (privateEntry?.replies.length) {
       return { entry: privateEntry, reply: privateEntry.replies[0], scope: 'character' };
