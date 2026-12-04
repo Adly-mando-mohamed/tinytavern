@@ -339,7 +339,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         Alert.alert('Attachment limit', 'Only the first five attachments can be kept in one reply.');
       }
 
-      const savedAttachments = await ReplyFactoryService.savePickedAttachments(selectedAssets);
+      const savedAttachments = await ReplyFactoryService.saveCharacterPickedAttachments(selectedCharacter.id, selectedAssets);
       setEditingMessage(current => current
         ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
         : current);
