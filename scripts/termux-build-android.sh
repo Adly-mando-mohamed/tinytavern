@@ -7,7 +7,10 @@ cd "$ROOT"
 echo "== TinyTavern Android debug build on Termux =="
 bash scripts/termux-preflight.sh
 
-SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/AndroidOpenCLProbe/sdk}}"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [ -z "$SDK" ]; then
+  if [ -d "$HOME/AndroidOpenCLProbe/sdk" ]; then SDK="$HOME/AndroidOpenCLProbe/sdk"; else SDK="$HOME/Android/Sdk"; fi
+fi
 export ANDROID_HOME="$SDK"
 export ANDROID_SDK_ROOT="$SDK"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
