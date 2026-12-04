@@ -65,6 +65,8 @@ Status: documentation only. These cases have not been executed.
 - Generic trigger `عندي سؤال` is allowed in the shared library.
 - Personal trigger `عندي مرض` is rejected from shared storage.
 - A response containing `بحب القراءة` is rejected from shared storage as a personal preference.
+- Editing a shared trigger or reply into personal-looking content must be rejected.
+- Approving a pending reply or parent entry must recheck the trigger/response privacy guard and must not bypass it.
 - Deleting a built-in starter entry must leave a tombstone and must not restore it on a later starter-version migration.
 - Deleting one built-in starter reply must not restore that reply on a later starter-version migration.
 - A private chat attachment must be stored under the selected character's media directory.
