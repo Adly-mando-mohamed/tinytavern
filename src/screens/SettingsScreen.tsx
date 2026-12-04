@@ -32,6 +32,7 @@ import { StorageService } from '../utils/storage';
 import { ProviderType, AIModel, AppSettings, OpenRouterModel, OllamaModel, OpenAIModel } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
+import { ConversationLibraryPanel } from '../components/ConversationLibraryPanel';
 
 interface Props {
   navigation: any;
@@ -61,7 +62,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [testingImageGen, setTestingImageGen] = useState(false);
   
   // Tab state
-  const [activeTab, setActiveTab] = useState<'factory' | 'llm' | 'image'>('factory');
+  const [activeTab, setActiveTab] = useState<'factory' | 'openings' | 'llm' | 'image'>('factory');
 
   useEffect(() => {
     loadSettings();
@@ -481,7 +482,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           size={24}
           onPress={() => navigation.navigate('Chat')}
         />
-        <Title style={styles.headerTitle}>{activeTab === 'factory' ? 'مصنع الردود' : 'Providers'}</Title>
+        <Title style={styles.headerTitle}>{activeTab === 'factory' ? 'مصنع الردود' : activeTab === 'openings' ? 'الرسائل الافتتاحية' : 'Providers'}</Title>
         <View style={styles.headerPlaceholder} />
       </View>
 
@@ -512,12 +513,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       <View style={styles.tabContainer}>
         <SegmentedButtons
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as 'factory' | 'llm' | 'image')}
+          onValueChange={(value) => setActiveTab(value as 'factory' | 'openings' | 'llm' | 'image')}
           buttons={[
             {
               value: 'factory',
               label: 'مصنع الردود',
               icon: 'book-edit',
+            },
+            {
+              value: 'openings',
+              label: 'رسائل البداية',
+              icon: 'message-draw',
             },
             {
               value: 'llm',
@@ -540,6 +546,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       >
         <View style={styles.contentContainer}>
           {activeTab === 'factory' && <ReplyFactoryPanel />}
+          {activeTab === 'openings' && <ConversationLibraryPanel />}
 
           {/* Book AI Provider Tab (kept for interactive books) */}
           {activeTab === 'llm' && (
