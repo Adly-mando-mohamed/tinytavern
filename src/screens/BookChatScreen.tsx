@@ -601,33 +601,41 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleIllustrationGenerated = async (base64Image: string) => {
-    if (!currentMessageForIllustration) return;
+    const messageId = currentMessageForIllustration;
+    if (!messageId) return;
+    const bookId = selectedBook?.id;
+    const requestId = bookLoadRequestRef.current;
+    const messageSnapshot = messages;
+    let savedImageUri: string | null = null;
 
     try {
-      // Save the illustration to local storage
       const savedImage = await ImageStorageService.saveImage(
         base64Image,
         'Story illustration',
         'horizontal'
       );
+      savedImageUri = savedImage.uri;
 
-      // Find the message and append the image markdown
-      const updatedMessages = messages.map(msg => {
-        if (msg.id === currentMessageForIllustration) {
-          const imageMarkdown = `\n\n![Story Illustration](${savedImage.uri})`;
-          return {
-            ...msg,
-            content: msg.content + imageMarkdown
-          };
-        }
-        return msg;
-      });
+      const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
+      if (!targetMessage) {
+        await ImageStorageService.deleteImageByUri(savedImage.uri);
+        return;
+      }
+      const imageMarkdown = `\n\n![Story Illustration](${savedImage.uri})`;
+      const updatedMessages = messageSnapshot.map(msg =>
+        msg.id === messageId ? { ...msg, content: msg.content + imageMarkdown } : msg
+      );
 
-      setMessages(updatedMessages);
-      await saveMessages(updatedMessages);
+      await saveMessages(updatedMessages, bookId);
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setMessages(updatedMessages);
+      }
     } catch (error) {
+      if (savedImageUri) {
+        try { await ImageStorageService.deleteImageByUri(savedImageUri); } catch { /* best-effort orphan cleanup */ }
+      }
       console.error('Error adding illustration to message:', error);
-      Alert.alert('Error', 'Failed to add illustration to story');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to add illustration to story');
     }
   };
 
@@ -655,8 +663,8 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
                 return msg;
               });
 
+              await saveMessages(updatedMessages, selectedBook?.id);
               setMessages(updatedMessages);
-              await saveMessages(updatedMessages);
               setIllustrationMenuVisible(null);
 
               // Delete the image file from storage
@@ -684,31 +692,38 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleRegeneratedIllustration = async (base64Image: string) => {
     if (!currentMessageForIllustration || !regenerateImageUri) return;
+    const messageId = currentMessageForIllustration;
+    const oldImageUri = regenerateImageUri;
+    const bookId = selectedBook?.id;
+    const requestId = bookLoadRequestRef.current;
+    const messageSnapshot = messages;
+    let newImageUri: string | null = null;
 
     try {
-      // Save the new illustration to local storage
       const savedImage = await ImageStorageService.saveImage(
         base64Image,
         'Story illustration',
         'horizontal'
       );
+      newImageUri = savedImage.uri;
 
-      // Replace the old image with the new one in the message
-      const updatedMessages = messages.map(msg => {
-        if (msg.id === currentMessageForIllustration) {
-          const oldImageMarkdown = `![Story Illustration](${regenerateImageUri})`;
-          const newImageMarkdown = `![Story Illustration](${savedImage.uri})`;
-          const newContent = msg.content.replace(oldImageMarkdown, newImageMarkdown);
-          return {
-            ...msg,
-            content: newContent
-          };
-        }
-        return msg;
-      });
+      const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
+      if (!targetMessage) {
+        await ImageStorageService.deleteImageByUri(savedImage.uri);
+        return;
+      }
+      const oldImageMarkdown = `![Story Illustration](${oldImageUri})`;
+      const newImageMarkdown = `![Story Illustration](${savedImage.uri})`;
+      const updatedMessages = messageSnapshot.map(msg =>
+        msg.id === messageId
+          ? { ...msg, content: msg.content.replace(oldImageMarkdown, newImageMarkdown) }
+          : msg
+      );
 
-      setMessages(updatedMessages);
-      await saveMessages(updatedMessages);
+      await saveMessages(updatedMessages, bookId);
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setMessages(updatedMessages);
+      }
 
       // Delete the old image file
       try {
@@ -719,8 +734,11 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
       setRegenerateImageUri(null);
     } catch (error) {
+      if (newImageUri) {
+        try { await ImageStorageService.deleteImageByUri(newImageUri); } catch { /* best-effort orphan cleanup */ }
+      }
       console.error('Error regenerating illustration:', error);
-      Alert.alert('Error', 'Failed to regenerate illustration');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to regenerate illustration');
     }
   };
 
