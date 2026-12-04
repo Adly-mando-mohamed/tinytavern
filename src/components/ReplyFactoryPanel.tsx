@@ -38,6 +38,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [kindFilter, setKindFilter] = useState<'all' | FactoryEntryKind>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | FactoryContentStatus>('all');
   const [loadingEntries, setLoadingEntries] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(30);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,7 +48,9 @@ export const ReplyFactoryPanel: React.FC = () => {
   const loadEntries = async () => {
     try {
       setEntries(await ReplyFactoryService.getEntries());
+      setLoadError(null);
     } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'تعذر تحميل المكتبة.');
       console.error('Could not load shared reply factory:', error);
       Alert.alert('خطأ', 'تعذر قراءة بيانات المصنع. لم يتم تغيير أي بيانات.');
     } finally {
@@ -127,7 +130,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const normalizedSearch = ReplyFactoryService.normalize(search);
   const filteredEntries = entries.filter(entry => {
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
-    if (statusFilter !== 'all' && entry.status !== statusFilter && !entry.replies.some(reply => reply.status === statusFilter)) return false;
+    if (statusFilter !== 'all' && (entry.status || 'approved') !== statusFilter && !entry.replies.some(reply => (reply.status || 'approved') === statusFilter)) return false;
     if (!normalizedSearch) return true;
     const searchableText = ReplyFactoryService.normalize([entry.trigger, ...entry.replies.map(reply => reply.text || '')].join(' '));
     return searchableText.includes(normalizedSearch);
@@ -449,6 +452,8 @@ export const ReplyFactoryPanel: React.FC = () => {
       </View>
       {loadingEntries ? (
         <Card style={styles.card}><Card.Content><Paragraph style={styles.empty}>جاري تحميل المكتبة…</Paragraph></Card.Content></Card>
+      ) : loadError ? (
+        <Card style={styles.card}><Card.Content><Paragraph style={styles.empty}>تعذر تحميل المكتبة: {loadError}</Paragraph><Button onPress={loadEntries}>إعادة المحاولة</Button></Card.Content></Card>
       ) : entries.length === 0 ? (
         <Card style={styles.card}>
           <Card.Content>
