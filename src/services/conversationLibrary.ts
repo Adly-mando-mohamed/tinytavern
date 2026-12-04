@@ -119,13 +119,14 @@ export class ConversationLibraryService {
     const openedKey = 'tinytavern_opening_seen_' + options.characterId;
     const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
     const isReturning = options.isReturning || hasOpenedBefore;
+    const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.category === 'romantic');
     const preferred = isReturning
-      ? entries.filter(item => item.category === 'return' || item.category === 'resume')
-      : entries.filter(item => item.category !== 'return' && item.category !== 'resume');
+      ? nonRomantic.filter(item => item.category === 'return' || item.category === 'resume')
+      : nonRomantic.filter(item => item.category !== 'return' && item.category !== 'resume');
     const pool = options.category
       ? preferred.filter(item => item.category === options.category)
       : preferred;
-    const usable = pool.length ? pool : preferred.length ? preferred : entries;
+    const usable = pool.length ? pool : preferred.length ? preferred : nonRomantic;
     if (!usable.length) return null;
     const key = 'tinytavern_opening_last_' + options.characterId;
     const lastId = await AsyncStorage.getItem(key);
