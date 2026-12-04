@@ -215,3 +215,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [x] Serialize character and book catalog read-modify-write operations; validate stored JSON list shape and refuse to treat malformed storage as an empty catalog. Character/book deletion commits metadata first and treats file cleanup as best-effort; failed PNG character/book imports roll back newly copied avatars/covers where applicable (source-level; runtime verification pending).
 - [x] Remove the verbose PNG debug pass from normal character/book import flows and remove all content previews from the retained diagnostic utility, avoiding routine full-file base64 scans and character-card payloads in device logs (source-level; runtime verification pending).
+
+- [x] Serialize chat-history save/clear operations through a single storage queue so an older pending write cannot recreate a chat after a clear. Stored message JSON is shape-checked and read failures are surfaced rather than silently treated as an empty history that could be overwritten (source-level; runtime verification pending).
