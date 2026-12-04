@@ -179,3 +179,6 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Prevent profile-loading from triggering a second concurrent chat-history/first-greeting load for the same character. The chat loader now reads the latest profile through a ref while its effect is keyed only to character changes, reducing duplicate greeting selection and competing history writes (source-level; runtime verification pending).
 
 - [x] Route manually attached media added through the shared reply editor into pending review instead of making it globally available immediately; text-only editor replies retain their existing approval path (source-level; runtime verification pending).
+
+- [ ] Decide whether morning/evening opening categories should be selected using local time or remain part of the general new-chat pool; current selection does not time-filter those categories.
+- [ ] Remove or implement the currently unused lastMessageAt option on opening-message selection; returning/new-chat classification is currently supplied by ChatScreen.
