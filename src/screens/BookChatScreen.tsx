@@ -384,8 +384,8 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
       // Add the image
       parts.push({
         type: 'image',
-        alt: match[1],
-        uri: match[2],
+        alt: match[1] ?? '',
+        uri: match[2] ?? '',
         key: `image-${match.index}`,
         messageId: messageId
       });
