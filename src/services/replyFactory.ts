@@ -382,7 +382,7 @@ export class ReplyFactoryService {
 
 
   static async updateEntry(entryId: string, trigger: string, kind: FactoryEntryKind): Promise<void> {
-    const cleanTrigger = trigger.trim().replace(/\\s+/g, ' ');
+    const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger) throw new Error('اكتب الكلمة أو الموضوع الأول.');
     await this.enqueue(async () => {
