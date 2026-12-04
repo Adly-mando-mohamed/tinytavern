@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
+  Image,
   StyleSheet,
   FlatList,
   KeyboardAvoidingView,
@@ -27,10 +28,12 @@ import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
 import { CharacterCardService } from '../services/characterCard';
-import { Message, AppSettings, StoredCharacter } from '../types';
+import { Message, MessageAttachment, AppSettings, StoredCharacter } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { replaceCharacterVariables } from '../utils/variableReplacement';
 import { ImageViewerModal } from '../components/ImageViewerModal';
+import * as ImagePicker from 'expo-image-picker';
+import { CharacterLearningService } from '../services/characterLearning';
 
 interface Props {
   navigation: any;
@@ -45,7 +48,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [messageMenuVisible, setMessageMenuVisible] = useState<string | null>(null);
-  const [editingMessage, setEditingMessage] = useState<{ id: string; content: string } | null>(null);
+  const [editingMessage, setEditingMessage] = useState<{ id: string; content: string; attachments: MessageAttachment[] } | null>(null);
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [selectedAvatarUri, setSelectedAvatarUri] = useState<string | null>(null);
   const [selectedAvatarName, setSelectedAvatarName] = useState<string | null>(null);
@@ -112,11 +115,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const savedSettings = await StorageService.getSettings();
       if (!savedSettings) {
-        Alert.alert(
-          'Settings Required',
-          'Please configure your API key and model first.',
-          [{ text: 'OK', onPress: () => navigation.navigate('Settings') }]
-        );
+        const allCharacters = await CharacterStorageService.getAllCharacters();
+        if (allCharacters.length > 0) setSelectedCharacter(allCharacters[0]);
         return;
       }
       setSettings(savedSettings);
@@ -160,7 +160,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const sendMessage = async () => {
-    if (!inputText.trim() || !settings) return;
+    if (!inputText.trim() || (!settings && !selectedCharacter)) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -176,7 +176,17 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
     try {
       let responseContent: string = '';
+      let responseAttachments: MessageAttachment[] = [];
+      const learnedReply = selectedCharacter
+        ? await CharacterLearningService.findReply(selectedCharacter.id, userMessage.content)
+        : null;
 
+      if (learnedReply) {
+        responseContent = learnedReply.response;
+        responseAttachments = learnedReply.attachments || [];
+      } else if (!settings) {
+        responseContent = 'لسه متعلمتش رد مناسب للسؤال ده. عدّل الرد ده بالطريقة اللي تحبها، وأنا هحفظه وأتعلمه تلقائيًا.';
+      } else {
       if (settings.provider === 'openrouter') {
         if (!settings.providerSettings?.openrouter?.apiKey) {
           throw new Error('OpenRouter API key not configured');
@@ -306,12 +316,15 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         throw new Error(`Unsupported provider: ${settings.provider}`);
       }
 
-      if (responseContent) {
+      }
+
+      if (responseContent || responseAttachments.length > 0) {
         const assistantMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
           content: responseContent,
           timestamp: new Date(),
+          ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
         };
 
         const finalMessages = [...newMessages, assistantMessage];
@@ -320,8 +333,24 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      Alert.alert('Error', `Failed to send message: ${errorMessage}`);
+      if (selectedCharacter) {
+        const fallbackMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: 'مش قادر أوصل لمحرك الرد دلوقتي. اكتب الرد اللي تحبه بدل الرسالة دي، وأنا هتعلمه تلقائيًا.',
+          timestamp: new Date(),
+        };
+        const fallbackMessages = [...newMessages, fallbackMessage];
+        setMessages(fallbackMessages);
+        try {
+          await saveMessages(fallbackMessages);
+        } catch (saveError) {
+          console.error('Error saving local fallback reply:', saveError);
+        }
+      } else {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        Alert.alert('Error', `Failed to send message: ${errorMessage}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -365,21 +394,88 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     );
   };
 
-  const startEditMessage = (messageId: string, content: string) => {
-    setEditingMessage({ id: messageId, content });
+  const startEditMessage = (messageId: string, content: string, attachments: MessageAttachment[] = []) => {
+    setEditingMessage({ id: messageId, content, attachments });
+  };
+
+  const pickEditAttachments = async () => {
+    if (!selectedCharacter || !editingMessage) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        allowsEditing: false,
+        selectionLimit: 5,
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const remainingSlots = Math.max(0, 5 - editingMessage.attachments.length);
+      if (remainingSlots === 0) {
+        Alert.alert('Attachment limit', 'A reply can contain up to five images or GIFs.');
+        return;
+      }
+      const selectedAssets = result.assets.slice(0, remainingSlots);
+      if (selectedAssets.length < result.assets.length) {
+        Alert.alert('Attachment limit', 'Only the first five attachments can be kept in one reply.');
+      }
+
+      const savedAttachments = await CharacterLearningService.savePickedAttachments(
+        selectedCharacter.id,
+        selectedAssets
+      );
+      setEditingMessage(current => current
+        ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
+        : current);
+    } catch (error) {
+      console.error('Error selecting chat media:', error);
+      Alert.alert('Media Error', 'Could not add the selected image or GIF.');
+    }
+  };
+
+  const removeEditAttachment = (attachmentId: string) => {
+    setEditingMessage(current => current
+      ? { ...current, attachments: current.attachments.filter(item => item.id !== attachmentId) }
+      : current);
   };
 
   const saveEditMessage = async () => {
     if (!editingMessage) return;
-    
-    const updatedMessages = messages.map(msg => 
-      msg.id === editingMessage.id 
-        ? { ...msg, content: editingMessage.content.trim() }
+    const content = editingMessage.content.trim();
+    if (!content && editingMessage.attachments.length === 0) return;
+
+    const messageIndex = messages.findIndex(msg => msg.id === editingMessage.id);
+    const originalMessage = messages[messageIndex];
+    const updatedMessages = messages.map(msg =>
+      msg.id === editingMessage.id
+        ? {
+            ...msg,
+            content,
+            attachments: editingMessage.attachments,
+          }
         : msg
     );
-    
+
     setMessages(updatedMessages);
     await saveMessages(updatedMessages);
+
+    if (selectedCharacter && originalMessage?.role === 'assistant' && messageIndex >= 0) {
+      let originalPrompt = '';
+      for (let index = messageIndex - 1; index >= 0; index -= 1) {
+        if (messages[index].role === 'user') {
+          originalPrompt = messages[index].content;
+          break;
+        }
+      }
+      if (originalPrompt.trim()) {
+        await CharacterLearningService.saveCorrection(
+          selectedCharacter.id,
+          originalPrompt,
+          content,
+          editingMessage.attachments
+        );
+      }
+    }
+
     setEditingMessage(null);
   };
 
@@ -454,7 +550,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                   <Menu.Item
                     onPress={() => {
                       setMessageMenuVisible(null);
-                      startEditMessage(item.id, item.content);
+                      startEditMessage(item.id, item.content, item.attachments || []);
                     }}
                     title="Edit"
                     leadingIcon="pencil"
@@ -481,6 +577,19 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                   style={styles.editInput}
                   autoFocus
                 />
+                <View style={styles.editingAttachments}>
+                  {editingMessage.attachments.map(attachment => (
+                    <View key={attachment.id} style={styles.editingAttachment}>
+                      <Image source={{ uri: attachment.uri }} style={styles.editingAttachmentImage} />
+                      <IconButton
+                        icon="close-circle"
+                        size={20}
+                        onPress={() => removeEditAttachment(attachment.id)}
+                        style={styles.removeAttachmentButton}
+                      />
+                    </View>
+                  ))}
+                </View>
                 <View style={styles.editActions}>
                   <Button
                     mode="text"
@@ -491,9 +600,18 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                     Cancel
                   </Button>
                   <Button
+                    mode="outlined"
+                    icon="image-plus"
+                    compact
+                    onPress={pickEditAttachments}
+                    style={styles.editActionButton}
+                  >
+                    Add media
+                  </Button>
+                  <Button
                     mode="contained"
                     onPress={saveEditMessage}
-                    disabled={!editingMessage.content.trim()}
+                    disabled={!editingMessage.content.trim() && editingMessage.attachments.length === 0}
                     style={styles.editActionButton}
                   >
                     Save
@@ -501,12 +619,29 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
               </View>
             ) : (
-              <Paragraph style={[
-                styles.messageText,
-                isUser ? styles.userMessageText : styles.assistantMessageText
-              ]}>
-                {item.content}
-              </Paragraph>
+              <>
+                {item.attachments?.map(attachment => (
+                  <TouchableOpacity
+                    key={attachment.id}
+                    onPress={() => openAvatarViewer(attachment.uri, 'Message attachment')}
+                    activeOpacity={0.9}
+                  >
+                    <Image
+                      source={{ uri: attachment.uri }}
+                      style={styles.messageAttachment}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ))}
+                {!!item.content && (
+                  <Paragraph style={[
+                    styles.messageText,
+                    isUser ? styles.userMessageText : styles.assistantMessageText
+                  ]}>
+                    {item.content}
+                  </Paragraph>
+                )}
+              </>
             )}
           </Card.Content>
         </Card>
@@ -706,7 +841,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           icon={loading ? "loading" : "send"}
           mode="contained"
           onPress={sendMessage}
-          disabled={!inputText.trim() || loading || !settings}
+          disabled={!inputText.trim() || loading || (!settings && !selectedCharacter)}
           style={styles.sendButton}
           iconColor="#fff"
           containerColor="#2196f3"
@@ -885,7 +1020,37 @@ const styles = StyleSheet.create({
   editActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
+  },
+  editingAttachments: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  editingAttachment: {
+    position: 'relative',
+  },
+  editingAttachmentImage: {
+    width: 76,
+    height: 76,
+    borderRadius: 8,
+  },
+  removeAttachmentButton: {
+    position: 'absolute',
+    top: -10,
+    right: -10,
+    margin: 0,
+    backgroundColor: '#fff',
+  },
+  messageAttachment: {
+    width: 220,
+    height: 190,
+    borderRadius: 10,
+    marginBottom: 8,
+    backgroundColor: '#eee',
   },
   editActionButton: {
     minWidth: 80,

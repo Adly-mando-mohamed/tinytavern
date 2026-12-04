@@ -1,8 +1,17 @@
+export interface MessageAttachment {
+  id: string;
+  uri: string;
+  type: 'image' | 'gif';
+  fileName?: string;
+  mimeType?: string;
+}
+
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  attachments?: MessageAttachment[];
 }
 
 export interface OpenRouterModel {
