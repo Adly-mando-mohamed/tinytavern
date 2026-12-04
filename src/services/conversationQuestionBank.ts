@@ -29,7 +29,7 @@ export class ConversationQuestionBankService {
       .map(reply => ({
         id: reply.id,
         text: reply.text,
-        isEnabled: reply.status !== 'disabled' && reply.status !== 'archived',
+        isEnabled: reply.isEnabled !== false && (reply.status === undefined || reply.status === 'approved'),
         createdAt: reply.createdAt,
         updatedAt: reply.createdAt,
         origin: 'legacy_migrated' as const,
