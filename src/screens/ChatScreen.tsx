@@ -84,8 +84,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   }, [selectedCharacter, userProfile]);
 
   const loadMessagesWithFirstMessage = async (characterId: string, requestId: number) => {
+    let fallbackMessages: Message[] = [];
     try {
       const savedMessages = await StorageService.getMessages(characterId);
+      fallbackMessages = savedMessages;
       if (requestId !== characterLoadRequestRef.current) return;
       
       // If no saved messages and we have a character with first_mes, add it
@@ -156,8 +158,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               timestamp: new Date(),
             };
             const returnedMessages = [...savedMessages, returnMessage];
-            setMessages(returnedMessages);
             await StorageService.saveMessages(returnedMessages, characterId);
+            if (requestId === characterLoadRequestRef.current) setMessages(returnedMessages);
             return;
           }
         }
@@ -165,7 +167,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       }
     } catch (error) {
       console.error('Error loading messages with first message:', error);
-      if (requestId === characterLoadRequestRef.current) setMessages([]);
+      if (requestId === characterLoadRequestRef.current) setMessages(fallbackMessages);
     }
   };
 
