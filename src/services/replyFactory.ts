@@ -76,6 +76,9 @@ export class ReplyFactoryService {
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
+    if (this.isCharacterSpecificReply(cleanResponse)) {
+      throw new Error('الرد يبدو معلومة شخصية. علّم الشخصية بها من المحادثة حتى تظل في ذاكرتها الخاصة.');
+    }
 
     return this.enqueue(async () => {
       const entries = await this.getEntries();
