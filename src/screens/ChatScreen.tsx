@@ -28,7 +28,6 @@ import { BookColors, BookTypography } from '../styles/theme';
 import { replaceCharacterVariables } from '../utils/variableReplacement';
 import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
-import { CharacterLearningService } from '../services/characterLearning';
 import { ReplyFactoryService } from '../services/replyFactory';
 
 interface Props {
@@ -292,10 +291,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         Alert.alert('Attachment limit', 'Only the first five attachments can be kept in one reply.');
       }
 
-      const savedAttachments = await CharacterLearningService.savePickedAttachments(
-        '__shared__',
-        selectedAssets
-      );
+      const savedAttachments = await ReplyFactoryService.savePickedAttachments(selectedAssets);
       setEditingMessage(current => current
         ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
         : current);
