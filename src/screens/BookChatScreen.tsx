@@ -55,46 +55,55 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const [regenerateModalVisible, setRegenerateModalVisible] = useState(false);
   const [regenerateImageUri, setRegenerateImageUri] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
+  const bookLoadRequestRef = useRef(0);
+  const userProfileRef = useRef(userProfile);
+  userProfileRef.current = userProfile;
 
   useEffect(() => {
     loadSettings();
     loadUserProfile();
   }, []);
 
-  // Load messages when selected book changes or user profile loads
+  // Load a book's history once per book selection; profile hydration must not reload it.
   useEffect(() => {
+    const requestId = ++bookLoadRequestRef.current;
     if (selectedBook) {
-      loadMessagesWithFirstPage(selectedBook.id);
+      loadMessagesWithFirstPage(selectedBook, requestId);
     } else {
       setMessages([]);
+      setCurrentPage(1);
     }
-  }, [selectedBook, userProfile]);
+    return () => {
+      bookLoadRequestRef.current += 1;
+    };
+  }, [selectedBook]);
 
-  const loadMessagesWithFirstPage = async (bookId: string) => {
+  const loadMessagesWithFirstPage = async (book: StoredBook, requestId: number) => {
+    let fallbackMessages: Message[] = [];
     try {
-      const savedMessages = await StorageService.getMessages(bookId);
-      
-      // If no saved messages and we have a book with first_page, add it
-      if (savedMessages.length === 0 && selectedBook?.card.data.first_page) {
-        const userName = userProfile?.name || 'Reader';
+      const savedMessages = await StorageService.getMessages(book.id);
+      fallbackMessages = savedMessages;
+      if (requestId !== bookLoadRequestRef.current) return;
+
+      // If no saved messages and the selected book has a first page, persist it once.
+      if (savedMessages.length === 0 && book.card.data.first_page) {
         const firstPageMessage: Message = {
           id: 'first_page',
           role: 'assistant',
-          content: selectedBook.card.data.first_page,
+          content: book.card.data.first_page,
           timestamp: new Date(),
         };
-        
+        await StorageService.saveMessages([firstPageMessage], book.id);
+        if (requestId !== bookLoadRequestRef.current) return;
         setMessages([firstPageMessage]);
         setCurrentPage(1);
-        // Save the first page so it persists
-        await StorageService.saveMessages([firstPageMessage], bookId);
       } else {
         setMessages(savedMessages);
         setCurrentPage(savedMessages.length > 0 ? Math.ceil(savedMessages.length / 2) : 1);
       }
     } catch (error) {
       console.error('Error loading messages with first page:', error);
-      setMessages([]);
+      if (requestId === bookLoadRequestRef.current) setMessages(fallbackMessages);
     }
   };
 
@@ -141,11 +150,12 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const saveMessages = async (newMessages: Message[]) => {
+  const saveMessages = async (newMessages: Message[], bookId: string | undefined = selectedBook?.id) => {
     try {
-      await StorageService.saveMessages(newMessages, selectedBook?.id);
+      await StorageService.saveMessages(newMessages, bookId);
     } catch (error) {
       console.error('Error saving messages:', error);
+      throw error;
     }
   };
 
