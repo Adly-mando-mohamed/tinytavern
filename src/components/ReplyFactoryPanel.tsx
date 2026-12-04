@@ -12,7 +12,7 @@ import {
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import { MessageAttachment } from '../types';
-import { ReplyFactoryService, FactoryEntry, FactoryEntryKind } from '../services/replyFactory';
+import { ReplyFactoryService, FactoryEntry, FactoryEntryKind, FactoryContentStatus } from '../services/replyFactory';
 import { BookColors, BookTypography } from '../styles/theme';
 
 const kindLabels: Record<FactoryEntryKind, string> = {
@@ -75,6 +75,50 @@ export const ReplyFactoryPanel: React.FC = () => {
   };
 
 
+
+  const chooseLifecycleStatus = (
+    scope: 'entry' | 'reply',
+    entryId: string,
+    replyId?: string
+  ) => {
+    const choices: Array<{ status: FactoryContentStatus; label: string }> = [
+      { status: 'draft', label: 'مسودة' },
+      { status: 'pending_review', label: 'قيد المراجعة' },
+      { status: 'approved', label: 'اعتماد وإتاحة للمحادثات' },
+      { status: 'disabled', label: 'تعطيل' },
+      { status: 'archived', label: 'أرشفة' },
+    ];
+    Alert.alert('تغيير حالة المحتوى', 'اختار الحالة الجديدة. المحتوى لا يدخل في ردود المحادثة إلا لو حالته «معتمد».', [
+      ...choices.map(choice => ({
+        text: choice.label,
+        onPress: () => Alert.alert(
+          'تأكيد تغيير الحالة',
+          choice.status === 'approved'
+            ? 'هيظهر المحتوى للشخصيات في المحادثات المشتركة. هل تريد اعتماده؟'
+            : choice.status === 'archived'
+              ? 'هيتأرشف المحتوى ويختفي من الردود، مع الاحتفاظ به وإمكانية استعادته لاحقًا. متأكد؟'
+              : 'المحتوى هيخرج من الردود المشتركة لحد ما تعتمده مرة تانية. هل تريد المتابعة؟',
+          [
+            { text: 'إلغاء', style: 'cancel' },
+            {
+              text: 'تأكيد',
+              style: choice.status === 'archived' || choice.status === 'disabled' ? 'destructive' : 'default',
+              onPress: async () => {
+                try {
+                  if (scope === 'entry') await ReplyFactoryService.setEntryStatus(entryId, choice.status);
+                  else if (replyId) await ReplyFactoryService.setReplyStatus(entryId, replyId, choice.status);
+                  await loadEntries();
+                } catch (error) {
+                  Alert.alert('تعذر تغيير الحالة', error instanceof Error ? error.message : 'حصل خطأ أثناء تحديث الحالة.');
+                }
+              },
+            },
+          ]
+        ),
+      })),
+      { text: 'إلغاء', style: 'cancel' },
+    ]);
+  };
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const filteredEntries = entries.filter(entry => {
@@ -171,6 +215,9 @@ export const ReplyFactoryPanel: React.FC = () => {
             <Card.Content>
               <Title style={styles.title}>بيانات المدخل</Title>
               <Paragraph style={styles.replyCount}>المصدر: {originLabels[selectedEntry.origin || 'legacy_unclassified']} • الحالة: {statusLabels[selectedEntry.status || 'approved']}</Paragraph>
+              <Button compact mode="outlined" icon="clipboard-edit-outline" onPress={() => chooseLifecycleStatus('entry', selectedEntry.id)}>
+                تغيير حالة المدخل
+              </Button>
               <SegmentedButtons
                 value={kind}
                 onValueChange={value => setKind(value as FactoryEntryKind)}
@@ -246,6 +293,9 @@ export const ReplyFactoryPanel: React.FC = () => {
                 ) : (
                   <>
                     <Paragraph style={styles.replyCount}>المصدر: {originLabels[reply.origin || 'legacy_unclassified']} • الحالة: {statusLabels[reply.status || 'approved']}</Paragraph>
+                    <Button compact mode="outlined" icon="clipboard-edit-outline" onPress={() => chooseLifecycleStatus('reply', selectedEntry.id, reply.id)}>
+                      تغيير حالة الرد
+                    </Button>
                     <Paragraph style={styles.replyText}>{reply.text || 'رد مرتبط بوسائط'}</Paragraph>
                     {reply.attachments.length > 0 && (
                       <View style={styles.attachments}>
