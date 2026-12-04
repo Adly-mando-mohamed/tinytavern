@@ -836,6 +836,9 @@ export class ReplyFactoryService {
     const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger) throw new Error('اكتب الكلمة أو الموضوع الأول.');
+    if (this.isCharacterSpecificTrigger(cleanTrigger)) {
+      throw new Error('العبارة تبدو أنها تحتوي على معلومة شخصية؛ احتفظ بها في ذاكرة الشخصية.');
+    }
     await this.enqueue(async () => {
       const entries = await this.getEntries();
       if (entries.some(item => item.id !== entryId && item.normalizedTrigger === normalizedTrigger)) {
@@ -857,8 +860,17 @@ export class ReplyFactoryService {
       const index = entries.findIndex(entry => entry.id === entryId);
       if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
       const now = new Date().toISOString();
+      const entry = entries[index];
+      if (status === 'approved' && (
+        this.isCharacterSpecificTrigger(entry.trigger) || entry.replies.some(reply =>
+          (reply.status === undefined || reply.status === 'approved') &&
+          this.isCharacterSpecificReply(reply.text)
+        )
+      )) {
+        throw new Error('لا يمكن اعتماد مدخل يحتوي على عبارة أو رد شخصي في المكتبة المشتركة.');
+      }
       entries[index] = {
-        ...entries[index],
+        ...entry,
         status,
         ...(status === 'approved' ? { reviewedAt: now } : {}),
         updatedAt: now,
@@ -879,6 +891,12 @@ export class ReplyFactoryService {
       if (replyIndex < 0) throw new Error('الرد المطلوب لم يعد موجودًا.');
       const now = new Date().toISOString();
       const entry = entries[entryIndex];
+      const targetReply = entry.replies[replyIndex];
+      if (status === 'approved' && (
+        this.isCharacterSpecificTrigger(entry.trigger) || this.isCharacterSpecificReply(targetReply.text)
+      )) {
+        throw new Error('لا يمكن اعتماد رد شخصي داخل المكتبة المشتركة.');
+      }
       entries[entryIndex] = {
         ...entry,
         updatedAt: now,
@@ -893,12 +911,16 @@ export class ReplyFactoryService {
   }
 
   static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
+    const cleanText = text.trim();
+    if (this.isCharacterSpecificReply(cleanText)) {
+      throw new Error('الرد يبدو أنه يحتوي على معلومة شخصية؛ احتفظ به في ذاكرة الشخصية.');
+    }
     await this.enqueue(async () => {
       const entries = await this.getEntries();
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
-        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: text.trim() } : reply),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: cleanText } : reply),
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
     });
