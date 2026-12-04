@@ -48,6 +48,27 @@ export const ReplyFactoryPanel: React.FC = () => {
     loadEntries();
   }, []);
 
+  const manageReply = async (
+    entryId: string,
+    replyId: string,
+    action: 'favorite' | 'enable' | 'disable' | 'up' | 'down',
+    currentValue?: boolean
+  ) => {
+    try {
+      if (action === 'favorite') await ReplyFactoryService.setReplyFavorite(entryId, replyId, !currentValue);
+      else if (action === 'enable' || action === 'disable') {
+        await ReplyFactoryService.setReplyEnabled(entryId, replyId, action === 'enable');
+      } else {
+        await ReplyFactoryService.moveReply(entryId, replyId, action);
+      }
+      await loadEntries();
+    } catch (error) {
+      Alert.alert('خطأ', error instanceof Error ? error.message : 'تعذر تحديث إعدادات الرد.');
+    }
+  };
+
+
+
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const filteredEntries = entries.filter(entry => {
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
@@ -217,6 +238,10 @@ export const ReplyFactoryPanel: React.FC = () => {
                     )}
                     <View style={styles.replyActions}>
                       <Button compact icon="pencil-outline" onPress={() => setEditingReply({ entryId: selectedEntry.id, replyId: reply.id, text: reply.text })}>تعديل الرد</Button>
+                      <Button compact icon={reply.isFavorite ? 'star' : 'star-outline'} onPress={() => manageReply(selectedEntry.id, reply.id, 'favorite', !!reply.isFavorite)}>{reply.isFavorite ? 'مفضل' : 'تفضيل'}</Button>
+                      <Button compact icon={reply.isEnabled === false ? 'play-circle-outline' : 'pause-circle-outline'} onPress={() => manageReply(selectedEntry.id, reply.id, reply.isEnabled === false ? 'enable' : 'disable')}>{reply.isEnabled === false ? 'تفعيل' : 'تعطيل'}</Button>
+                      <IconButton size={18} icon="arrow-up" disabled={selectedEntry.replies[0]?.id === reply.id} onPress={() => manageReply(selectedEntry.id, reply.id, 'up')} />
+                      <IconButton size={18} icon="arrow-down" disabled={selectedEntry.replies[selectedEntry.replies.length - 1]?.id === reply.id} onPress={() => manageReply(selectedEntry.id, reply.id, 'down')} />
                       <Button compact icon="delete-outline" textColor={BookColors.error} onPress={() => Alert.alert('حذف الرد', 'هل تريد حذف الرد ده فقط؟', [
                         { text: 'إلغاء', style: 'cancel' },
                         { text: 'حذف', style: 'destructive', onPress: async () => { await ReplyFactoryService.deleteReply(selectedEntry.id, reply.id); await loadEntries(); } },
@@ -388,8 +413,12 @@ export const ReplyFactoryPanel: React.FC = () => {
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Paragraph style={[styles.replyText, { flex: 1 }]}>
-                      • {reply.text || 'رد مرتبط بوسائط'} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
+                      • {reply.text || 'رد مرتبط بوسائط'} {reply.isEnabled === false ? ' (معطّل)' : ''} {reply.isFavorite ? ' ★' : ''} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
                     </Paragraph>
+                    <IconButton icon={reply.isFavorite ? 'star' : 'star-outline'} size={17} onPress={() => manageReply(entry.id, reply.id, 'favorite', !!reply.isFavorite)} />
+                    <IconButton icon={reply.isEnabled === false ? 'play-circle-outline' : 'pause-circle-outline'} size={17} onPress={() => manageReply(entry.id, reply.id, reply.isEnabled === false ? 'enable' : 'disable')} />
+                    <IconButton icon="arrow-up" size={17} disabled={entry.replies[0]?.id === reply.id} onPress={() => manageReply(entry.id, reply.id, 'up')} />
+                    <IconButton icon="arrow-down" size={17} disabled={entry.replies[entry.replies.length - 1]?.id === reply.id} onPress={() => manageReply(entry.id, reply.id, 'down')} />
                     <IconButton icon="pencil-outline" size={17} onPress={() => setEditingReply({ entryId: entry.id, replyId: reply.id, text: reply.text })} />
                     <IconButton icon="delete-outline" size={17} onPress={() => Alert.alert('حذف الرد', 'تحذف الرد ده بس؟', [
                       { text: 'إلغاء', style: 'cancel' },
