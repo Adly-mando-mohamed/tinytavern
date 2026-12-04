@@ -11,6 +11,14 @@ export interface TeachingQuestion {
 }
 
 export class TeachingQuestionBankService {
+  private static writeQueue: Promise<unknown> = Promise.resolve();
+
+  private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    this.writeQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
   private static readonly STORAGE_KEY = 'teaching_question_bank_v1';
   private static readonly STARTER_QUESTIONS = [
     'ممكن تعلّمني أرد عليك إزاي لما تقول: «{{input}}»؟',
@@ -41,6 +49,7 @@ export class TeachingQuestionBankService {
   }
 
   static async addQuestion(text: string): Promise<TeachingQuestion> {
+    return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب صياغة السؤال الأول.');
     if (!clean.includes('{{input}}')) throw new Error('أضف {{input}} في المكان اللي هتظهر فيه رسالة المستخدم.');
@@ -56,9 +65,12 @@ export class TeachingQuestionBankService {
     questions.push(question);
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
     return question;
+  
+    });
   }
 
   static async updateQuestion(id: string, text: string): Promise<void> {
+    return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('صياغة السؤال لا يمكن أن تكون فارغة.');
     if (!clean.includes('{{input}}')) throw new Error('لازم تحتوي الصياغة على {{input}}.');
@@ -70,19 +82,27 @@ export class TeachingQuestionBankService {
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], text: clean, updatedAt: new Date().toISOString() };
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+  
+    });
   }
 
   static async setEnabled(id: string, isEnabled: boolean): Promise<void> {
+    return this.enqueue(async () => {
     const questions = await this.getQuestions();
     const index = questions.findIndex(item => item.id === id);
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], isEnabled, updatedAt: new Date().toISOString() };
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+  
+    });
   }
 
   static async deleteQuestion(id: string): Promise<void> {
+    return this.enqueue(async () => {
     const questions = await this.getQuestions();
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions.filter(item => item.id !== id)));
+  
+    });
   }
 
   static async getRandomPrompt(input: string): Promise<string | null> {
