@@ -34,7 +34,7 @@ export const TeachingQuestionBankPanel: React.FC = () => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Title style={styles.title}>بنك أسئلة التعليم</Title>
-      <Paragraph style={styles.note}>دي صياغات بتظهر لما الشخصية تقف قدام رسالة مش عارفة ترد عليها. {{input}} بتتبدل تلقائيًا برسالة المستخدم. إجابة المستخدم تفضل اقتراحًا، ومش بتتحفظ إلا بعد اختيار نطاق الحفظ صراحةً.</Paragraph>
+      <Paragraph style={styles.note}>دي صياغات بتظهر لما الشخصية تقف قدام رسالة مش عارفة ترد عليها. {'{{input}}'} بتتبدل تلقائيًا برسالة المستخدم. إجابة المستخدم تفضل اقتراحًا، ومش بتتحفظ إلا بعد اختيار نطاق الحفظ صراحةً.</Paragraph>
       <Card style={styles.editor}><Card.Content>
         <TextInput mode="outlined" multiline value={draft} onChangeText={setDraft} placeholder="مثال: ممكن تعلّمني أرد إزاي على: {{input}}؟" />
         <View style={styles.actions}>
