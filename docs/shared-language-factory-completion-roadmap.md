@@ -41,7 +41,7 @@ Status date: 2026-12-04
 - [ ] Complete and curate the full user-supplied Egyptian Arabic starter material; deduplicate and preserve meaning/provenance.
 - [x] Define the distinction between phrases, topics, and non-personal shared facts; keep personal facts character-private (design recorded).
 - [x] Define origin/provenance and lifecycle semantics (design recorded).
-- [x] Add additive entry/reply origin and lifecycle metadata, backward-compatible v5 migration, provenance display, and matching gates for non-usable statuses (source-level implementation; not runtime-tested).
+- [x] Add additive entry/reply origin and lifecycle metadata, backward-compatible v5/v6 migrations, provenance display, and matching gates for non-usable statuses (source-level implementation; not runtime-tested).
 - [x] Add user controls to change entry/reply lifecycle status (draft/review/approve/disable/archive), with explicit confirmation and an in-place recovery path by changing archived content back to an active status. Source-level only; not runtime-tested.
 - [ ] Add aliases/context fields only after schema and migration design is settled.
 - [x] Keep favorites as visual bookmarks only; they do not change response ranking or bypass enabled/lifecycle filters.
