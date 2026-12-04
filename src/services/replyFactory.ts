@@ -428,9 +428,13 @@ export class ReplyFactoryService {
       }
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
+        const seededReplyText = new Map<string, string>();
+        for (const seedEntry of seeded) {
+          for (const seedReply of seedEntry.replies) seededReplyText.set(seedReply.id, seedReply.text);
+        }
         const merged = current.map(entry => {
           const isBuiltIn = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
-          const personalTrigger = !isBuiltIn && this.isCharacterSpecificTrigger(entry.trigger);
+          const personalTrigger = this.isCharacterSpecificTrigger(entry.trigger);
           const quarantineEntry = personalTrigger &&
             (entry.status === undefined || entry.status === 'approved');
           return {
@@ -442,18 +446,23 @@ export class ReplyFactoryService {
               : entry.sourceLabel || (isBuiltIn ? 'محتوى أساسي مدمج بالتطبيق' : 'محتوى قديم محفوظ قبل إضافة بيانات المصدر'),
             schemaVersion: 1,
             replies: entry.replies.map(reply => {
-              const isBuiltInReply = reply.origin === 'built_in' ||
-                reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_');
-              const personalReply = !isBuiltInReply && this.isCharacterSpecificReply(reply.text);
+              const seededText = seededReplyText.get(reply.id);
+              const isUnmodifiedBuiltInReply = seededText === reply.text ||
+                (reply.id.startsWith('reply_question_v4_') && !this.isCharacterSpecificReply(reply.text));
+              const personalReply = !isUnmodifiedBuiltInReply && this.isCharacterSpecificReply(reply.text);
               const quarantineReply = (personalTrigger || personalReply) &&
                 (reply.status === undefined || reply.status === 'approved');
+              const replyOrigin = isUnmodifiedBuiltInReply
+                ? 'built_in'
+                : reply.origin === 'built_in' ? 'legacy_unclassified'
+                : reply.origin || 'legacy_unclassified';
               return {
                 ...reply,
-                origin: reply.origin || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'built_in' : 'legacy_unclassified'),
+                origin: replyOrigin,
                 status: quarantineReply ? 'pending_review' : reply.status || 'approved',
                 sourceLabel: quarantineReply
                   ? 'محتوى قديم يحتاج مراجعة الخصوصية'
-                  : reply.sourceLabel || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'محتوى أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
+                  : reply.sourceLabel || (isUnmodifiedBuiltInReply ? 'محتوى أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
                 schemaVersion: 1,
               };
             }),
@@ -878,16 +887,13 @@ export class ReplyFactoryService {
       if (index < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
       const now = new Date().toISOString();
       const entry = entries[index];
-      const isBuiltInEntry = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
       if (status === 'approved' && (
-        (!isBuiltInEntry && this.isCharacterSpecificTrigger(entry.trigger)) ||
-        entry.replies.some(reply => {
-          const isBuiltInReply = reply.origin === 'built_in' ||
-            reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_');
-          return !isBuiltInReply &&
-            (reply.status === undefined || reply.status === 'approved') &&
-            this.isCharacterSpecificReply(reply.text);
-        })
+        this.isCharacterSpecificTrigger(entry.trigger) ||
+        entry.replies.some(reply =>
+          reply.origin !== 'built_in' &&
+          (reply.status === undefined || reply.status === 'approved') &&
+          this.isCharacterSpecificReply(reply.text)
+        )
       )) {
         throw new Error('لا يمكن اعتماد مدخل يحتوي على عبارة أو رد شخصي في المكتبة المشتركة.');
       }
@@ -914,12 +920,9 @@ export class ReplyFactoryService {
       const now = new Date().toISOString();
       const entry = entries[entryIndex];
       const targetReply = entry.replies[replyIndex];
-      const isBuiltInEntry = entry.origin === 'built_in' || entry.id.startsWith('factory_seed_');
-      const isBuiltInReply = targetReply.origin === 'built_in' ||
-        targetReply.id.startsWith('reply_seed_') || targetReply.id.startsWith('reply_question_v4_');
       if (status === 'approved' && (
-        (!isBuiltInEntry && this.isCharacterSpecificTrigger(entry.trigger)) ||
-        (!isBuiltInReply && this.isCharacterSpecificReply(targetReply.text))
+        this.isCharacterSpecificTrigger(entry.trigger) ||
+        (targetReply.origin !== 'built_in' && this.isCharacterSpecificReply(targetReply.text))
       )) {
         throw new Error('لا يمكن اعتماد رد شخصي داخل المكتبة المشتركة.');
       }
