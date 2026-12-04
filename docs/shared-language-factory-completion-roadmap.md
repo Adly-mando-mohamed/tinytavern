@@ -112,9 +112,10 @@ Status date: 2026-12-05
 
 ## Cloud build route audit
 
-- [x] Confirmed the project already links an Expo/EAS project through `extra.eas.projectId`; the existing `preview` profile uses `distribution: internal`, which Expo documents as producing an installable Android APK.
-- [x] Confirmed Expo's current Free tier includes 15 Android builds per month and stops accepting new builds after the quota is exhausted rather than charging Free accounts overage. This is the preferred first cloud-build route because it avoids building on the user's phone and avoids creating a new CI system.
-- [x] Found and reviewed `.github/workflows/android-debug-apk.yml` and `.github/workflows/js-validation.yml`. The first builds an ARM64 debug APK on GitHub-hosted Ubuntu; the second runs shell validation, TypeScript, and Expo Android bundle export.
+- [x] Confirmed the repository is public and already contains `.github/workflows/android-debug-apk.yml`; GitHub documents standard GitHub-hosted Actions runners as free for public repositories. This is the preferred cloud-build route and avoids both the user's phone and EAS build quotas.
+- [x] Reviewed `.github/workflows/android-debug-apk.yml`: it builds an ARM64-only debug APK on `ubuntu-latest`, embeds the JavaScript bundle, verifies the APK architecture, calculates SHA-256, and uploads the artifact for seven days.
+- [x] Reviewed `.github/workflows/js-validation.yml`: it runs shell validation, TypeScript, Expo Android bundle export, and a non-blocking npm audit report. Both workflows are now manual-only pending explicit user approval.
+- [x] Confirmed the project also links an Expo/EAS project through `extra.eas.projectId`; its `preview` profile uses `distribution: internal`, which Expo documents as producing an installable Android APK. EAS Free remains a fallback with 15 Android builds per month and no overage charges, but it is not the primary route.
 - [ ] Before the eventual approved build, confirm the linked Expo account can access this EAS project and inspect the effective Android preview configuration/credentials. Do not start a build during source review.
 - [ ] Keep the cloud build isolated from the user's device: source review and build happen remotely; APK delivery can be via the cloud artifact link. Device installation/verification is a separate later step and requires explicit approval.
 - [ ] Reassess the Free quota immediately before use because provider limits can change. Never select a paid plan or enable billing to bypass a quota.
