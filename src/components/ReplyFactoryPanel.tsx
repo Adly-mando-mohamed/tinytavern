@@ -411,8 +411,8 @@ export const ReplyFactoryPanel: React.FC = () => {
                     </View>
                   </>
                 ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Paragraph style={[styles.replyText, { flex: 1 }]}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Paragraph style={[styles.replyText, { flex: 1, minWidth: '100%' }]}>
                       • {reply.text || 'رد مرتبط بوسائط'} {reply.isEnabled === false ? ' (معطّل)' : ''} {reply.isFavorite ? ' ★' : ''} {reply.attachments.length > 0 ? '(' + reply.attachments.length + ' وسائط)' : ''}
                     </Paragraph>
                     <IconButton icon={reply.isFavorite ? 'star' : 'star-outline'} size={17} onPress={() => manageReply(entry.id, reply.id, 'favorite', !!reply.isFavorite)} />
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   listTitle: { fontFamily: BookTypography.serif, color: BookColors.onSurface, marginBottom: 10 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   detailTitle: { color: BookColors.onSurface, fontFamily: BookTypography.serif, fontSize: 19 },
-  replyActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8 },
+  replyActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', marginTop: 8 },
   searchInput: { marginBottom: 10, backgroundColor: BookColors.surface },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 14 },
   filterChip: { marginRight: 6, marginBottom: 6 },
