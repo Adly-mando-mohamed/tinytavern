@@ -59,4 +59,5 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 
 - The personal-content heuristic cannot guarantee detection of all personal data. The queue must remain a human approval boundary, not an automatic trust signal.
 - Review queue cards currently expose the submitted trigger and reply because the user explicitly selected shared scope; do not add character names, IDs, transcripts, or private memory to provenance.
+- Approving or rejecting one queued suggestion changes only that reply. Parent-entry status and sibling replies remain unchanged; an entry-level draft/review/disabled/archive state still independently gates matching.
 - Continue reviewing import/export, media metadata, logs, and backup paths for accidental cross-character data exposure before the final test gate.
