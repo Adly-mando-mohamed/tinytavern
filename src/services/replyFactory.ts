@@ -560,7 +560,7 @@ export class ReplyFactoryService {
         if (!candidate.replies.some(reply => isUsable(candidate, reply))) continue;
         // Never let fuzzy similarity turn a negative statement into a positive reply (or vice versa).
         if (this.hasNegation(normalized) !== this.hasNegation(candidate.normalizedTrigger)) continue;
-        if (this.isNegatedOccurrence(normalized, candidate.normalizedTrigger)) continue;
+        if (this.isNegatedOccurrenceInText(prompt, normalized, candidate.normalizedTrigger)) continue;
         const candidateTokens = new Set(candidate.normalizedTrigger.split(' ').filter(Boolean));
         if (candidateTokens.size < 2 || candidate.normalizedTrigger.length < 8) continue;
 
