@@ -169,3 +169,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Replace the duplicate readEntries(key) implementation with the distinct readStoredEntries(key) raw-storage reader, leaving one shared-library initializer readEntries(). Updated private migration, shared migration, and private lookup call sites; a source signature scan now finds no duplicate service method names (source-level only; no TypeScript command run).
 
 - [x] Add user-facing error handling for opening-message library favorite/enable/delete actions and question-bank enable/delete actions; reject oversized JSON files using the picker-reported size before reading them into memory. Add error handling to the remaining reply-factory inline edit/delete actions (source-level; runtime verification pending).
+
+- [x] Make opening-message category selection follow the caller's actual chat-history state rather than a persistent 'opened before' flag. Clearing a character's chat therefore starts with a new-chat greeting instead of incorrectly forcing a return/resume greeting (source-level; runtime verification pending).
