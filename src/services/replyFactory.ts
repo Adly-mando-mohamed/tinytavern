@@ -43,6 +43,7 @@ export class ReplyFactoryService {
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
+  private static readonly DELETED_STARTERS_KEY = 'shared_reply_factory_deleted_starters_v1';
   private static readonly STARTER_VERSION = '5';
   private static readonly LEGACY_REPLY_REVISIONS: Record<string, { from: string; to: string }> = {
     'reply_seed_0_0': { from: 'أهلًا بيك! عامل إيه؟', to: 'أهلًا بيك! أخبارك إيه؟' },
@@ -247,6 +248,24 @@ export class ReplyFactoryService {
     return entries;
   }
 
+  private static async getDeletedStarterIds(): Promise<Set<string>> {
+    const raw = await AsyncStorage.getItem(this.DELETED_STARTERS_KEY);
+    if (!raw) return new Set<string>();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.some(item => typeof item !== 'string')) {
+      throw new Error('سجل حذف الردود الأساسية غير صالح.');
+    }
+    return new Set(parsed as string[]);
+  }
+
+  private static async markDeletedStarter(id: string): Promise<void> {
+    if (!id.startsWith('factory_seed_') && !id.startsWith('reply_seed_')) return;
+    const deleted = await this.getDeletedStarterIds();
+    if (deleted.has(id)) return;
+    deleted.add(id);
+    await AsyncStorage.setItem(this.DELETED_STARTERS_KEY, JSON.stringify(Array.from(deleted)));
+  }
+
   static async getEntries(): Promise<FactoryEntry[]> {
     const raw = await AsyncStorage.getItem(this.ENTRIES_KEY);
     const now = new Date().toISOString();
@@ -389,6 +408,7 @@ export class ReplyFactoryService {
     }));
     if (raw) {
       const current = await this.readEntries(this.ENTRIES_KEY);
+      const deletedStarterIds = await this.getDeletedStarterIds();
       const version = await AsyncStorage.getItem(this.STARTER_VERSION_KEY);
       if (version !== this.STARTER_VERSION) {
         const merged = current.map(entry => ({
@@ -467,6 +487,7 @@ export class ReplyFactoryService {
           questionEntry.updatedAt = now;
         }
         for (const seedEntry of seeded) {
+          if (deletedStarterIds.has(seedEntry.id)) continue;
           let existingIndex = merged.findIndex(item => item.id === seedEntry.id);
           if (existingIndex < 0) {
             // Preserve user deletions of old starter entries; only append entries introduced in this version.
@@ -482,6 +503,7 @@ export class ReplyFactoryService {
           const existing = merged[existingIndex];
           const replies = [...existing.replies];
           for (const seedReply of seedEntry.replies) {
+            if (deletedStarterIds.has(seedReply.id)) continue;
             const replyIndex = replies.findIndex(item => item.id === seedReply.id);
             if (replyIndex >= 0) {
               const legacyRevision = this.LEGACY_REPLY_REVISIONS[seedReply.id];
@@ -904,6 +926,8 @@ export class ReplyFactoryService {
   static async deleteReply(entryId: string, replyId: string): Promise<void> {
     await this.enqueue(async () => {
       const entries = await this.getEntries();
+      const targetReply = entries.find(entry => entry.id === entryId)?.replies.find(reply => reply.id === replyId);
+      if (targetReply) await this.markDeletedStarter(targetReply.id);
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
@@ -916,6 +940,8 @@ export class ReplyFactoryService {
   static async deleteEntry(entryId: string): Promise<void> {
     await this.enqueue(async () => {
       const entries = await this.getEntries();
+      const targetEntry = entries.find(item => item.id === entryId);
+      if (targetEntry) await this.markDeletedStarter(targetEntry.id);
       await AsyncStorage.setItem(
         this.ENTRIES_KEY,
         JSON.stringify(entries.filter(item => item.id !== entryId))
