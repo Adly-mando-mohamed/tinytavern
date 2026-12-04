@@ -80,9 +80,10 @@ export class ReplyFactoryService {
       };
 
       if (entry) {
+        const attachmentSignature = attachments.map(item => item.uri).sort().join('|');
         const duplicate = entry.replies.some(item =>
           this.normalize(item.text) === this.normalize(cleanResponse) &&
-          item.attachments.length === attachments.length
+          item.attachments.map(attachment => attachment.uri).sort().join('|') === attachmentSignature
         );
         if (!duplicate) entry.replies.push(reply);
         entry.updatedAt = now;
