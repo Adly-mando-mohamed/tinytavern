@@ -210,10 +210,20 @@ export class ReplyFactoryService {
       /(^| )انا من (اسكندريه|القاهره|الجيزه|طنطا|المنصوره|الاسماعليه|بورسعيد|السويس)( |$)/.test(normalized);
   }
 
+  static async addCharacterReply(
+    characterId: string,
+    prompt: string,
+    response: string,
+    attachments: MessageAttachment[] = []
+  ): Promise<FactoryEntry | null> {
+    return this.addPrivateReply(characterId, prompt, response, attachments);
+  }
+
   private static async addPrivateReply(
     characterId: string,
     prompt: string,
-    response: string
+    response: string,
+    attachments: MessageAttachment[] = []
   ): Promise<FactoryEntry | null> {
     const cleanTrigger = prompt.trim().replace(/\s+/g, ' ');
     const cleanResponse = response.trim();
@@ -227,7 +237,7 @@ export class ReplyFactoryService {
       const reply: FactoryReply = {
         id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         text: cleanResponse,
-        attachments: [],
+        attachments,
         createdAt: now,
       };
       let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
