@@ -96,7 +96,9 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
           {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
           {item.entry.status === 'pending_review' || item.entry.status === 'draft' ? <Paragraph style={styles.warning}>حالة المدخل نفسه «{item.entry.status === 'draft' ? 'مسودة' : 'قيد المراجعة'}»؛ مراجعة الرد هنا لا تعتمد المدخل تلقائيًا.</Paragraph> : null}
           <View style={styles.actions}>
-            <Button mode="contained" onPress={() => approve(item)}>اعتماد وإتاحة</Button>
+            <Button mode="contained" onPress={() => approve(item)}>
+              {item.entry.status === 'approved' ? 'اعتماد الرد' : 'اعتماد الرد فقط'}
+            </Button>
             <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
           </View>
         </Card.Content></Card>
