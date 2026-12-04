@@ -151,7 +151,7 @@ export class ReplyFactoryService {
 
   private static splitPolarityClauses(value: string): string[] {
     return value
-      .split(/[،,;؛.!؟?\\n]+|\\s+(?:بس|لكن|انما)\\s+/)
+      .split(/[،,;؛.!؟?\n]+|\s+(?:بس|لكن|انما)\s+/)
       .map(clause => this.normalize(clause))
       .filter(Boolean);
   }
