@@ -573,12 +573,12 @@ export class ReplyFactoryService {
     const prompt = await AsyncStorage.getItem(key);
     if (!prompt) return null;
 
-    if (scope === 'shared' && this.isCharacterSpecificReply(response)) {
-      throw new Error('الرد يبدو معلومة شخصية. احفظه في ذاكرة الشخصية أو أعد صياغته كمحتوى عام.');
+    if (scope === 'shared' && (this.isCharacterSpecificReply(prompt) || this.isCharacterSpecificReply(response))) {
+      throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احفظه في ذاكرة الشخصية أو أعد صياغته كمحتوى عام.');
     }
     const saved = scope === 'character'
       ? await this.addPrivateReply(characterId, prompt, response)
-      : await this.addReply(prompt, response, [], 'phrase', 'user_taught');
+      : await this.addReply(prompt, response, [], 'phrase', 'user_taught', 'pending_review');
     if (!saved) return null;
     await AsyncStorage.removeItem(key);
     return { prompt, scope };
