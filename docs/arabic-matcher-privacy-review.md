@@ -51,6 +51,7 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - The first conversation-question migration only recognized legacy v4 IDs, which meant the new-install starter replies (`reply_seed_*`) would not populate the separate question bank. The migration now also imports built-in replies from the `اسألني سؤال` entry, while preserving their built-in provenance and enabled/approved state.
 - The Home shortcut now uses the agreed `Read my mind! 📚` brand.
 - The factory now has a character-usage explainer that describes shared/private boundaries without listing private memories, character IDs, or private content.
+- The old `CharacterLearningService` used `character_learned_replies_<id>` keys. The new private reply reader now migrates those entries into the matching `character_private_replies_v1_<id>` key, recomputes normalization with current rules, preserves attachments and usage metadata, and leaves the old key untouched. This migration is scoped to a private key and does not read legacy private data from the shared-library path.
 - Editing a known shared response now queues a pending-review correction. Character-private corrections remain private, and unknown-scope assistant edits remain conversation-only.
 - Source inspection only; none of these changes have been executed.
 
