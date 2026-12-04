@@ -199,3 +199,7 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [ ] Review remaining book illustration modal lifecycle and image gallery behavior on device after validation is approved.
 - [ ] Check dependency advisories through a fresh approved dependency-audit run; no package upgrades or audit fix were applied during source review.
 - [ ] Runtime verification, TypeScript, tests, and cloud APK build remain unrun pending separate user approval.
+
+- [x] Recheck the character identity after awaited clear/delete operations before changing the visible chat, closing a stale-screen race that could otherwise clear or replace the newly selected character's messages.
+- [x] Bind the interactive-book illustration modal context to the active book/request generation and clear that context when switching books or closing regeneration.
+- [x] Validate that private-learning JSON is an array before using it; malformed data now fails safely rather than being treated as an empty learning store.
