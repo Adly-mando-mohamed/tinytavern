@@ -203,3 +203,6 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Recheck the character identity after awaited clear/delete operations before changing the visible chat, closing a stale-screen race that could otherwise clear or replace the newly selected character's messages.
 - [x] Bind the interactive-book illustration modal context to the active book/request generation and clear that context when switching books or closing regeneration.
 - [x] Validate that private-learning JSON is an array before using it; malformed data now fails safely rather than being treated as an empty learning store.
+
+- [x] Port the three additional Arabic matcher fixtures from the latest main documentation commit (25c814e, imperative ابدأ, and the مع ذلك contrast cases) into this feature branch's richer fixture matrix. This was a file-level documentation update only; no branch merge or rebase was performed.
+- [ ] Before any eventual merge, reconcile the current branch divergence: as checked on 2026-12-05, feature/shared-reply-factory was 414 commits ahead of main and 1 commit behind. The one newer main commit is the Arabic matcher fixture documentation commit noted above; its additional cases are now copied into this branch, but commit ancestry remains divergent and no merge has been done.
