@@ -77,7 +77,7 @@ Status date: 2026-12-04
 - [ ] Preserve independent image generation and the interactive-book provider path.
 
 ### E. Library UX and lifecycle
-- [ ] Complete dashboard/navigation entry points without adding a crowded bottom tab.
+- [x] Add a dedicated Read my mind! dashboard shortcut and Factory route; remove reply-factory management from Provider Settings so the factory has one clear management home (source-level; not runtime-tested).
 - [ ] Keep provider settings focused on providers; move factory management to the dedicated factory area as designed.
 - [x] Add lifecycle status filters, normalized text search, and library loading/error/empty states (source-level; not runtime-tested).
 - [ ] Add richer search fields (aliases/category/context) after schema and migration design is settled.
