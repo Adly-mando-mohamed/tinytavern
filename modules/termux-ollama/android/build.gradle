@@ -6,4 +6,8 @@ version = '1.0.0'
 
 android {
   namespace "com.virkill.tinytavern.termuxollama"
+
+  defaultConfig {
+    versionName "1.0.0"
+  }
 }
