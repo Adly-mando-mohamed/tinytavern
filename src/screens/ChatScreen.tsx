@@ -411,6 +411,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
 
   const pickEditAttachments = async () => {
     if (!selectedCharacter || !editingMessage) return;
+    const requestId = characterLoadRequestRef.current;
+    const targetCharacterId = selectedCharacter.id;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -419,7 +421,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         selectionLimit: 5,
         quality: 1,
       });
-      if (result.canceled || !result.assets?.length) return;
+      if (requestId !== characterLoadRequestRef.current || result.canceled || !result.assets?.length) return;
       const remainingSlots = Math.max(0, 5 - editingMessage.attachments.length);
       if (remainingSlots === 0) {
         Alert.alert('Attachment limit', 'A message can contain up to five images.');
@@ -430,7 +432,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         Alert.alert('Attachment limit', 'Only the first five attachments can be kept in one reply.');
       }
 
-      const savedAttachments = await ReplyFactoryService.saveCharacterPickedAttachments(selectedCharacter.id, selectedAssets);
+      const savedAttachments = await ReplyFactoryService.saveCharacterPickedAttachments(targetCharacterId, selectedAssets);
+      if (requestId !== characterLoadRequestRef.current) return;
       setEditingMessage(current => current
         ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
         : current);
@@ -474,9 +477,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           const conversationQuestion = ['اسالني سؤال', 'اسال سؤال', 'اسالني'].includes(normalizedEditedMessage)
             ? await ConversationQuestionBankService.getRandomQuestion()
             : null;
+          if (requestId !== characterLoadRequestRef.current) return;
           const learnedReply = conversationQuestion
             ? null
-            : await ReplyFactoryService.findReply(selectedCharacter.id, content);
+            : await ReplyFactoryService.findReply(targetCharacter?.id || '', content);
+          if (requestId !== characterLoadRequestRef.current) return;
           let responseContent: string;
           let responseAttachments: MessageAttachment[] = [];
           let replyScope: 'shared' | 'character' | undefined;
@@ -521,6 +526,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
               setTeachingResponse('');
               setTeachingScope(null);
               responseContent = await TeachingQuestionBankService.getRandomPrompt(content) || 'ممكن تعلّمني أرد عليك بإيه؟';
+              if (requestId !== characterLoadRequestRef.current) return;
             }
           }
 
