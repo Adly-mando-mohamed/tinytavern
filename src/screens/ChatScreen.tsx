@@ -208,6 +208,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         content: responseContent,
         timestamp: new Date(),
         ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
+        ...(learnedReply ? { replyScope: learnedReply.scope } : {}),
       };
 
       const finalMessages = [...newMessages, assistantMessage];
@@ -341,11 +342,20 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         }
       }
       if (originalPrompt.trim()) {
-        await ReplyFactoryService.addReply(
-          originalPrompt,
-          content,
-          editingMessage.attachments
-        );
+        if (originalMessage.replyScope === 'character') {
+          await ReplyFactoryService.addCharacterReply(
+            selectedCharacter.id,
+            originalPrompt,
+            content,
+            editingMessage.attachments
+          );
+        } else {
+          await ReplyFactoryService.addReply(
+            originalPrompt,
+            content,
+            editingMessage.attachments
+          );
+        }
       }
     }
 
