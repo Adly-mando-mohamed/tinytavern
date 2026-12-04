@@ -85,7 +85,8 @@ Status date: 2026-12-05
 - [x] Add a character-usage explainer distinguishing approved shared replies, per-character private storage, card-based identity, and the manual shared-review boundary (source-level; not runtime-tested).
 - [x] Add library lifecycle status filters and normalized search across trigger/reply text; distinguish loading, error, and empty states (source-level; not runtime-tested).
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
-- [ ] Keep per-character private memory isolated; no cross-character leakage.
+- [x] Guard asynchronous character-chat loading and in-flight local replies with a per-screen request generation, and persist completed replies to the character ID captured when sending. Stale results no longer replace the newly selected character's visible chat or teaching UI (source-level; runtime verification pending).
+- [ ] Keep per-character private memory isolated; no cross-character leakage. The new stale-request guards reduce a UI race but do not replace dedicated storage-isolation regression tests.
 - [x] Source review confirms image generation remains independent and BookChatScreen continues using its existing provider/model path; runtime verification remains pending.
 - [ ] Before device verification, review external service endpoints: `CharacterCardsBrowserService` still hard-codes an ngrok-free host, and the image-generator default is also an ngrok URL; no durable replacement endpoint is documented, so do not guess one.
 
@@ -99,7 +100,8 @@ Status date: 2026-12-05
 - [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
 - [x] Harden opening-message JSON import: cap input at 2 MB and 500 items, validate category values, reject overlong text, and skip duplicates against existing/imported entries (source-level; not runtime-tested).
 - [x] Keep chat-edit media in the current character's storage and copy media into shared storage when a reply is promoted to the shared library, avoiding shared records that point into a character-private folder (source-level; not runtime-tested).
-- [ ] Review media type support and storage lifecycle; do not label image-only picker support as verified GIF support.
+- [x] Roll back newly copied attachment files when a multi-file save or promotion-to-shared operation fails partway through; existing shared files are never removed by rollback (source-level; runtime verification pending).
+- [ ] Review media type support and long-term storage lifecycle; do not label image-only picker support as verified GIF support. Full orphan-file garbage collection remains unimplemented because it requires a reliable reference inventory across messages, shared replies, and character-private replies.
 
 ### F. Final source review before asking for tests/build
 - [ ] Reconcile this roadmap with all original user requirements and prior design notes.
@@ -132,8 +134,15 @@ Status date: 2026-12-05
 
 ## Newly identified source-review items
 
-- [ ] Review write-race protection for `ConversationQuestionBankService`, `TeachingQuestionBankService`, and `ConversationLibraryService`. Unlike `ReplyFactoryService`, these stores currently perform read-modify-write operations without a shared serialized write queue; concurrent UI actions or startup migration can overwrite a newer write.
+- [x] Add per-service serialized queues around reads that initialize/migrate data and all read-modify-write mutations in `ConversationQuestionBankService`, `TeachingQuestionBankService`, and `ConversationLibraryService`, including opening-message selection/import. This prevents same-process concurrent operations in each service from overwriting newer state (source-level; runtime verification pending).
 - [ ] Review the external character-card endpoint and image-generator configuration as separate service availability concerns. The character-card browser still uses an expired-looking hard-coded ngrok host; no replacement URL is known, so no endpoint has been substituted.
+
+## Latest source-review changes (2026-12-05)
+
+- Added serialized operations to the conversation-question bank, teaching-question bank, and opening-message library. Reads that may seed or migrate data now run through the same service-local queue as mutations; internal operations use private unlocked readers to avoid queue re-entry/deadlock.
+- Added best-effort rollback for attachment files created earlier in a multi-file copy when a later copy fails. Rollback only deletes files created by the failed operation.
+- Added character-switch generation guards to chat history loading and in-flight local replies. Completed replies are saved to the originating character ID even if the user switches characters before the reply finishes; stale results do not overwrite the active character's UI state.
+- These are source-level changes only. No tests, TypeScript validation, build, APK generation, or device installation were run after these edits.
 
 ## Current checkpoint
 
