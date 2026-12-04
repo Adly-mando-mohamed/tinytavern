@@ -191,8 +191,11 @@ export class ReplyFactoryService {
     // The legacy key is derived only from the already-scoped private key; it is never read for shared data.
     if (key.startsWith(this.PRIVATE_PREFIX)) {
       const characterId = key.slice(this.PRIVATE_PREFIX.length);
-      const legacyRaw = await AsyncStorage.getItem('character_learned_replies_' + characterId);
-      if (legacyRaw) {
+      const migrationMarker = key + '_legacy_migration_v1';
+      const alreadyMigrated = await AsyncStorage.getItem(migrationMarker);
+      if (!alreadyMigrated) {
+        const legacyRaw = await AsyncStorage.getItem('character_learned_replies_' + characterId);
+        if (legacyRaw) {
         const legacyParsed: unknown = JSON.parse(legacyRaw);
         if (!Array.isArray(legacyParsed)) throw new Error('بيانات الذاكرة الخاصة القديمة غير صالحة.');
         let changed = false;
@@ -242,7 +245,10 @@ export class ReplyFactoryService {
           });
           changed = true;
         }
-        if (changed) await AsyncStorage.setItem(key, JSON.stringify(entries));
+          if (changed) await AsyncStorage.setItem(key, JSON.stringify(entries));
+        }
+        // Mark even an empty legacy store so it is not reparsed on every chat message.
+        await AsyncStorage.setItem(migrationMarker, '1');
       }
     }
     return entries;
