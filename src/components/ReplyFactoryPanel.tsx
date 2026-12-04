@@ -128,9 +128,11 @@ export const ReplyFactoryPanel: React.FC = () => {
   };
 
   const normalizedSearch = ReplyFactoryService.normalize(search);
-  const filteredEntries = entries.filter(entry => {
-    // Legacy conversation questions are migrated into their own bank and are not shared replies.
-    if (entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')) return false;
+  // Legacy conversation questions are migrated into their own bank and are not shared replies.
+  const libraryEntries = entries.filter(entry =>
+    entry.normalizedTrigger !== ReplyFactoryService.normalize('اسألني سؤال')
+  );
+  const filteredEntries = libraryEntries.filter(entry => {
     if (kindFilter !== 'all' && entry.kind !== kindFilter) return false;
     if (statusFilter !== 'all') {
       const entryStatus = entry.status || 'approved';
@@ -408,7 +410,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         </Card.Content>
       </Card>
 
-      <Title style={styles.listTitle}>المعرفة المحفوظة ({filteredEntries.length} من {entries.length})</Title>
+      <Title style={styles.listTitle}>المعرفة المحفوظة ({filteredEntries.length} من {libraryEntries.length})</Title>
       <TextInput
         label="ابحث في الكلمات والردود"
         value={search}
