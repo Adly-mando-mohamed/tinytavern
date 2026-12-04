@@ -19,7 +19,7 @@ Status date: 2026-12-04
 - Keep changes incremental and review each changed source file; static inspection is not a substitute for tests.
 
 - [x] Product naming decision recorded and app display name changed to Frog; factory branding changed to Read my mind! 📚 (source-level).
-- [ ] Integrate generated Frog mascot artwork as Android launcher/adaptive icon assets and verify safe-zone composition; image generation is complete, repository asset integration remains pending.
+- [ ] Integrate Frog mascot artwork as Android launcher/adaptive icon assets and verify safe-zone composition. The user deferred image work for now; no icon assets are integrated, and this does not block source implementation.
 
 ## Completed implementation slices
 
@@ -93,6 +93,7 @@ Status date: 2026-12-04
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
 - [ ] Assess virtualization/performance before the library grows beyond practical ScrollView limits.
 - [ ] Add safe import/export preview, duplicate/conflict reporting, provenance, history/restore, and non-destructive archive/undo.
+- [x] Harden opening-message JSON import: validate category values, cap a single import at 500 items, reject overlong text, and skip duplicates against existing/imported entries (source-level; not runtime-tested).
 - [x] Keep chat-edit media in the current character's storage and copy media into shared storage when a reply is promoted to the shared library, avoiding shared records that point into a character-private folder (source-level; not runtime-tested).
 - [ ] Review media type support and storage lifecycle; do not label image-only picker support as verified GIF support.
 
