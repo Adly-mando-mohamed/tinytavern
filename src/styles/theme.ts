@@ -121,32 +121,32 @@ export const bookTheme = {
     headlineSmall: {
       ...MD3LightTheme.fonts.headlineSmall,
       fontFamily: BookTypography.serif,
-      fontWeight: '700',
+      fontWeight: '700' as const,
     },
     headlineMedium: {
       ...MD3LightTheme.fonts.headlineMedium,
       fontFamily: BookTypography.serif,
-      fontWeight: '700',
+      fontWeight: '700' as const,
     },
     headlineLarge: {
       ...MD3LightTheme.fonts.headlineLarge,
       fontFamily: BookTypography.serif,
-      fontWeight: '700',
+      fontWeight: '700' as const,
     },
     titleSmall: {
       ...MD3LightTheme.fonts.titleSmall,
       fontFamily: BookTypography.serif,
-      fontWeight: '600',
+      fontWeight: '600' as const,
     },
     titleMedium: {
       ...MD3LightTheme.fonts.titleMedium,
       fontFamily: BookTypography.serif,
-      fontWeight: '600',
+      fontWeight: '600' as const,
     },
     titleLarge: {
       ...MD3LightTheme.fonts.titleLarge,
       fontFamily: BookTypography.serif,
-      fontWeight: '700',
+      fontWeight: '700' as const,
     },
     bodySmall: {
       ...MD3LightTheme.fonts.bodySmall,
@@ -219,7 +219,7 @@ export const BookStyles = {
   // Text styles
   heading: {
     fontFamily: BookTypography.serif,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: BookColors.onSurface,
   },
   
