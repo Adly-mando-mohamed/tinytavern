@@ -183,7 +183,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       } else {
         const learnedReply = await ReplyFactoryService.findReply(userMessage.content);
         if (learnedReply) {
-          responseContent = learnedReply.reply.text;
+          responseContent = replaceCharacterVariables(
+            learnedReply.reply.text,
+            selectedCharacter.name,
+            userProfile?.name || 'User'
+          );
           responseAttachments = learnedReply.reply.attachments || [];
         } else {
           await ReplyFactoryService.setPendingPrompt(selectedCharacter.id, userMessage.content);
