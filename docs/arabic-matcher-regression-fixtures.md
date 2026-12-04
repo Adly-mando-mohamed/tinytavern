@@ -55,6 +55,8 @@ Status: documentation only. These cases have not been executed.
 - Approving one pending reply must not approve sibling pending replies automatically.
 - Rejecting a pending suggestion must archive only that reply and must not delete its trigger or unrelated replies.
 - Editing a previously shared reply must create a pending-review correction.
+- If a shared-reply correction is rejected by the privacy guard, the edited chat message must remain saved as conversation content while the UI clearly reports that the knowledge correction was not saved.
+- Editing a shared reply into personal-looking content from the factory panel must show a handled validation message without an unhandled promise rejection.
 - Editing an assistant reply whose scope is unknown must not create shared or private knowledge.
 - A private correction must remain scoped to the selected character.
 - Personal-looking trigger text and response text must be blocked from shared storage.
