@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - "termux/**"
+      - "feature/**"
   pull_request:
     branches:
       - main
+      - "termux/**"
   workflow_dispatch:
 
 permissions:

@@ -10,17 +10,32 @@ export class OllamaService {
   }
 
   private get baseUrl(): string {
-    // If host already contains protocol (http:// or https://), use it as-is
+    // Preserve explicit protocols while applying Ollama's default loopback port.
     if (this.host.startsWith('http://') || this.host.startsWith('https://')) {
-      return this.port ? `${this.host}:${this.port}` : this.host;
+      const url = new URL(this.host);
+      const isLoopback = url.hostname === 'localhost' ||
+        url.hostname === '127.0.0.1' ||
+        url.hostname === '::1';
+      if (this.port) {
+        url.port = this.port.toString();
+      } else if (isLoopback && !url.port) {
+        url.port = '11434';
+      }
+      return url.toString().replace(/\/$/, '');
     }
     
-    // If port is provided, use it with http
-    if (this.port) {
-      return `http://${this.host}:${this.port}`;
+    // Ollama listens on 11434 by default when using a loopback host.
+    const normalizedHost = this.host.trim().toLowerCase();
+    const isLoopback = normalizedHost === 'localhost' ||
+      normalizedHost === '127.0.0.1' ||
+      normalizedHost === '::1' ||
+      normalizedHost === '[::1]';
+    const effectivePort = this.port || (isLoopback ? 11434 : undefined);
+
+    if (effectivePort) {
+      return `http://${this.host}:${effectivePort}`;
     }
-    
-    // Default to http without port
+
     return `http://${this.host}`;
   }
 
