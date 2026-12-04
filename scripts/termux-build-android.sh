@@ -23,6 +23,10 @@ fi
 echo
 echo "[1/3] Generating native Android project (Expo prebuild)"
 npx expo prebuild --platform android
+# Enable animated GIF rendering in React Native Image on Android.
+if [ -f android/gradle.properties ] && ! grep -q '^expo\\.gif\\.enabled=' android/gradle.properties; then
+  printf '\\nexpo.gif.enabled=true\\n' >> android/gradle.properties
+fi
 node scripts/enable-debug-js-bundle.cjs
 
 # Termux uses its native aapt2 wrapper when available; keep any existing
