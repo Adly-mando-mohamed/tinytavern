@@ -207,7 +207,7 @@ export class ReplyFactoryService {
           lastUsedAt?: string;
         }>) {
           if (!legacy.prompt?.trim()) continue;
-          const normalizedTrigger = legacy.normalizedPrompt || this.normalize(legacy.prompt);
+          const normalizedTrigger = this.normalize(legacy.prompt);
           if (!normalizedTrigger || entries.some(entry => entry.normalizedTrigger === normalizedTrigger)) continue;
           const now = new Date().toISOString();
           const reply: FactoryReply = {
