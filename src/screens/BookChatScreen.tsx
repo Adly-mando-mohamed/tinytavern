@@ -322,22 +322,34 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
       if (requestId === bookLoadRequestRef.current) setLoading(false);
     }
   };
-nst bookTitle = selectedBook?.title || 'current book';
+  const clearStory = async () => {
+    const bookAtStart = selectedBook;
+    const bookId = bookAtStart?.id;
+    const requestId = bookLoadRequestRef.current;
+    if (!bookAtStart || !bookId) return;
+    if (storyInProgressRef.current) {
+      Alert.alert('Story is still being generated', 'Wait for the current chapter to finish before restarting the story.');
+      return;
+    }
     Alert.alert(
       'Clear Story',
-      `Are you sure you want to restart "${bookTitle}"? This will return you to the first page.`,
+      `Are you sure you want to restart "${bookAtStart.title}"? This will return you to the first page.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Restart',
           style: 'destructive',
           onPress: async () => {
-            setMessages([]);
-            setCurrentPage(1);
-            await StorageService.clearMessages(selectedBook?.id);
-            // Reload first page
-            if (selectedBook) {
-              loadMessagesWithFirstPage(selectedBook.id);
+            if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+            try {
+              await StorageService.clearMessages(bookId);
+              if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+              const nextRequestId = ++bookLoadRequestRef.current;
+              setMessages([]);
+              setCurrentPage(1);
+              await loadMessagesWithFirstPage(bookAtStart, nextRequestId);
+            } catch (error) {
+              Alert.alert('Unable to restart story', error instanceof Error ? error.message : 'The story could not be cleared.');
             }
           },
         },
