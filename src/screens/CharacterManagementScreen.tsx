@@ -24,7 +24,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { CharacterStorageService } from '../services/characterStorage';
 import { CharacterCardService } from '../services/characterCard';
-import { PNGDebugger } from '../utils/debugPNG';
 import { StoredCharacter, Message } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { StorageService } from '../utils/storage';
@@ -192,10 +191,6 @@ export const CharacterManagementScreen: React.FC<Props> = ({ navigation }) => {
       }
 
       const imageUri = result.assets[0].uri;
-      
-      // Debug the PNG file first
-      console.log('🔧 Debugging PNG file...');
-      await PNGDebugger.debugPNGFile(imageUri);
       
       // Extract character card from PNG
       const characterCard = await CharacterCardService.extractCharacterFromPNG(imageUri);
