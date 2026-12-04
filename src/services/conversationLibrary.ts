@@ -127,35 +127,34 @@ export class ConversationLibraryService {
   }
 
   static async getOpeningMessage(options: {
-    return this.enqueue(async () => {
     characterId: string;
     isReturning: boolean;
     lastMessageAt?: Date;
     category?: OpeningCategory;
     allowRomantic?: boolean;
-  
-    });
   }): Promise<OpeningMessage | null> {
-    const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
-    const openedKey = 'tinytavern_opening_seen_' + options.characterId;
-    const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
-    const isReturning = options.isReturning || hasOpenedBefore;
-    const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.allowRomantic === true || options.category === 'romantic');
-    const preferred = isReturning
-      ? nonRomantic.filter(item => item.category === 'return' || item.category === 'resume')
-      : nonRomantic.filter(item => item.category !== 'return' && item.category !== 'resume');
-    const pool = options.category
-      ? preferred.filter(item => item.category === options.category)
-      : preferred;
-    const usable = pool.length ? pool : preferred.length ? preferred : nonRomantic;
-    if (!usable.length) return null;
-    const key = 'tinytavern_opening_last_' + options.characterId;
-    const lastId = await AsyncStorage.getItem(key);
-    const alternatives = usable.filter(item => item.id !== lastId);
-    const selected = (alternatives.length ? alternatives : usable)[Math.floor(Math.random() * (alternatives.length || usable.length))];
-    await AsyncStorage.setItem(key, selected.id);
-    await AsyncStorage.setItem(openedKey, '1');
-    return selected;
+    return this.enqueue(async () => {
+      const entries = (await this.getOpeningMessages()).filter(item => item.enabled);
+      const openedKey = 'tinytavern_opening_seen_' + options.characterId;
+      const hasOpenedBefore = (await AsyncStorage.getItem(openedKey)) === '1';
+      const isReturning = options.isReturning || hasOpenedBefore;
+      const nonRomantic = entries.filter(item => item.category !== 'romantic' || options.allowRomantic === true || options.category === 'romantic');
+      const preferred = isReturning
+        ? nonRomantic.filter(item => item.category === 'return' || item.category === 'resume')
+        : nonRomantic.filter(item => item.category !== 'return' && item.category !== 'resume');
+      const pool = options.category
+        ? preferred.filter(item => item.category === options.category)
+        : preferred;
+      const usable = pool.length ? pool : preferred.length ? preferred : nonRomantic;
+      if (!usable.length) return null;
+      const key = 'tinytavern_opening_last_' + options.characterId;
+      const lastId = await AsyncStorage.getItem(key);
+      const alternatives = usable.filter(item => item.id !== lastId);
+      const selected = (alternatives.length ? alternatives : usable)[Math.floor(Math.random() * (alternatives.length || usable.length))];
+      await AsyncStorage.setItem(key, selected.id);
+      await AsyncStorage.setItem(openedKey, '1');
+      return selected;
+    });
   }
 
   static async exportOpeningMessages(): Promise<string> {
