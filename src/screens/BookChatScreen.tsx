@@ -56,8 +56,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const [regenerateImageUri, setRegenerateImageUri] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const bookLoadRequestRef = useRef(0);
-  const userProfileRef = useRef(userProfile);
-  userProfileRef.current = userProfile;
+  const storyInProgressRef = useRef(false);
 
   useEffect(() => {
     loadSettings();
@@ -160,12 +159,19 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const continueStory = async () => {
-    if (!inputText.trim() || !settings) return;
+      const continueStory = async () => {
+    if (!choiceText || !settings || storyInProgressRef.current) return;
+    storyInProgressRef.current = true;
+    const requestId = bookLoadRequestRef.current;
+    const bookAtStart = bookAtStart;
+    const bookId = bookAtStart?.id;
+    const settingsAtStart = settings;
+    const choiceText = inputText.trim();
 
     const userChoice: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: inputText.trim(),
+      content: choiceText,
       timestamp: new Date(),
     };
 
@@ -179,31 +185,31 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
       // Create book-specific system prompt with variable replacement
       const userName = userProfile?.name || 'Reader';
-      const bookSystemPrompt = selectedBook ? 
+      const bookSystemPrompt = bookAtStart ? 
         replaceBookVariables(
           `You are an interactive storyteller for the book "{{book}}" by {{author}}. 
           
-          Setting: ${selectedBook.card.data.scenario}
+          Setting: ${bookAtStart.card.data.scenario}
           
-          Description: ${selectedBook.card.data.description}
+          Description: ${bookAtStart.card.data.description}
           
           Continue the story based on {{user}}'s choice. Write the next part of the story in an engaging, narrative style. 
           Keep responses to 2-3 paragraphs maximum. End with a situation that allows {{user}} to make the next choice.
-          The main character of this story is ${selectedBook.title}.
+          The main character of this story is ${bookAtStart.title}.
           
-          {{user}}'s choice: "${inputText.trim()}"`,
-          selectedBook.title,
+          {{user}}'s choice: "${choiceText}"`,
+          bookAtStart.title,
           userName,
-          selectedBook.card.data.author
+          bookAtStart.card.data.author
         )
         : 'You are an interactive storyteller. Continue the story based on the reader\'s input.';
 
-      if (settings.provider === 'openrouter') {
-        if (!settings.providerSettings?.openrouter?.apiKey) {
+      if (settingsAtStart.provider === 'openrouter') {
+        if (!settingsAtStart.providerSettings?.openrouter?.apiKey) {
           throw new Error('OpenRouter API key not configured');
         }
 
-        const service = new OpenRouterService(settings.providerSettings.openrouter.apiKey);
+        const service = new OpenRouterService(settingsAtStart.providerSettings.openrouter.apiKey);
         
         // Prepare messages for OpenRouter API - strip image markdown
         const apiMessages = [
@@ -215,7 +221,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         ];
 
         const response = await service.sendMessage(
-          settings.selectedModel, 
+          settingsAtStart.selectedModel, 
           apiMessages
         );
         
@@ -225,12 +231,12 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           throw new Error('No response from OpenRouter');
         }
 
-      } else if (settings.provider === 'openai') {
-        if (!settings.providerSettings?.openai?.apiKey) {
+      } else if (settingsAtStart.provider === 'openai') {
+        if (!settingsAtStart.providerSettings?.openai?.apiKey) {
           throw new Error('OpenAI API key not configured');
         }
 
-        const service = new OpenAIService(settings.providerSettings.openai.apiKey);
+        const service = new OpenAIService(settingsAtStart.providerSettings.openai.apiKey);
         
         // Prepare messages for OpenAI API - strip image markdown (same format as OpenRouter)
         const apiMessages = [
@@ -242,7 +248,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         ];
 
         const response = await service.sendMessage(
-          settings.selectedModel, 
+          settingsAtStart.selectedModel, 
           apiMessages
         );
         
@@ -252,14 +258,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           throw new Error('No response from OpenAI');
         }
 
-      } else if (settings.provider === 'ollama') {
-        if (!settings.providerSettings?.ollama?.host) {
+      } else if (settingsAtStart.provider === 'ollama') {
+        if (!settingsAtStart.providerSettings?.ollama?.host) {
           throw new Error('Ollama host not configured');
         }
 
         const service = new OllamaService(
-          settings.providerSettings.ollama.host, 
-          settings.providerSettings.ollama.port
+          settingsAtStart.providerSettings.ollama.host, 
+          settingsAtStart.providerSettings.ollama.port
         );
 
         // Strip image markdown from messages before sending to Ollama
@@ -270,24 +276,24 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
 
         responseContent = await service.sendMessage(
           cleanMessages,
-          settings.selectedModel,
+          settingsAtStart.selectedModel,
           bookSystemPrompt
         );
 
-      } else if (settings.provider === 'local') {
-        const config = settings.providerSettings?.local;
+      } else if (settingsAtStart.provider === 'local') {
+        const config = settingsAtStart.providerSettings?.local;
         if (!config?.baseUrl) throw new Error('Local Model server URL is not configured. Open Providers settings first.');
         const service = new LocalModelService(config.baseUrl, config.apiKey);
         const apiMessages = [
           { role: 'system', content: bookSystemPrompt },
           ...newMessages.map(msg => ({ role: msg.role, content: stripImageMarkdown(msg.content) })),
         ];
-        const response = await service.sendMessage(settings.selectedModel, apiMessages);
+        const response = await service.sendMessage(settingsAtStart.selectedModel, apiMessages);
         responseContent = response.choices?.[0]?.message?.content || '';
         if (!responseContent) throw new Error('The local model returned an empty response.');
 
       } else {
-        throw new Error(`Unsupported provider: ${settings.provider}`);
+        throw new Error(`Unsupported provider: ${settingsAtStart.provider}`);
       }
 
       if (responseContent) {
@@ -299,21 +305,24 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         };
 
         const finalMessages = [...newMessages, storyMessage];
-        setMessages(finalMessages);
-        setCurrentPage(Math.ceil(finalMessages.length / 2));
-        await saveMessages(finalMessages);
+        await saveMessages(finalMessages, bookId);
+        if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+          setMessages(finalMessages);
+          setCurrentPage(Math.ceil(finalMessages.length / 2));
+        }
       }
     } catch (error) {
       console.error('Error continuing story:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      Alert.alert('Error', `Failed to continue story: ${errorMessage}`);
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        Alert.alert('Error', `Failed to continue story: ${errorMessage}`);
+      }
     } finally {
-      setLoading(false);
+      storyInProgressRef.current = false;
+      if (requestId === bookLoadRequestRef.current) setLoading(false);
     }
   };
-
-  const clearStory = async () => {
-    const bookTitle = selectedBook?.title || 'current book';
+nst bookTitle = selectedBook?.title || 'current book';
     Alert.alert(
       'Clear Story',
       `Are you sure you want to restart "${bookTitle}"? This will return you to the first page.`,
