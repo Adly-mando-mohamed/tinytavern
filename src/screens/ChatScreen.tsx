@@ -66,10 +66,16 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   useEffect(() => {
     const requestId = ++characterLoadRequestRef.current;
     setLoading(false);
+    setMessages([]);
+    setUnknownPrompt(null);
+    setTeachingMessageId(null);
+    setTeachingResponse('');
+    setTeachingScope(null);
+    setEditingMessage(null);
+    setMessageMenuVisible(null);
+    setMenuVisible(false);
     if (selectedCharacter) {
       loadMessagesWithFirstMessage(selectedCharacter.id, requestId);
-    } else {
-      setMessages([]);
     }
     return () => {
       characterLoadRequestRef.current += 1;
