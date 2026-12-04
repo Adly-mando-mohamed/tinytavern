@@ -24,15 +24,19 @@ export class ConversationQuestionBankService {
 
     const entries = await ReplyFactoryService.getEntries();
     const legacy = entries
-      .flatMap(entry => entry.replies)
-      .filter(reply => this.LEGACY_IDS.test(reply.id))
-      .map(reply => ({
+      .flatMap(entry => entry.replies.map(reply => ({ entry, reply })))
+      .filter(({ entry, reply }) =>
+        this.LEGACY_IDS.test(reply.id) ||
+        (entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال') &&
+          reply.origin === 'built_in')
+      )
+      .map(({ reply }) => ({
         id: reply.id,
         text: reply.text,
         isEnabled: reply.isEnabled !== false && (reply.status === undefined || reply.status === 'approved'),
         createdAt: reply.createdAt,
         updatedAt: reply.createdAt,
-        origin: 'legacy_migrated' as const,
+        origin: reply.origin === 'built_in' ? 'built_in' as const : 'legacy_migrated' as const,
       }));
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(legacy));
     return legacy;
