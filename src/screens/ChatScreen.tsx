@@ -404,6 +404,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsMultipleSelection: true,
+        allowsEditing: false,
         selectionLimit: 5,
         quality: 1,
       });
