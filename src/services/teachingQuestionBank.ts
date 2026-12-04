@@ -41,7 +41,7 @@ export class TeachingQuestionBankService {
   }
 
   static async addQuestion(text: string): Promise<TeachingQuestion> {
-    const clean = text.trim().replace(/\\s+/g, ' ');
+    const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب صياغة السؤال الأول.');
     if (!clean.includes('{{input}}')) throw new Error('أضف {{input}} في المكان اللي هتظهر فيه رسالة المستخدم.');
     const questions = await this.getQuestions();
@@ -59,7 +59,7 @@ export class TeachingQuestionBankService {
   }
 
   static async updateQuestion(id: string, text: string): Promise<void> {
-    const clean = text.trim().replace(/\\s+/g, ' ');
+    const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('صياغة السؤال لا يمكن أن تكون فارغة.');
     if (!clean.includes('{{input}}')) throw new Error('لازم تحتوي الصياغة على {{input}}.');
     const questions = await this.getQuestions();
@@ -89,6 +89,6 @@ export class TeachingQuestionBankService {
     const enabled = (await this.getQuestions()).filter(item => item.isEnabled);
     if (!enabled.length) return null;
     const selected = enabled[Math.floor(Math.random() * enabled.length)];
-    return selected.text.replace(/\\{\\{input\\}\\}/g, input.trim());
+    return selected.text.replace(/\{\{input\}\}/g, input.trim());
   }
 }
