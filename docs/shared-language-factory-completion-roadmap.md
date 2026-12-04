@@ -29,8 +29,8 @@ Status date: 2026-12-04
 
 ### A. Shared library completeness
 - [ ] Complete and curate the full user-supplied Egyptian Arabic starter material; deduplicate and preserve meaning/provenance.
-- [ ] Review facts vs phrases vs topics and avoid treating personal facts as shared.
-- [ ] Add status/provenance/source metadata and clear lifecycle semantics (built-in, taught, imported, editor-created; draft/review/approved/disabled/archived).
+- [x] Define the distinction between phrases, topics, and non-personal shared facts; keep personal facts character-private (design recorded).
+- [x] Define origin/provenance and lifecycle semantics (design recorded; implementation remains open).\n- [ ] Implement additive status/provenance metadata, migration, editor controls, and matching gates.
 - [ ] Add aliases/context fields only after schema and migration design is settled.
 - [ ] Decide whether favorite replies should remain visual bookmarks or influence response ranking; do not silently change ranking.
 - [ ] Decide retention behavior for empty entries and confirm that deleting the last reply never deletes the trigger implicitly.
@@ -45,7 +45,7 @@ Status date: 2026-12-04
 ### C. Separate knowledge workflows
 - [ ] Implement a dedicated conversation-question bank and management UI.
 - [ ] Keep teaching prompts/questions separate from conversation questions and unknown-input prompts.
-- [ ] Complete explicit teaching flow: user answer is a proposed bot response only when prompted; preview; choose shared vs character-private scope; confirm save.
+- [ ] Complete explicit teaching flow: user answer is a proposed bot response only when prompted; preview; choose shared vs character-private scope; confirm save (current auto-scope behavior is not sufficient).
 - [ ] Add user suggestion review queue with duplicate/warning/source/scope information; never auto-promote private memory.
 
 ### D. Character and content boundaries
