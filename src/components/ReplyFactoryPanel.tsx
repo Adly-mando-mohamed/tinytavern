@@ -183,11 +183,23 @@ export const ReplyFactoryPanel: React.FC = () => {
         Alert.alert('تم التعديل', 'تم تحديث الكلمة أو الموضوع.');
         return;
       }
-      await ReplyFactoryService.addReply(trigger, response, attachments, kind);
+      const requiresMediaReview = attachments.length > 0;
+      await ReplyFactoryService.addReply(
+        trigger,
+        response,
+        attachments,
+        kind,
+        'editor_created',
+        requiresMediaReview ? 'pending_review' : 'approved'
+      );
       setResponse('');
       setAttachments([]);
       await loadEntries();
-      Alert.alert('تم الحفظ', 'اتضاف الرد للمصنع وأصبح متاحًا لكل الشخصيات.');
+      if (requiresMediaReview) {
+        Alert.alert('تم إرسال الرد للمراجعة', 'الرد المرفق بوسائط مش هيظهر لأي شخصية إلا بعد مراجعته واعتماده من قسم «مقترحات تحتاج مراجعة».');
+      } else {
+        Alert.alert('تم الحفظ', 'اتضاف الرد النصي للمصنع وأصبح متاحًا لكل الشخصيات.');
+      }
     } catch (error) {
       console.error('Could not save factory reply:', error);
       Alert.alert('خطأ', error instanceof Error ? error.message : 'تعذر حفظ الرد. البيانات السابقة لم يتم حذفها.');
