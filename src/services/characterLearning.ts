@@ -161,7 +161,7 @@ export class CharacterLearningService {
       ? { ...item, useCount: item.useCount + 1, lastUsedAt: usedAt }
       : item);
     await AsyncStorage.setItem(this.key(characterId), JSON.stringify(updated));
-    return match;
+    return match || null;
   }
 
   private static bigrams(value: string): Set<string> {
