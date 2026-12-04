@@ -597,6 +597,9 @@ export class ReplyFactoryService {
     const cleanResponse = response.trim();
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger || (!cleanResponse && attachments.length === 0)) return null;
+    if (normalizedTrigger === this.normalize('اسألني سؤال')) {
+      throw new Error('العبارة دي مخصصة لبنك أسئلة المحادثة، مش لمكتبة الردود.');
+    }
     if (this.isCharacterSpecificTrigger(cleanTrigger) || this.isCharacterSpecificReply(cleanResponse)) {
       throw new Error('العبارة أو الرد يبدو أنه يحتوي على معلومة شخصية. احتفظ به في ذاكرة الشخصية بدل المكتبة المشتركة.');
     }
@@ -864,6 +867,9 @@ export class ReplyFactoryService {
     const cleanTrigger = trigger.trim().replace(/\s+/g, ' ');
     const normalizedTrigger = this.normalize(cleanTrigger);
     if (!normalizedTrigger) throw new Error('اكتب الكلمة أو الموضوع الأول.');
+    if (normalizedTrigger === this.normalize('اسألني سؤال')) {
+      throw new Error('العبارة دي مخصصة لبنك أسئلة المحادثة، مش لمكتبة الردود.');
+    }
     if (this.isCharacterSpecificTrigger(cleanTrigger)) {
       throw new Error('العبارة تبدو أنها تحتوي على معلومة شخصية؛ احتفظ بها في ذاكرة الشخصية.');
     }
