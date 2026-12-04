@@ -216,9 +216,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         ? null
         : await ReplyFactoryService.findReply(selectedCharacter.id, userMessage.content);
       if (responseContent) {
-        setUnknownPrompt(null);
-        setTeachingMessageId(null);
-        setTeachingScope(null);
+        if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
+        if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
+        if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
       } else if (learnedReply) {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
@@ -229,8 +229,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         );
         responseAttachments = learnedReply.reply.attachments || [];
         replyScope = learnedReply.scope;
-        setUnknownPrompt(null);
-        setTeachingMessageId(null);
+        if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
+        if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
       } else {
         const normalized = ReplyFactoryService.normalize(userMessage.content);
         const tokens = normalized.split(' ').filter(Boolean);
@@ -238,12 +238,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
           (tokens.length === 1 && normalized.length <= 3) ||
           /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
         if (ambiguous) {
-          setUnknownPrompt(null);
+          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
           responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
-          setUnknownPrompt(userMessage.content);
-          setTeachingResponse('');
-          setTeachingScope(null);
+          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
+          if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
+          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
           needsTeaching = true;
           responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
         }
@@ -261,7 +261,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         ...(replyScope ? { replyScope } : {}),
       };
 
-      if (needsTeaching) setTeachingMessageId(assistantMessage.id);
+      if (needsTeaching) if (requestId === characterLoadRequestRef.current) setTeachingMessageId(assistantMessage.id);
       const finalMessages = [...newMessages, assistantMessage];
       if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
       await saveMessages(finalMessages, characterId);
