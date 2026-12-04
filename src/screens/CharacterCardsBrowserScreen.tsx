@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -38,50 +38,61 @@ export const CharacterCardsBrowserScreen: React.FC<Props> = ({ navigation }) => 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalEntries, setTotalEntries] = useState(0);
+  const loadRequestRef = useRef(0);
 
-  useEffect(() => {
-    loadCharacterCards();
-  }, [currentPage]);
+  const loadCharacterCards = async (page: number, refresh = false) => {
+    const requestId = ++loadRequestRef.current;
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
 
-  const loadCharacterCards = async (refresh = false) => {
     try {
-      if (refresh) {
-        setRefreshing(true);
-        setCurrentPage(1);
-      } else {
-        setLoading(true);
+      const response = await CharacterCardsBrowserService.fetchCharacterCards(page);
+      if (requestId !== loadRequestRef.current) return;
+
+      if (response.code !== 200) {
+        Alert.alert('Error', 'Failed to load character cards');
+        return;
       }
 
-      const response = await CharacterCardsBrowserService.fetchCharacterCards(refresh ? 1 : currentPage);
-      
-      if (response.code === 200) {
-        if (refresh || currentPage === 1) {
-          setCharacterCards(response.data.entries);
-        } else {
-          setCharacterCards(prev => [...prev, ...response.data.entries]);
-        }
-        setTotalPages(response.data.total_pages);
-        setTotalEntries(response.data.total_entries);
+      if (refresh || page === 1) {
+        setCharacterCards(response.data.entries);
       } else {
-        Alert.alert('Error', 'Failed to load character cards');
+        setCharacterCards(previous => {
+          const knownIds = new Set(previous.map(item => item.id));
+          return [...previous, ...response.data.entries.filter(item => !knownIds.has(item.id))];
+        });
       }
+      setCurrentPage(page);
+      setTotalPages(response.data.total_pages);
+      setTotalEntries(response.data.total_entries);
     } catch (error) {
-      console.error('Error loading character cards:', error);
-      Alert.alert('Error', 'Failed to connect to server. Please check your connection.');
+      if (requestId === loadRequestRef.current) {
+        console.error('Error loading character cards:', error);
+        Alert.alert('Error', 'Failed to connect to server. Please check your connection.');
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestId === loadRequestRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
 
+  useEffect(() => {
+    loadCharacterCards(1);
+    return () => {
+      loadRequestRef.current += 1;
+    };
+  }, []);
+
   const loadMoreCharacterCards = () => {
-    if (currentPage < totalPages && !loading) {
-      setCurrentPage(prev => prev + 1);
+    if (currentPage < totalPages && !loading && !refreshing) {
+      loadCharacterCards(currentPage + 1);
     }
   };
 
   const onRefresh = () => {
-    loadCharacterCards(true);
+    loadCharacterCards(1, true);
   };
 
   const showImportChoice = (serverCharacter: ServerCharacterCard) => {
