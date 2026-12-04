@@ -29,6 +29,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [entries, setEntries] = useState<FactoryEntry[]>([]);
   const [saving, setSaving] = useState(false);
   const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
 
   const loadEntries = async () => {
     try {
@@ -70,6 +71,14 @@ export const ReplyFactoryPanel: React.FC = () => {
     if (!trigger.trim() || (!response.trim() && attachments.length === 0)) return;
     setSaving(true);
     try {
+      if (editingEntryId) {
+        await ReplyFactoryService.updateEntry(editingEntryId, trigger, kind);
+        setEditingEntryId(null);
+        setTrigger('');
+        await loadEntries();
+        Alert.alert('تم التعديل', 'تم تحديث الكلمة أو الموضوع.');
+        return;
+      }
       await ReplyFactoryService.addReply(trigger, response, attachments, kind);
       setResponse('');
       setAttachments([]);
@@ -171,7 +180,7 @@ export const ReplyFactoryPanel: React.FC = () => {
             icon="plus"
             onPress={addReply}
             loading={saving}
-            disabled={saving || !trigger.trim() || (!response.trim() && attachments.length === 0)}
+            disabled={saving || !trigger.trim() || (!editingEntryId && !response.trim() && attachments.length === 0)}
             style={styles.addButton}
           >
             إضافة الرد للمصنع
@@ -197,7 +206,16 @@ export const ReplyFactoryPanel: React.FC = () => {
                 <Title style={styles.entryTrigger}>{entry.trigger}</Title>
                 <Chip compact>{kindLabels[entry.kind] || 'كلمة / جملة'}</Chip>
               </View>
-              <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <IconButton icon="pencil-outline" onPress={() => {
+                  setEditingEntryId(entry.id);
+                  setTrigger(entry.trigger);
+                  setKind(entry.kind);
+                  setResponse('');
+                  setAttachments([]);
+                }} />
+                <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
+              </View>
             </View>
             <Paragraph style={styles.replyCount}>{entry.replies.length} رد محفوظ</Paragraph>
             {entry.replies.map(reply => (
