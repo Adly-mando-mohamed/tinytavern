@@ -21,6 +21,13 @@ const kindLabels: Record<FactoryEntryKind, string> = {
   fact: 'معلومة',
 };
 
+const originLabels: Record<string, string> = {
+  built_in: 'أساسي', user_taught: 'متعلّم منك', editor_created: 'إضافة يدوية', imported: 'مستورد', legacy_unclassified: 'قديم غير محدد المصدر',
+};
+const statusLabels: Record<string, string> = {
+  draft: 'مسودة', pending_review: 'قيد المراجعة', approved: 'معتمد', disabled: 'معطّل', archived: 'مؤرشف',
+};
+
 export const ReplyFactoryPanel: React.FC = () => {
   const [trigger, setTrigger] = useState('');
   const [response, setResponse] = useState('');
@@ -163,6 +170,7 @@ export const ReplyFactoryPanel: React.FC = () => {
           <Card style={styles.card}>
             <Card.Content>
               <Title style={styles.title}>بيانات المدخل</Title>
+              <Paragraph style={styles.replyCount}>المصدر: {originLabels[selectedEntry.origin || 'legacy_unclassified']} • الحالة: {statusLabels[selectedEntry.status || 'approved']}</Paragraph>
               <SegmentedButtons
                 value={kind}
                 onValueChange={value => setKind(value as FactoryEntryKind)}
@@ -237,6 +245,7 @@ export const ReplyFactoryPanel: React.FC = () => {
                   </>
                 ) : (
                   <>
+                    <Paragraph style={styles.replyCount}>المصدر: {originLabels[reply.origin || 'legacy_unclassified']} • الحالة: {statusLabels[reply.status || 'approved']}</Paragraph>
                     <Paragraph style={styles.replyText}>{reply.text || 'رد مرتبط بوسائط'}</Paragraph>
                     {reply.attachments.length > 0 && (
                       <View style={styles.attachments}>
@@ -396,6 +405,7 @@ export const ReplyFactoryPanel: React.FC = () => {
                 <IconButton icon="delete-outline" onPress={() => removeEntry(entry)} />
               </View>
             </View>
+            <Paragraph style={styles.replyCount}>المصدر: {originLabels[entry.origin || 'legacy_unclassified']} • {statusLabels[entry.status || 'approved']}</Paragraph>
             <Paragraph style={styles.replyCount}>
               {entry.replies.filter(reply => reply.isEnabled !== false).length} فعال • {entry.replies.filter(reply => reply.isEnabled === false).length} معطّل • {entry.replies.length} إجمالي
             </Paragraph>
