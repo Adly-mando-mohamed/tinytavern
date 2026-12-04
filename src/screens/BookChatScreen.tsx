@@ -409,7 +409,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     if (parts.length === 0) {
       const userName = userProfile?.name || 'Reader';
       const translatedContent = selectedBook ? 
-        replaceBookVariables(content, selectedBook.title, userName, selectedBook.card.data.author) : 
+        replaceBookVariables(content, selectedBook.title, userName, selectedBook.card.data.author || '') : 
         content;
       
       return (
@@ -475,14 +475,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
                   >
                     <Menu.Item
                       onPress={() => {
-                        regenerateIllustration(part.messageId, part.uri);
+                        if (part.messageId && part.uri) regenerateIllustration(part.messageId, part.uri);
                       }}
                       title="Regenerate"
                       leadingIcon="refresh"
                     />
                     <Menu.Item
                       onPress={() => {
-                        deleteIllustration(part.messageId, part.uri);
+                        if (part.messageId && part.uri) deleteIllustration(part.messageId, part.uri);
                       }}
                       title="Delete"
                       leadingIcon="trash-can"
