@@ -27,7 +27,7 @@ export class TeachingQuestionBankService {
     'تحب أرد عليك بإيه وبأي أسلوب لما تشاركني الكلام ده: «{{input}}»؟',
   ];
 
-  static async getQuestions(): Promise<TeachingQuestion[]> {
+  private static async readQuestions(): Promise<TeachingQuestion[]> {
     const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
     if (raw !== null) {
       const parsed: unknown = JSON.parse(raw);
@@ -48,12 +48,16 @@ export class TeachingQuestionBankService {
     return initial;
   }
 
+  static async getQuestions(): Promise<TeachingQuestion[]> {
+    return this.enqueue(() => this.readQuestions());
+  }
+
   static async addQuestion(text: string): Promise<TeachingQuestion> {
     return this.enqueue(async () => {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('اكتب صياغة السؤال الأول.');
     if (!clean.includes('{{input}}')) throw new Error('أضف {{input}} في المكان اللي هتظهر فيه رسالة المستخدم.');
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     if (questions.some(item => ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
       throw new Error('صياغة السؤال دي موجودة بالفعل.');
     }
@@ -74,7 +78,7 @@ export class TeachingQuestionBankService {
     const clean = text.trim().replace(/\s+/g, ' ');
     if (!clean) throw new Error('صياغة السؤال لا يمكن أن تكون فارغة.');
     if (!clean.includes('{{input}}')) throw new Error('لازم تحتوي الصياغة على {{input}}.');
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     if (questions.some(item => item.id !== id && ReplyFactoryService.normalize(item.text) === ReplyFactoryService.normalize(clean))) {
       throw new Error('فيه صياغة تانية مطابقة تقريبًا.');
     }
@@ -88,7 +92,7 @@ export class TeachingQuestionBankService {
 
   static async setEnabled(id: string, isEnabled: boolean): Promise<void> {
     return this.enqueue(async () => {
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     const index = questions.findIndex(item => item.id === id);
     if (index < 0) throw new Error('السؤال المطلوب غير موجود.');
     questions[index] = { ...questions[index], isEnabled, updatedAt: new Date().toISOString() };
@@ -99,14 +103,14 @@ export class TeachingQuestionBankService {
 
   static async deleteQuestion(id: string): Promise<void> {
     return this.enqueue(async () => {
-    const questions = await this.getQuestions();
+    const questions = await this.readQuestions();
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions.filter(item => item.id !== id)));
   
     });
   }
 
   static async getRandomPrompt(input: string): Promise<string | null> {
-    const enabled = (await this.getQuestions()).filter(item => item.isEnabled);
+    const enabled = (await this.readQuestions()).filter(item => item.isEnabled);
     if (!enabled.length) return null;
     const selected = enabled[Math.floor(Math.random() * enabled.length)];
     return selected.text.replace(/\{\{input\}\}/g, input.trim());
