@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import { Button, Card, Chip, IconButton, Paragraph, SegmentedButtons, TextInput, Title } from 'react-native-paper';
 import { ConversationLibraryService, OpeningCategory, OpeningMessage } from '../services/conversationLibrary';
 import { BookColors, BookTypography } from '../styles/theme';
@@ -65,6 +67,28 @@ export const ConversationLibraryPanel: React.FC = () => {
     filter === 'favorites' ? item.favorite : true
   );
 
+  const exportLibrary = async () => {
+    try {
+      const json = await ConversationLibraryService.exportOpeningMessages();
+      await Share.share({ title: 'مكتبة الرسائل الافتتاحية', message: json });
+    } catch (error) {
+      Alert.alert('خطأ', 'تعذر تجهيز نسخة التصدير.');
+    }
+  };
+
+  const importLibrary = async () => {
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const json = await FileSystem.readAsStringAsync(picked.assets[0].uri);
+      const count = await ConversationLibraryService.importOpeningMessages(json);
+      await load();
+      Alert.alert('تم الاستيراد', 'تم استيراد ' + count + ' رسالة.');
+    } catch (error) {
+      Alert.alert('تعذر الاستيراد', error instanceof Error ? error.message : 'تأكد إن الملف JSON صحيح.');
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Card style={styles.card}>
@@ -91,6 +115,10 @@ export const ConversationLibraryPanel: React.FC = () => {
 
       <View style={styles.listHeader}>
         <Title style={styles.title}>الرسائل ({entries.length})</Title>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button compact mode="outlined" icon="upload" onPress={importLibrary}>استيراد JSON</Button>
+          <Button compact mode="outlined" icon="share-variant" onPress={exportLibrary}>تصدير</Button>
+        </View>
         <SegmentedButtons
           value={filter}
           onValueChange={value => setFilter(value as 'all' | 'enabled' | 'favorites')}
