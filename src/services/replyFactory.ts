@@ -218,11 +218,15 @@ export class ReplyFactoryService {
               }
               continue;
             }
-            const duplicate = replies.some(item =>
-              this.normalize(item.text) === this.normalize(seedReply.text) &&
-              item.attachments.length === seedReply.attachments.length
-            );
-            if (!duplicate) replies.push(seedReply);
+            // Do not restore an old starter reply that the user deliberately deleted.
+            const seedIndex = Number(seedEntry.id.replace('factory_seed_', ''));
+            if (seedIndex >= 66) {
+              const duplicate = replies.some(item =>
+                this.normalize(item.text) === this.normalize(seedReply.text) &&
+                item.attachments.length === seedReply.attachments.length
+              );
+              if (!duplicate) replies.push(seedReply);
+            }
           }
           merged[existingIndex] = { ...existing, replies };
         }
