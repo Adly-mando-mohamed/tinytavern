@@ -58,17 +58,17 @@ Status date: 2026-12-04
 - [ ] Review rendered gender templates as complete sentences and preserve punctuation, line breaks, emoji, and media.
 
 ### C. Separate knowledge workflows
-- [x] Add a dedicated conversation-question bank with separate local storage, CRUD, enable/disable, duplicate checks, and one-time migration of legacy question variants (source-level; not runtime-tested).
+- [x] Add a dedicated conversation-question bank with separate local storage, CRUD, enable/disable, duplicate checks, and one-time migration of legacy question variants plus built-in starter prompts on fresh installs (source-level; not runtime-tested).
 - [x] Add a management panel under Read my mind! and route explicit "اسألني سؤال" requests to enabled conversation questions.
 - [x] Exclude migrated conversation questions and their old trigger from ordinary shared-reply matching.
 - [x] Build a separate teaching-question bank with its own storage, editable prompt templates, enable/disable/delete controls, and `{{input}}` substitution; keep it distinct from conversation questions and unknown-input prompts (source-level; not runtime-tested).
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
-- [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Source-level only; not runtime-tested.
+- [x] Prevent edits to assistant messages with unknown scope from being auto-promoted to shared knowledge; preserve the known shared/private scope for corrections. Shared corrections also enter pending review rather than bypassing the approval queue (source-level; not runtime-tested).
 - [x] Add a shared teaching-suggestion review queue: taught shared replies enter `pending_review`, show trigger/reply and source, and require manual approval before matching; personal-looking answers remain blocked from shared storage (source-level; not runtime-tested).
 - [x] Route unknown-input teaching prompts through the dedicated teaching-question bank while preserving explicit preview and shared/private confirmation (source-level; not runtime-tested).
 
 ### D. Character and content boundaries
-- [ ] Character usage screen: explain shared access without exposing private memory.
+- [x] Add a character-usage explainer distinguishing approved shared replies, per-character private storage, card-based identity, and the manual shared-review boundary (source-level; not runtime-tested).
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
 - [ ] Keep per-character private memory isolated; no cross-character leakage.
 - [ ] Preserve independent image generation and the interactive-book provider path.
@@ -92,4 +92,4 @@ Status date: 2026-12-04
 
 ## Current checkpoint
 
-Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, and a separate conversation-question bank with legacy migration are implemented at source level. Protection against unscoped assistant-message corrections entering shared knowledge remains in place. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
+Reply management, lifecycle metadata/status controls, explicit preview-and-scope teaching flow, separate conversation and teaching question banks, a shared-suggestion review queue, and a character-usage/privacy explainer are implemented at source level. Fresh-install starter questions now migrate into the conversation bank, and edits to previously shared replies are queued for review. Protection against unscoped assistant-message corrections entering shared knowledge remains in place. Lifecycle status remains distinct from the operational reply enable/disable toggle. No tests, type-check, build, APK creation, installation, or merge have been run. Continue with the remaining logical design/implementation items above before requesting test/build approval.
