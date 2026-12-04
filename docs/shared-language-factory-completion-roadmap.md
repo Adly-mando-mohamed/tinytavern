@@ -139,6 +139,9 @@ Status date: 2026-12-05
 
 ## Latest source-review changes (2026-12-05)
 
+- Serialized `getRandomQuestion` / `getRandomPrompt` selection with each bank's queue, and serialized the shared reply factory's public `getEntries` initialization/migration read. Internal mutations now call its private unlocked reader while already inside the queue, avoiding nested-queue deadlocks.
+- Connected the returning-message path in `ChatScreen` to the opening-message library: when a character's last saved message is at least 12 hours old, the screen may append a return/resume greeting selected from the library, while preserving character variable replacement and romantic-tag gating. This threshold is a source-level product rule and requires validation for repeat launches, timezone/date parsing, and concurrent loads.
+
 - Added serialized operations to the conversation-question bank, teaching-question bank, and opening-message library. Reads that may seed or migrate data now run through the same service-local queue as mutations; internal operations use private unlocked readers to avoid queue re-entry/deadlock.
 - Added best-effort rollback for attachment files created earlier in a multi-file copy when a later copy fails. Rollback only deletes files created by the failed operation.
 - Added character-switch generation guards to chat history loading and in-flight local replies. Completed replies are saved to the originating character ID even if the user switches characters before the reply finishes; stale results do not overwrite the active character's UI state.
