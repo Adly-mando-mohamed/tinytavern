@@ -143,6 +143,7 @@ export class ConversationLibraryService {
   }
 
   static async importOpeningMessages(json: string): Promise<number> {
+    if (json.length > 2_000_000) throw new Error('ملف الاستيراد أكبر من الحد المسموح به (2 ميجابايت).');
     const imported: unknown = JSON.parse(json);
     if (!Array.isArray(imported)) throw new Error('ملف الاستيراد لازم يكون قائمة رسائل.');
     if (imported.length > 500) throw new Error('ملف الاستيراد كبير جدًا؛ الحد الأقصى 500 رسالة في المرة الواحدة.');
