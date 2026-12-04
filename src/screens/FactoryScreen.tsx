@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, IconButton, Paragraph, Title } from 'react-native-paper';
 import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
+import { ConversationLibraryPanel } from '../components/ConversationLibraryPanel';
 import { ConversationQuestionBankPanel } from '../components/ConversationQuestionBankPanel';
 import { TeachingQuestionBankPanel } from '../components/TeachingQuestionBankPanel';
 import { TeachingSuggestionReviewPanel } from '../components/TeachingSuggestionReviewPanel';
@@ -13,7 +14,7 @@ interface Props {
   navigation: any;
 }
 
-type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions' | 'suggestions' | 'usage';
+type FactorySection = 'home' | 'library' | 'openings' | 'conversationQuestions' | 'teachingQuestions' | 'suggestions' | 'usage';
 
 export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [section, setSection] = useState<FactorySection>('home');
@@ -40,13 +41,15 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : section === 'suggestions' ? 'مقترحات تحتاج مراجعة' : section === 'usage' ? 'استخدام الشخصيات' : 'Read my mind! 📚'}
+          {section === 'library' ? 'مكتبة المعرفة' : section === 'openings' ? 'رسائل البداية' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : section === 'suggestions' ? 'مقترحات تحتاج مراجعة' : section === 'usage' ? 'استخدام الشخصيات' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
 
       {section === 'library' ? (
         <ReplyFactoryPanel />
+      ) : section === 'openings' ? (
+        <ConversationLibraryPanel />
       ) : section === 'conversationQuestions' ? (
         <ConversationQuestionBankPanel />
       ) : section === 'teachingQuestions' ? (
@@ -105,6 +108,17 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
                 <Paragraph style={styles.sectionDescription}>إضافة وتعديل الكلمات والردود والموضوعات والمعلومات.</Paragraph>
               </View>
               <IconButton icon="chevron-left" onPress={() => setSection('library')} />
+            </Card.Content>
+          </Card>
+
+          <Card style={styles.sectionCard} onPress={() => setSection('openings')}>
+            <Card.Content style={styles.sectionContent}>
+              <View style={styles.sectionIcon}><IconButton icon="message-text-outline" size={25} /></View>
+              <View style={styles.sectionText}>
+                <Title style={styles.sectionName}>رسائل البداية</Title>
+                <Paragraph style={styles.sectionDescription}>إدارة الرسائل الافتتاحية للشخصيات في قسم مستقل عن الردود وأسئلة المحادثة.</Paragraph>
+              </View>
+              <IconButton icon="chevron-left" onPress={() => setSection('openings')} />
             </Card.Content>
           </Card>
 
