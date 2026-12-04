@@ -23,6 +23,7 @@ fi
 echo
 echo "[1/3] Generating native Android project (Expo prebuild)"
 npx expo prebuild --platform android
+node scripts/enable-debug-js-bundle.cjs
 
 # Termux uses its native aapt2 wrapper when available; keep any existing
 # project-specific override untouched.
