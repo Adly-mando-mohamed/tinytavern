@@ -27,8 +27,7 @@ export class ConversationQuestionBankService {
       .flatMap(entry => entry.replies.map(reply => ({ entry, reply })))
       .filter(({ entry, reply }) =>
         this.LEGACY_IDS.test(reply.id) ||
-        (entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال') &&
-          reply.origin === 'built_in')
+        entry.normalizedTrigger === ReplyFactoryService.normalize('اسألني سؤال')
       )
       .map(({ reply }) => ({
         id: reply.id,
@@ -36,7 +35,9 @@ export class ConversationQuestionBankService {
         isEnabled: reply.isEnabled !== false && (reply.status === undefined || reply.status === 'approved'),
         createdAt: reply.createdAt,
         updatedAt: reply.createdAt,
-        origin: reply.origin === 'built_in' ? 'built_in' as const : 'legacy_migrated' as const,
+        origin: reply.origin === 'built_in' ? 'built_in' as const
+          : reply.origin === 'user_taught' || reply.origin === 'editor_created' ? 'user_created' as const
+          : 'legacy_migrated' as const,
       }));
     await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(legacy));
     return legacy;
