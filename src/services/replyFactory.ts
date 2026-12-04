@@ -297,9 +297,9 @@ export class ReplyFactoryService {
           schemaVersion: 1,
           replies: entry.replies.map(reply => ({
             ...reply,
-            origin: reply.origin || (reply.id.startsWith('reply_seed_') ? 'built_in' : 'legacy_unclassified'),
+            origin: reply.origin || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'built_in' : 'legacy_unclassified'),
             status: reply.status || 'approved',
-            sourceLabel: reply.sourceLabel || (reply.id.startsWith('reply_seed_') ? 'رد أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
+            sourceLabel: reply.sourceLabel || (reply.id.startsWith('reply_seed_') || reply.id.startsWith('reply_question_v4_') ? 'محتوى أساسي مدمج بالتطبيق' : 'رد قديم محفوظ قبل إضافة بيانات المصدر'),
             schemaVersion: 1,
           })),
         }));
@@ -355,6 +355,11 @@ export class ReplyFactoryService {
               text: questions[index],
               attachments: [],
               createdAt: now,
+              origin: 'built_in',
+              status: 'approved',
+              sourceLabel: 'سؤال محادثة أساسي مدمج بالتطبيق',
+              reviewedAt: now,
+              schemaVersion: 1,
             });
           }
           questionEntry.updatedAt = now;
