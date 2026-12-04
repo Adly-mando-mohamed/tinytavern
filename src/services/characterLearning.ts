@@ -59,33 +59,44 @@ export class CharacterLearningService {
     await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
 
     const saved: MessageAttachment[] = [];
-    for (let index = 0; index < assets.length; index += 1) {
-      const asset = assets[index];
-      const sourceName = asset.fileName || asset.uri.split('/').pop() || '';
-      const sourceExtension = sourceName.includes('.') ? sourceName.split('.').pop() : '';
-      const mimeType = asset.mimeType || undefined;
-      const mimeExtension = mimeType === 'image/gif' ? 'gif'
-        : mimeType === 'image/png' ? 'png'
-        : mimeType === 'image/webp' ? 'webp'
-        : mimeType === 'image/jpeg' ? 'jpg'
-        : '';
-      const extension = (sourceExtension && /^[a-z0-9]{1,5}$/i.test(sourceExtension)
-        ? sourceExtension.toLowerCase()
-        : mimeExtension) || 'jpg';
-      const id = Date.now() + '_' + index + '_' + Math.random().toString(36).slice(2, 8);
-      const fileName = id + '.' + extension;
-      const destination = directory + fileName;
+    try {
+      for (let index = 0; index < assets.length; index += 1) {
+        const asset = assets[index];
+        const sourceName = asset.fileName || asset.uri.split('/').pop() || '';
+        const sourceExtension = sourceName.includes('.') ? sourceName.split('.').pop() : '';
+        const mimeType = asset.mimeType || undefined;
+        const mimeExtension = mimeType === 'image/gif' ? 'gif'
+          : mimeType === 'image/png' ? 'png'
+          : mimeType === 'image/webp' ? 'webp'
+          : mimeType === 'image/jpeg' ? 'jpg'
+          : '';
+        const extension = (sourceExtension && /^[a-z0-9]{1,5}$/i.test(sourceExtension)
+          ? sourceExtension.toLowerCase()
+          : mimeExtension) || 'jpg';
+        const id = Date.now() + '_' + index + '_' + Math.random().toString(36).slice(2, 8);
+        const fileName = id + '.' + extension;
+        const destination = directory + fileName;
 
-      await FileSystem.copyAsync({ from: asset.uri, to: destination });
-      saved.push({
-        id,
-        uri: destination,
-        fileName,
-        mimeType: mimeType || (extension === 'gif' ? 'image/gif' : undefined),
-        type: extension === 'gif' || mimeType === 'image/gif' ? 'gif' : 'image',
-      });
+        await FileSystem.copyAsync({ from: asset.uri, to: destination });
+        saved.push({
+          id,
+          uri: destination,
+          fileName,
+          mimeType: mimeType || (extension === 'gif' ? 'image/gif' : undefined),
+          type: extension === 'gif' || mimeType === 'image/gif' ? 'gif' : 'image',
+        });
+      }
+      return saved;
+    } catch (error) {
+      await Promise.all(saved.map(async attachment => {
+        try {
+          await FileSystem.deleteAsync(attachment.uri, { idempotent: true });
+        } catch {
+          // Preserve the original copy error; cleanup is best-effort.
+        }
+      }));
+      throw error;
     }
-    return saved;
   }
 
   static async copyAttachmentsToShared(attachments: MessageAttachment[]): Promise<MessageAttachment[]> {
@@ -94,20 +105,33 @@ export class CharacterLearningService {
     if (!documentDirectory) throw new Error('App document storage is unavailable.');
     const sharedDirectory = documentDirectory + 'character_learning/__shared__/';
     const copied: MessageAttachment[] = [];
+    const newlyCreated: MessageAttachment[] = [];
 
-    for (const attachment of attachments) {
-      if (attachment.uri.startsWith(sharedDirectory)) {
-        copied.push(attachment);
-        continue;
+    try {
+      for (const attachment of attachments) {
+        if (attachment.uri.startsWith(sharedDirectory)) {
+          copied.push(attachment);
+          continue;
+        }
+        const [saved] = await this.savePickedAttachments('__shared__', [{
+          uri: attachment.uri,
+          fileName: attachment.fileName,
+          mimeType: attachment.mimeType,
+        }]);
+        copied.push(saved);
+        newlyCreated.push(saved);
       }
-      const [saved] = await this.savePickedAttachments('__shared__', [{
-        uri: attachment.uri,
-        fileName: attachment.fileName,
-        mimeType: attachment.mimeType,
-      }]);
-      copied.push(saved);
+      return copied;
+    } catch (error) {
+      await Promise.all(newlyCreated.map(async attachment => {
+        try {
+          await FileSystem.deleteAsync(attachment.uri, { idempotent: true });
+        } catch {
+          // Preserve the original copy error; cleanup is best-effort.
+        }
+      }));
+      throw error;
     }
-    return copied;
   }
 
   static async saveCorrection(
