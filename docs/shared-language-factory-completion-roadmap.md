@@ -80,6 +80,7 @@ Status date: 2026-12-04
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
 - [ ] Keep per-character private memory isolated; no cross-character leakage.
 - [ ] Preserve independent image generation and the interactive-book provider path.
+- [ ] Before device verification, review external service endpoints: `CharacterCardsBrowserService` still hard-codes an ngrok-free host, and the image-generator default is also an ngrok URL; no durable replacement endpoint is documented, so do not guess one.
 
 ### E. Library UX and lifecycle
 - [x] Add a dedicated Read my mind! dashboard shortcut and Factory route; move both reply-factory management and the separate opening-message library out of Provider Settings, leaving Settings focused on providers (source-level; not runtime-tested).
