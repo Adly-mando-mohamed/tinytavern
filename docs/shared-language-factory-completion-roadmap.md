@@ -66,6 +66,7 @@ Status date: 2026-12-04
 - [x] Add a management panel under Read my mind! and route explicit "اسألني سؤال" requests to enabled conversation questions.
 - [x] Exclude migrated conversation questions and their old trigger from ordinary shared-reply matching.
 - [x] Hide the legacy `اسألني سؤال` trigger from the shared-reply library and its dashboard count so users do not mistake the migrated question bank for ordinary shared replies or delete it before migration.
+- [x] Reserve `اسألني سؤال` for the conversation-question bank and reject new shared replies or trigger edits using that special trigger (source-level; not runtime-tested).
 - [x] Build a separate teaching-question bank with its own storage, editable prompt templates, enable/disable/delete controls, and `{{input}}` substitution; keep it distinct from conversation questions and unknown-input prompts (source-level; not runtime-tested).
 - [x] Complete explicit teaching flow in the chat bubble: preview proposed response, require shared vs current-character scope selection, and tag shared teaching answers as user_taught. Personal-looking content is blocked from shared storage and can be saved privately or rewritten as general content.
 - [x] Check both the proposed trigger and response before shared teaching; when either looks personal, offer the private-character save path instead of only showing a generic save error (source-level; not runtime-tested).
