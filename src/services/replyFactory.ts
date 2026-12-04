@@ -668,7 +668,7 @@ export class ReplyFactoryService {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
-    const entries = await this.readEntries();
+    const entries = await this.getEntries();
     const isUsable = (entry: FactoryEntry, reply: FactoryReply) =>
       entry.normalizedTrigger !== this.normalize('اسألني سؤال') &&
       entry.status !== 'draft' && entry.status !== 'pending_review' && entry.status !== 'disabled' && entry.status !== 'archived' &&
