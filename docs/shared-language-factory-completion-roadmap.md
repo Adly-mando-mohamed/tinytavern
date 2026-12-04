@@ -173,3 +173,5 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [x] Make opening-message category selection follow the caller's actual chat-history state rather than a persistent 'opened before' flag. Clearing a character's chat therefore starts with a new-chat greeting instead of incorrectly forcing a return/resume greeting (source-level; runtime verification pending).
 
 - [x] Persist a selected return greeting before publishing it to the visible chat, and retain the previously loaded message history if greeting persistence fails instead of blanking the conversation (source-level; runtime verification pending).
+
+- [x] Make the suggestion-review approval button label accurately distinguish approving a reply under an already-approved entry from approving a reply alone while its parent remains draft/pending/disabled/archived; do not imply that the parent is activated (source-level; runtime verification pending).
