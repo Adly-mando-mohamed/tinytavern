@@ -76,7 +76,7 @@ This is a source review and design plan only. No tests or APK build were run.
 3. Split conversation questions from teaching prompts at the data/service layer.
 4. Add suggestion review and explicit shared/private scope selection.
 5. Add character usage view without exposing private memory.
-6. Refactor Settings navigation only after the dedicated factory route is in place.
+6. Complete: keep Provider Settings limited to Book AI and Image Provider; expose reply factory and opening messages from the dedicated Factory route.
 7. Run tests/build and verify RTL, keyboard, scrolling, and performance only after explicit user approval.
 
 No tests, builds, APK installation, or branch merge are authorized by this plan.
