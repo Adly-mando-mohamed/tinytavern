@@ -11,6 +11,7 @@ on:
       - "package-lock.json"
       - "src/**"
       - "assets/**"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -68,14 +69,19 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Enable embedded JavaScript bundle in debug APK
+        run: node scripts/enable-debug-js-bundle.cjs
+
       - name: Build installable debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK and calculate checksum
         run: |
+          set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle$'
           ls -lh "$APK"
           sha256sum "$APK" | tee android-debug-apk.sha256
 
