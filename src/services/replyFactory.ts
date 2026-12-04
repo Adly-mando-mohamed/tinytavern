@@ -181,7 +181,7 @@ export class ReplyFactoryService {
     return result;
   }
 
-  private static async readEntries(key: string): Promise<FactoryEntry[]> {
+  private static async readStoredEntries(key: string): Promise<FactoryEntry[]> {
     const raw = await AsyncStorage.getItem(key);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) throw new Error('Shared reply factory data is invalid.');
@@ -417,7 +417,7 @@ export class ReplyFactoryService {
       schemaVersion: 1,
     }));
     if (raw) {
-      const loadedCurrent = await this.readEntries(this.ENTRIES_KEY);
+      const loadedCurrent = await this.readStoredEntries(this.ENTRIES_KEY);
       const deletedStarterIds = await this.getDeletedStarterIds();
       const current = loadedCurrent
         .filter(entry => !deletedStarterIds.has(entry.id))
@@ -821,7 +821,7 @@ export class ReplyFactoryService {
 
     const key = this.privateKey(characterId);
     return this.enqueue(async () => {
-      const entries = await this.readEntries(key);
+      const entries = await this.readStoredEntries(key);
       const now = new Date().toISOString();
       const reply: FactoryReply = {
         id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
@@ -858,7 +858,7 @@ export class ReplyFactoryService {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
-    const privateEntries = await this.enqueue(() => this.readEntries(this.privateKey(characterId)));
+    const privateEntries = await this.enqueue(() => this.readStoredEntries(this.privateKey(characterId)));
     const privateEntry = privateEntries.find(item =>
       item.replies.length > 0 &&
       (item.normalizedTrigger === normalized ||
