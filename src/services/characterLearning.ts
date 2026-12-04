@@ -88,6 +88,27 @@ export class CharacterLearningService {
     return saved;
   }
 
+  static async copyAttachmentsToShared(attachments: MessageAttachment[]): Promise<MessageAttachment[]> {
+    const documentDirectory = FileSystem.documentDirectory;
+    if (!documentDirectory) throw new Error('App document storage is unavailable.');
+    const sharedDirectory = documentDirectory + 'character_learning/__shared__/';
+    const copied: MessageAttachment[] = [];
+
+    for (const attachment of attachments) {
+      if (attachment.uri.startsWith(sharedDirectory)) {
+        copied.push(attachment);
+        continue;
+      }
+      const [saved] = await this.savePickedAttachments('__shared__', [{
+        uri: attachment.uri,
+        fileName: attachment.fileName,
+        mimeType: attachment.mimeType,
+      }]);
+      copied.push(saved);
+    }
+    return copied;
+  }
+
   static async saveCorrection(
     characterId: string,
     prompt: string,
