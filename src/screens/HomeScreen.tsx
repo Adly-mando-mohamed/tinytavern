@@ -203,7 +203,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             resizeMode="cover"
             fadeDuration={0}
           />
-          <Title style={styles.topNavTitle}>Tiny Tavern</Title>
+          <Title style={styles.topNavTitle}>Frog</Title>
         </View>
         <Menu
           visible={menuVisible}
