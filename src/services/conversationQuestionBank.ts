@@ -13,6 +13,8 @@ export interface ConversationQuestion {
 export class ConversationQuestionBankService {
   private static readonly STORAGE_KEY = 'conversation_question_bank_v1';
   private static readonly LEGACY_IDS = /^reply_question_v4_\d+$/;
+  private static readonly MIGRATION_VERSION_KEY = 'conversation_question_bank_migration_version';
+  private static readonly MIGRATION_VERSION = '2';
   private static readonly DELETED_LEGACY_IDS_KEY = 'conversation_question_bank_deleted_legacy_ids_v1';
 
   private static async getDeletedLegacyIds(): Promise<Set<string>> {
@@ -25,20 +27,10 @@ export class ConversationQuestionBankService {
     return new Set(parsed as string[]);
   }
 
-  static async getQuestions(): Promise<ConversationQuestion[]> {
-    const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) throw new Error('بيانات بنك أسئلة المحادثة غير صالحة.');
-      const deletedIds = await this.getDeletedLegacyIds();
-      const questions = (parsed as ConversationQuestion[]).filter(item => !deletedIds.has(item.id));
-      if (questions.length !== parsed.length) {
-        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
-      }
-      return questions;
-    }
-
-    const deletedIds = await this.getDeletedLegacyIds();
+  private static async mergeLegacyQuestions(
+    existing: ConversationQuestion[],
+    deletedIds: Set<string>
+  ): Promise<ConversationQuestion[]> {
     const entries = await ReplyFactoryService.getEntries();
     const legacy = entries
       .flatMap(entry => entry.replies.map(reply => ({ entry, reply })))
@@ -59,8 +51,43 @@ export class ConversationQuestionBankService {
           : reply.origin === 'user_taught' || reply.origin === 'editor_created' ? 'user_created' as const
           : 'legacy_migrated' as const,
       }));
-    await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(legacy));
-    return legacy;
+
+    const ids = new Set(existing.map(item => item.id));
+    const normalizedTexts = new Set(existing.map(item => ReplyFactoryService.normalize(item.text)));
+    const merged = [...existing];
+    for (const question of legacy) {
+      const normalized = ReplyFactoryService.normalize(question.text);
+      if (ids.has(question.id) || normalizedTexts.has(normalized)) continue;
+      ids.add(question.id);
+      normalizedTexts.add(normalized);
+      merged.push(question);
+    }
+    return merged;
+  }
+
+  static async getQuestions(): Promise<ConversationQuestion[]> {
+    const raw = await AsyncStorage.getItem(this.STORAGE_KEY);
+    const deletedIds = await this.getDeletedLegacyIds();
+    if (raw !== null) {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error('بيانات بنك أسئلة المحادثة غير صالحة.');
+      const original = parsed as ConversationQuestion[];
+      let questions = original.filter(item => !deletedIds.has(item.id));
+      const migrationVersion = await AsyncStorage.getItem(this.MIGRATION_VERSION_KEY);
+      if (migrationVersion !== this.MIGRATION_VERSION) {
+        questions = await this.mergeLegacyQuestions(questions, deletedIds);
+        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+        await AsyncStorage.setItem(this.MIGRATION_VERSION_KEY, this.MIGRATION_VERSION);
+      } else if (questions.length !== original.length) {
+        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(questions));
+      }
+      return questions;
+    }
+
+    const initial = await this.mergeLegacyQuestions([], deletedIds);
+    await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(initial));
+    await AsyncStorage.setItem(this.MIGRATION_VERSION_KEY, this.MIGRATION_VERSION);
+    return initial;
   }
 
   static async addQuestion(text: string): Promise<ConversationQuestion> {
