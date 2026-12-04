@@ -1187,6 +1187,11 @@ const styles = StyleSheet.create({
     maxHeight: 72,
     backgroundColor: '#fff',
   },
+  replyCount: {
+    color: BookColors.onSurfaceVariant,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   inlineTeachingButton: {
     alignSelf: 'flex-end',
     minHeight: 30,
