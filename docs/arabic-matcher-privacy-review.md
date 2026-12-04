@@ -14,7 +14,7 @@ Status: source inspection only. No tests, type-check, build, or device verificat
 - Both shared trigger and response are checked by the personal-content heuristic. The legacy pending-prompt helper was also changed to use the review queue.
 - Generic conversation openers such as `عندي فكرة` and `عندي سؤال` are exempted only when used as triggers; personal-looking response text and other `عندي ...` disclosures remain subject to the privacy heuristic.
 - The same privacy guard is reapplied when editing shared triggers/replies and when approving an entry or reply lifecycle status; a later edit cannot bypass the original shared-teaching check.
-- The v6 starter migration rechecks non-built-in legacy shared entries/replies. Personal-looking legacy content that was still active is moved to `pending_review`; explicitly disabled/archived states and built-in starter material are preserved.
+- The v6 starter migration rechecks legacy shared triggers and custom replies, including edits made to built-in entries. Personal-looking active content is moved to `pending_review`; explicitly disabled/archived states and unmodified built-in starter replies are preserved.
 - Chat-edit attachments are saved under the current character's media directory. When an edited reply is explicitly submitted to the shared library, its media is copied into the shared directory rather than retaining a path inside that character's private folder.
 - Ordinary unmatched user messages are not automatically stored as learned content; the teaching UI requires a separate proposed response and explicit scope selection.
 - Editing a previously shared assistant reply also creates a pending-review suggestion; it no longer bypasses the shared approval queue.
