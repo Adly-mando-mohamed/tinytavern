@@ -110,7 +110,7 @@ export class ReplyFactoryService {
   // would misclassify ordinary words such as "معلش".
   private static isNegationToken(word: string): boolean {
     return [
-      'مش', 'موش', 'مفيش', 'مبقاش', 'مبقتش', 'معدش', 'معدتش', 'ابدا',
+      'مش', 'موش', 'مفيش', 'مبقاش', 'مبقتش', 'معدش', 'معدتش',
       'مبحبش', 'بحبش', 'معرفش', 'مقدرش', 'مفهمتش', 'منفعش', 'مشفتش',
       'مروحتش', 'مجيتش', 'مقولتش', 'مسمعتش', 'مكلتش', 'مشربتش',
       'معنديش', 'معندوش', 'معندهاش', 'مستحملش', 'مشتغلتش', 'مذاكرتش',
@@ -152,7 +152,7 @@ export class ReplyFactoryService {
 
   private static splitPolarityClauses(value: string): string[] {
     return value
-      .split(/[،,;؛.!؟?\n]+|\s+(?:بس|لكن|انما)\s+/)
+      .split(/[،,;؛.!؟?\n]+|\s+(?:بس|لكن|انما|مع\s+ذلك)\s+/)
       .map(clause => this.normalize(clause))
       .filter(Boolean);
   }
