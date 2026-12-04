@@ -31,6 +31,7 @@ import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { ProviderType, AIModel, AppSettings, OpenRouterModel, OllamaModel, OpenAIModel } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
+import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
 
 interface Props {
   navigation: any;
@@ -60,7 +61,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [testingImageGen, setTestingImageGen] = useState(false);
   
   // Tab state
-  const [activeTab, setActiveTab] = useState<'llm' | 'image'>('llm');
+  const [activeTab, setActiveTab] = useState<'factory' | 'llm' | 'image'>('factory');
 
   useEffect(() => {
     loadSettings();
@@ -476,7 +477,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           size={24}
           onPress={() => navigation.navigate('Chat')}
         />
-        <Title style={styles.headerTitle}>Providers</Title>
+        <Title style={styles.headerTitle}>{activeTab === 'factory' ? 'مصنع الردود' : 'Providers'}</Title>
         <View style={styles.headerPlaceholder} />
       </View>
 
@@ -486,7 +487,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           <Title style={styles.statusTitle}>Current Configuration</Title>
           
           <View style={styles.statusSection}>
-            <Paragraph style={styles.statusLabel}>LLM Provider:</Paragraph>
+            <Paragraph style={styles.statusLabel}>Book AI Provider:</Paragraph>
             <Paragraph style={styles.statusValue}>
               {getCurrentLLMStatus()}
             </Paragraph>
@@ -505,12 +506,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       <View style={styles.tabContainer}>
         <SegmentedButtons
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as 'llm' | 'image')}
+          onValueChange={(value) => setActiveTab(value as 'factory' | 'llm' | 'image')}
           buttons={[
             {
+              value: 'factory',
+              label: 'مصنع الردود',
+              icon: 'book-edit',
+            },
+            {
               value: 'llm',
-              label: 'LLM Provider',
-              icon: 'brain',
+              label: 'Book AI',
+              icon: 'book-open-variant',
             },
             {
               value: 'image',
@@ -527,12 +533,14 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.contentContainer}>
-          {/* LLM Provider Tab */}
+          {activeTab === 'factory' && <ReplyFactoryPanel />}
+
+          {/* Book AI Provider Tab (kept for interactive books) */}
           {activeTab === 'llm' && (
             <ScrollView style={styles.tabContent} contentContainerStyle={styles.scrollContent}>
               <Card style={styles.card}>
                 <Card.Content>
-                  <Title>LLM Provider Configuration</Title>
+                  <Title>Book AI Provider Configuration</Title>
                   <Paragraph style={styles.description}>
                     Choose your preferred AI provider and configure settings.
                   </Paragraph>
