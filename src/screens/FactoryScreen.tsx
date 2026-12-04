@@ -5,6 +5,7 @@ import { Button, Card, IconButton, Paragraph, Title } from 'react-native-paper';
 import { ReplyFactoryPanel } from '../components/ReplyFactoryPanel';
 import { ConversationQuestionBankPanel } from '../components/ConversationQuestionBankPanel';
 import { TeachingQuestionBankPanel } from '../components/TeachingQuestionBankPanel';
+import { TeachingSuggestionReviewPanel } from '../components/TeachingSuggestionReviewPanel';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { BookColors, BookTypography } from '../styles/theme';
 
@@ -12,7 +13,7 @@ interface Props {
   navigation: any;
 }
 
-type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions';
+type FactorySection = 'home' | 'library' | 'conversationQuestions' | 'teachingQuestions' | 'suggestions';
 
 export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
   const [section, setSection] = useState<FactorySection>('home');
@@ -39,7 +40,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           iconColor={BookColors.onSurface}
         />
         <Title style={styles.headerTitle}>
-          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : 'Read my mind! 📚'}
+          {section === 'library' ? 'مكتبة المعرفة' : section === 'conversationQuestions' ? 'بنك أسئلة المحادثة' : section === 'teachingQuestions' ? 'بنك أسئلة التعليم' : section === 'suggestions' ? 'مقترحات تحتاج مراجعة' : 'Read my mind! 📚'}
         </Title>
         <View style={styles.headerSpacer} />
       </View>
@@ -50,6 +51,8 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
         <ConversationQuestionBankPanel />
       ) : section === 'teachingQuestions' ? (
         <TeachingQuestionBankPanel />
+      ) : section === 'suggestions' ? (
+        <TeachingSuggestionReviewPanel />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Card style={styles.introCard}>
@@ -104,13 +107,14 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
             </Card.Content>
           </Card>
 
-          <Card style={styles.sectionCard}>
+          <Card style={styles.sectionCard} onPress={() => setSection('suggestions')}>
             <Card.Content style={styles.sectionContent}>
               <View style={styles.sectionIcon}><IconButton icon="inbox-arrow-down-outline" size={25} /></View>
               <View style={styles.sectionText}>
                 <Title style={styles.sectionName}>مقترحات تحتاج مراجعة</Title>
-                <Paragraph style={styles.sectionDescription}>لن تُضاف أي إجابة يتعلمها التطبيق للمكتبة تلقائيًا؛ الاعتماد يظل بقرار منك.</Paragraph>
+                <Paragraph style={styles.sectionDescription}>راجع الردود التي اقترحها المستخدم قبل إتاحتها لكل الشخصيات.</Paragraph>
               </View>
+              <IconButton icon="chevron-left" onPress={() => setSection('suggestions')} />
             </Card.Content>
           </Card>
 
@@ -123,7 +127,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             </Card.Content>
           </Card>
-          <Paragraph style={styles.note}>الأقسام غير المتاحة بعد معروضة للتوضيح فقط، ولن تفتح شاشات فارغة.</Paragraph>
+          <Paragraph style={styles.note}>ذاكرة كل شخصية تظل خاصة بها. المقترحات المشتركة لا تصبح متاحة إلا بعد اعتمادها يدويًا.</Paragraph>
         </ScrollView>
       )}
     </SafeAreaView>
