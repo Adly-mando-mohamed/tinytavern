@@ -32,7 +32,8 @@ export class ConversationQuestionBankService {
       .map(({ reply }) => ({
         id: reply.id,
         text: reply.text,
-        isEnabled: reply.isEnabled !== false && (reply.status === undefined || reply.status === 'approved'),
+        isEnabled: (entry.status === undefined || entry.status === 'approved') &&
+          reply.isEnabled !== false && (reply.status === undefined || reply.status === 'approved'),
         createdAt: reply.createdAt,
         updatedAt: reply.createdAt,
         origin: reply.origin === 'built_in' ? 'built_in' as const
