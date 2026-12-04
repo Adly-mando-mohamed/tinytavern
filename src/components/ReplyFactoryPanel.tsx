@@ -76,7 +76,7 @@ export const ReplyFactoryPanel: React.FC = () => {
       Alert.alert('تم الحفظ', 'اتضاف الرد للمصنع وأصبح متاحًا لكل الشخصيات.');
     } catch (error) {
       console.error('Could not save factory reply:', error);
-      Alert.alert('خطأ', 'تعذر حفظ الرد. البيانات السابقة لم يتم حذفها.');
+      Alert.alert('خطأ', error instanceof Error ? error.message : 'تعذر حفظ الرد. البيانات السابقة لم يتم حذفها.');
     } finally {
       setSaving(false);
     }
