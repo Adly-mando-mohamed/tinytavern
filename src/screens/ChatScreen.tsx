@@ -30,6 +30,7 @@ import { replaceCharacterVariables } from '../utils/variableReplacement';
 import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
 import { ReplyFactoryService } from '../services/replyFactory';
+import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
 
 interface Props {
@@ -192,11 +193,20 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
       let replyScope: 'shared' | 'character' | undefined;
       let needsTeaching = false;
 
-      const learnedReply = await ReplyFactoryService.findReply(
-        selectedCharacter.id,
-        userMessage.content
-      );
-      if (learnedReply) {
+      const normalizedUserMessage = ReplyFactoryService.normalize(userMessage.content);
+      if (['اسالني سؤال', 'اسال سؤال', 'اسالني'].includes(normalizedUserMessage)) {
+        const question = await ConversationQuestionBankService.getRandomQuestion();
+        responseContent = question?.text || 'لسه مفيش أسئلة محادثة مفعّلة. تقدر تضيف أسئلة من Read my mind! 📚.';
+      }
+
+      const learnedReply = responseContent
+        ? null
+        : await ReplyFactoryService.findReply(selectedCharacter.id, userMessage.content);
+      if (responseContent) {
+        setUnknownPrompt(null);
+        setTeachingMessageId(null);
+        setTeachingScope(null);
+      } else if (learnedReply) {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
           selectedCharacter.name,
