@@ -338,7 +338,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   const filteredModels = models.filter(model => {
     if (provider === 'openrouter' && showFreeOnly) {
-      return model.name.toLowerCase().includes('free');
+      return getModelName(model).toLowerCase().includes('free');
     }
     return true;
   });
