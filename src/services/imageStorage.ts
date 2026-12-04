@@ -117,13 +117,16 @@ export class ImageStorageService {
         const imageToDelete = images.find(img => img.id === imageId);
 
         if (imageToDelete) {
-          const fileInfo = await FileSystem.getInfoAsync(imageToDelete.uri);
-          if (fileInfo.exists) {
-            await FileSystem.deleteAsync(imageToDelete.uri);
-          }
-
           const updatedImages = images.filter(img => img.id !== imageId);
+          // Commit the metadata change first so a storage failure never leaves a
+          // deleted file referenced by the gallery index.
           await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
+          try {
+            const fileInfo = await FileSystem.getInfoAsync(imageToDelete.uri);
+            if (fileInfo.exists) await FileSystem.deleteAsync(imageToDelete.uri);
+          } catch (fileError) {
+            console.warn('Image metadata was removed, but file cleanup failed:', fileError);
+          }
         }
       } catch (error) {
         console.error('Error deleting image:', error);
@@ -161,12 +164,14 @@ export class ImageStorageService {
   static async clearAllImages(): Promise<void> {
     return this.enqueueMetadata(async () => {
       try {
+        // Clear the index first; a filesystem cleanup failure then leaves only
+        // unreferenced files instead of metadata pointing to missing images.
+        await AsyncStorage.removeItem(this.STORAGE_KEY);
         const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
         if (dirInfo.exists) {
           await FileSystem.deleteAsync(this.IMAGES_DIR);
           await FileSystem.makeDirectoryAsync(this.IMAGES_DIR, { intermediates: true });
         }
-        await AsyncStorage.removeItem(this.STORAGE_KEY);
       } catch (error) {
         console.error('Error clearing all images:', error);
         throw new Error('Failed to clear all images');
