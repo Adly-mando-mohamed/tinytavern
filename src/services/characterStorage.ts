@@ -239,10 +239,9 @@ export class CharacterStorageService {
       const characterName = characterData.name;
       // Imported metadata cannot silently grant adult-content permission.
       // The user must explicitly confirm the character in the editor.
-      const safeCharacterCard = {
-        ...characterCard,
-        data: { ...characterCard.data, adultContentEnabled: false },
-      };
+      const safeCharacterCard: CharacterCard = characterCard.spec === 'chara_card_v2'
+        ? { ...characterCard, data: { ...characterCard.data, adultContentEnabled: false } }
+        : { ...characterCard, data: { ...characterCard.data, adultContentEnabled: false } };
       
       // Save the original PNG as avatar
       const characterId = this.generateId();
