@@ -68,8 +68,8 @@ const buildResearchReply = (
   const sourceLabel = result.title.replace(/https?:\/\/\S+/gi, '').replace(/[\r\n]+/g, ' ').trim();
   const body = summary || 'ملقتش نص كفاية أقدر أعتمد عليه من نتيجة البحث دي.';
   const reply = sourceLabel
-    ? \`${intro}\n\n${body}\n\nالمصدر: ${sourceLabel}\`
-    : \`${intro}\n\n${body}\`;
+    ? `${intro}\n\n${body}\n\nالمصدر: ${sourceLabel}`
+    : `${intro}\n\n${body}`;
   return replaceCharacterVariables(reply, characterName, userName, botGender, userAddressGender);
 };
 
