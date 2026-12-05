@@ -342,6 +342,19 @@ export class BookStorageService {
     });
   }
 
+  // Select only a book that still exists, and persist that selection in the
+  // same shared lock used by deletion so a delayed tap cannot resurrect a
+  // deleted ID in app settings.
+  static async selectBook(bookId: string): Promise<StoredBook | null> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      const book = books.find(item => item.id === bookId);
+      if (!book) return null;
+      await StorageService.updateSettingsWhileLocked({ selectedBook: bookId });
+      return book;
+    });
+  }
+
   // Delete book and its isolated per-book conversation history.
   static async deleteBook(bookId: string): Promise<void> {
     let deletedBook: StoredBook | null = null;
@@ -373,13 +386,10 @@ export class BookStorageService {
     // so already-running UI continuations cannot recreate the deleted history.
     await StorageService.clearMessages(bookId);
 
-    const settings = await StorageService.getSettings();
-    if (settings?.selectedBook === bookId) {
-      try {
-        await StorageService.saveSettings({ ...settings, selectedBook: undefined });
-      } catch (error) {
-        console.warn('Deleted book selection could not be cleared from settings:', error);
-      }
+    try {
+      await StorageService.clearSelectedBookIfMatches(bookId);
+    } catch (error) {
+      console.warn('Deleted book selection could not be cleared from settings:', error);
     }
 
     await this.enqueue(async () => {
