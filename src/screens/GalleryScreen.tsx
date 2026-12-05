@@ -86,7 +86,7 @@ export const GalleryScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const result = await Share.share({
         url: image.uri,
-        message: `AI Generated Image: ${image.prompt}`,
+        message: `Image: ${image.prompt}`,
       });
       setImageMenuVisible(null); // Close menu
     } catch (error) {
@@ -98,7 +98,7 @@ export const GalleryScreen: React.FC<Props> = ({ navigation }) => {
   const clearAllImages = async () => {
     Alert.alert(
       'Clear All Images',
-      'Are you sure you want to delete all generated images? This action cannot be undone.',
+      'Are you sure you want to delete all saved images? This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
