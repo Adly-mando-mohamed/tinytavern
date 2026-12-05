@@ -112,6 +112,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
   const selectedSourceRef = useRef<string | null>(null);
   const attemptIdRef = useRef<string | null>(null);
   const completedRef = useRef(false);
+  const finishedRef = useRef(false);
   const [book, setBook] = useState<StoredBook | null>(null);
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<SearchCandidate[]>([]);
@@ -128,6 +129,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         const loaded = await BookStorageService.getBookById(bookId);
         if (!loaded?.story) throw new Error('بيانات القصة الجديدة مش موجودة.');
         const attemptId = `attempt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        attemptIdRef.current = attemptId;
         const updated = await BookStorageService.updateBook(bookId, {
           story: {
             ...loaded.story,
@@ -138,7 +140,6 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
           },
         });
         if (!active) return;
-        attemptIdRef.current = attemptId;
         setBook(updated);
         const query = StoryResearchService.buildQuery(updated.story!.intention);
         setSearchUrl(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
@@ -149,7 +150,26 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
       }
     };
     start();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      const attemptId = attemptIdRef.current;
+      if (attemptId && !finishedRef.current) {
+        void (async () => {
+          const latest = await BookStorageService.getBookById(bookId);
+          if (!latest?.story || latest.story.attemptId !== attemptId) return;
+          await BookStorageService.updateStoryPreparationForAttempt(
+            bookId,
+            attemptId,
+            {
+              ...latest.story,
+              status: 'needs_help',
+              attemptId: `abandoned_${Date.now()}`,
+              lastErrorCode: 'NAVIGATION_CANCELED',
+            }
+          );
+        })().catch(error => console.warn('Story preparation cleanup was skipped:', error));
+      }
+    };
   }, [bookId]);
 
   const finishPreparation = async (hints: StoryResearchHints, source: 'local' | 'browser') => {
@@ -163,6 +183,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         throw new Error('محاولة التجهيز دي اتلغت أو اتبدلت.');
       }
       await StoryPreparationService.prepare(book.id, hints, source, attemptIdRef.current || undefined);
+      finishedRef.current = true;
       navigation.replace('BookDetail', { bookId: book.id });
     } catch (error) {
       completedRef.current = false;
