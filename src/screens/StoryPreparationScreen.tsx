@@ -113,6 +113,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
   const attemptIdRef = useRef<string | null>(null);
   const completedRef = useRef(false);
   const finishedRef = useRef(false);
+  const screenActiveRef = useRef(true);
   const [book, setBook] = useState<StoredBook | null>(null);
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<SearchCandidate[]>([]);
@@ -123,6 +124,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
 
   useEffect(() => {
     let active = true;
+    screenActiveRef.current = true;
     const start = async () => {
       try {
         const loaded = await BookStorageService.getBookById(bookId);
@@ -151,6 +153,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     start();
     return () => {
       active = false;
+      screenActiveRef.current = false;
       const attemptId = attemptIdRef.current;
       if (attemptId && !finishedRef.current) {
         void (async () => {
@@ -186,8 +189,10 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
       navigation.replace('BookDetail', { bookId: book.id });
     } catch (error) {
       completedRef.current = false;
-      setErrorText(error instanceof Error ? error.message : 'تعذر تجهيز بداية القصة.');
-      setFinishing(false);
+      if (screenActiveRef.current) {
+        setErrorText(error instanceof Error ? error.message : 'تعذر تجهيز بداية القصة.');
+        setFinishing(false);
+      }
     }
   };
 
@@ -283,8 +288,10 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
       });
       navigation.replace('BookDetail', { bookId: book.id });
     } catch (error) {
-      setErrorText(error instanceof Error ? error.message : 'تعذر إلغاء التجهيز.');
-      setFinishing(false);
+      if (screenActiveRef.current) {
+        setErrorText(error instanceof Error ? error.message : 'تعذر إلغاء التجهيز.');
+        setFinishing(false);
+      }
     }
   };
 
