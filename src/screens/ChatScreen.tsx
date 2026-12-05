@@ -638,7 +638,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       // Check for a genuine public lookup before accepting a canned local reply.
       // This lets current facts take priority while keeping ordinary chat local.
       const supportIntent = classifyConversationSupportIntent(userMessage.content);
-      const searchStarted = responseContent
+      const searchNormalization = ReplyFactoryService.normalize(userMessage.content);
+      const searchTokens = searchNormalization.split(' ').filter(Boolean);
+      const searchIsAmbiguous = searchNormalization.length <= 2 ||
+        (searchTokens.length === 1 && searchNormalization.length <= 3) ||
+        /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(searchNormalization);
+      const searchStarted = responseContent || searchIsAmbiguous
         ? false
         : await startConversationSearch(
           userMessage.content,
