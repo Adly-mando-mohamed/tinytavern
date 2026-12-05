@@ -523,9 +523,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const messageIndex = messages.findIndex(msg => msg.id === editingMessage.id);
     const originalMessage = messages[messageIndex];
     if (messageIndex < 0 || !originalMessage) return;
+    const pairedAssistantSnapshot = messages[messageIndex + 1];
     const previousMessageAttachments = [
       ...(originalMessage.attachments || []),
-      ...(messages[messageIndex + 1]?.role === 'assistant' ? (messages[messageIndex + 1].attachments || []) : []),
+      ...(pairedAssistantSnapshot?.role === 'assistant' ? (pairedAssistantSnapshot.attachments || []) : []),
     ];
 
     let updatedMessages = messages.map(msg =>
