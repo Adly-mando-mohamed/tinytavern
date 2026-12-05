@@ -13,6 +13,7 @@ import { FactoryScreen } from './src/screens/FactoryScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { CharacterStorageService } from './src/services/characterStorage';
 import { BookStorageService } from './src/services/bookStorage';
+import { StorageService } from './src/utils/storage';
 
 // Import character screens
 import { CharacterManagementScreen } from './src/screens/CharacterManagementScreen';
@@ -49,9 +50,11 @@ export default function App() {
       console.error('Failed to initialize default character:', error);
     });
     
-    BookStorageService.initializeDefaultBook().catch((error) => {
-      console.error('Failed to initialize default book:', error);
-    });
+    BookStorageService.initializeDefaultBook()
+      .then(() => StorageService.getSettings())
+      .catch((error) => {
+        console.error('Failed to initialize default book or migrate local settings:', error);
+      });
   }, []);
 
   // Handle navigation state changes
