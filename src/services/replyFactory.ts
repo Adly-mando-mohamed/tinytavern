@@ -918,6 +918,8 @@ export class ReplyFactoryService {
     const key = this.privateKey(characterId);
     return this.enqueue(async () => {
       const entries = await this.readStoredEntries(key);
+      const existingEntry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
+      const previousAttachments = existingEntry?.replies.flatMap(item => item.attachments || []) || [];
       const now = new Date().toISOString();
       const reply: FactoryReply = {
         id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
@@ -943,6 +945,7 @@ export class ReplyFactoryService {
         entries.unshift(entry);
       }
       await AsyncStorage.setItem(key, JSON.stringify(entries));
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
       return entry;
     });
   }
