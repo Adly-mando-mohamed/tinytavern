@@ -1,7 +1,9 @@
 name: JavaScript validation
 
 on:
-  # Manual-only until the user approves the final verification/build phase.
+  push:
+    branches:
+      - integration/frog-device-test
   workflow_dispatch:
 
 permissions:
