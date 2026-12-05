@@ -486,7 +486,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
       const learnedReply = responseContent
         ? null
-        : await ReplyFactoryService.findReply(selectedCharacter.id, userMessage.content);
+        : await ReplyFactoryService.findReply(
+          selectedCharacter.id,
+          userMessage.content,
+          selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
+        );
       if (responseContent) {
         if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
         if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
