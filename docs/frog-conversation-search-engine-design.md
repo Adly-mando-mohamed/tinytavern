@@ -685,100 +685,61 @@ The review interface must make the knowledge scope visible before the user takes
 
 These are design acceptance criteria, not completed implementation or test results.
 
-## 12.4 Context-driven image requests — explicit intent, never automatic
+## 12.4 Context-driven image retrieval — explicit requests and conversation-led media
 
-Image retrieval is a conversational response capability, not an automatic decoration or a side effect of intimate/adult dialogue. The user's clarification is that Frog must understand what the user wants to see from their words and the surrounding conversation, then provide an appropriate conversational reply and, only when clearly requested, a relevant image.
+Images and GIFs are part of Frog's conversational experience. Retrieval is not restricted to non-explicit imagery and is not limited to cases where the user types an explicit "show me" command. The selected media should fit the actual conversation, the active character's style, and the user's media preferences.
 
-### Intent resolution
+### Intent and context resolution
 
-- Merely discussing romance, intimacy, sex, bodies, or adult topics does not authorize image search or image display.
-- The image path is eligible only when the user's message and bounded relevant dialogue context express an actual request to see/find/show an image (for example, a clear "show me ..." request).
-- Resolve the requested subject, desired image type, and conversational purpose from the current message plus a bounded context snapshot; do not classify from isolated keywords alone.
-- Distinguish text-only intimate conversation from an image request. A request for an explanation, description, flirtatious reply, or continuation remains text-only unless the user clearly asks to see an image.
-- If the request is ambiguous (unclear referent, subject, or whether an image is wanted), ask one concise clarification instead of searching or guessing.
-- If the user changes topic, withdraws the request, or cancels, stop image navigation and discard transient candidates.
+- Support two complementary paths: (1) an explicit user request to find/show an image or GIF, and (2) contextual media accompaniment when the conversation makes a fitting image or GIF a natural part of the character's reply.
+- Contextual accompaniment may be relevant during ordinary, romantic, intimate, or adult conversation. Do not force adult conversation to remain text-only and do not classify every adult turn as a request for media; use the meaning and recent relevant context together.
+- Resolve the subject, scene, mood, visual style, and media type from the current turn plus a small bounded context snapshot. A single keyword must not decide the result.
+- Respect the active character's independent shy/bold style when deciding how and when media accompanies a reply. Style changes presentation and initiative; it must not silently disable an entire subject category.
+- Respect the user's media preferences. Provide controls to disable contextual media or adjust its frequency/type if desired, but do not impose an arbitrary app-wide rule that images must be rare or that adult-context media is always excluded.
+- If an explicit request has an unclear subject or referent, ask one concise clarification. If contextual accompaniment is uncertain, simply continue naturally without forcing an image.
+- A stop request, topic change, character switch, chat clear, or cancellation invalidates the active lookup and prevents late media from appearing.
 
-### Candidate relevance and response composition
+### Search and candidate matching
 
-- Compose the image query from the minimum necessary interpretation of the user's explicit request and context; do not send the full transcript or unrelated personal details to a search engine.
-- Search through the approved in-app browser flow; do not introduce a search API, API key, or hosted image-search SDK.
-- Evaluate candidate relevance against the requested subject, scene/type, context, and the user's stated constraints. Do not return a merely keyword-matching but contextually wrong image.
-- Frog's text response should acknowledge the user's actual request naturally and accompany the image only when a suitable candidate is available. Do not claim an image matches when confidence is low.
-- If no suitable image is found, say so plainly and continue the conversation without fabricating or substituting an unrelated image.
-- Keep search result metadata, page text, candidate URLs, and image previews transient; do not add them to conversation memory, character knowledge, shared factory knowledge, or correction proposals automatically.
+- Search through a dedicated browser-based image retrieval flow using the existing in-app WebView foundation. Keep it separate from the current text WebResearchBridge; do not modify or replace that bridge.
+- Do not add a hosted backend, paid search API, image API, API key, or external image-search SDK.
+- Compose the query from the minimum useful semantic description of the requested/current scene, mood, media type, and relevant character presentation. Never send the full transcript, private intimate dialogue, real names, contact details, or unrelated personal details.
+- Match candidates against the actual conversation context, not just keyword overlap. Consider image/GIF type, subject, scene, visual relevance, source availability, and the user's preferences.
+- Adult-context results may include mature or sexually suggestive/explicit media when that is what the adult fictional conversation and user preferences call for. Do not apply a blanket non-explicit-only filter to the product.
+- Keep essential safety boundaries: do not retrieve sexual imagery involving minors or people whose age is uncertain; do not retrieve non-consensual intimate imagery, sexual deepfakes, or sexual imagery of identifiable real people without consent. If age, consent, or provenance is materially uncertain, reject that candidate.
+- Respect source access controls and applicable restrictions. Do not bypass login, CAPTCHA, paywalls, anti-bot controls, or age gates.
+- If no suitable candidate is available, keep the character's text reply intact and omit the media. Never fabricate a result or substitute an unrelated image.
 
-### Adult-content and source safeguards
+### In-chat presentation and transient lifecycle
 
-- Adult/sexually explicit image requests remain a distinct gated category; adult text conversation alone never enables this path.
-- Do not retrieve or display sexualized or explicit imagery involving minors, people whose age is uncertain, or people who have not consented to the depicted intimate material. Do not facilitate non-consensual intimate imagery, sexual deepfakes, or attempts to identify private people in sexual imagery.
-- Respect source-site access controls, terms, copyright, and applicable restrictions. Do not bypass login, CAPTCHA, paywalls, anti-bot controls, or age gates.
-- If age, consent, provenance, or suitability cannot be established to the required standard, reject the candidate and do not display it.
-- Provide a clear way to cancel/stop image retrieval and do not autoplay unrelated media.
-- The app must separately disclose that image searches send a minimized query to external search sites and that remote images may reveal access metadata to their hosts.
-
-### Acceptance scenarios (design only)
-
-| User dialogue | Expected behavior |
-|---|---|
-| User has a romantic or sexual text conversation without asking to see anything | Text response only; no image search |
-| User clearly says "show me" and identifies the desired subject | Resolve the request from context and search for a relevant image |
-| User says "show me that" after several possible subjects | Ask which subject; do not guess |
-| User asks for a written description or flirtatious reply | Text only |
-| Search returns unrelated or low-confidence images | Do not display them; explain briefly and continue in text |
-| User cancels or changes topic during retrieval | Cancel navigation and discard transient candidates |
-| Candidate's age/consent/provenance is uncertain or it violates source restrictions | Reject it; do not display |
-| A suitable image is displayed | Keep it transient; do not save it into memory or knowledge automatically |
-
-These are design requirements only, not implementation, build, or test results.
-
-
-
-## 12.5 Conversational image accompaniment — context-aware, restrained, and distinct from image requests
-
-Frog may occasionally accompany an ordinary conversational reply with a relevant non-explicit image when the image genuinely strengthens the emotional or conversational response. This is a separate capability from retrieving an image the user explicitly asks to see. It does not replace the text reply, and it must not turn every message into an image search.
-
-### Intent and selection
-
-- Resolve the current conversational meaning, tone, and function from the current user message plus a small bounded set of relevant recent turns. Examples include celebration, humor, encouragement, sympathy, a scenic topic, or a non-explicit romantic moment.
-- Select an image only when it adds clear value to the reply. A plain text response remains the default; image accompaniment is optional and deliberately infrequent.
-- The image must fit the actual subject and tone, not merely share a keyword. Do not infer a person's appearance, identity, location, relationship status, or other personal attributes in order to choose an image.
-- Prefer a small, curated set of bundled/local expressive assets for common reactions when available. If no suitable local asset exists and online retrieval is enabled, use the same approved browser-based public-web flow; never introduce a search API, API key, paid endpoint, or hosted image-search SDK.
-- Use a restrained repetition policy: avoid showing the same image or near-duplicate repeatedly in a short conversation; impose per-conversation frequency and request budgets; skip the image when relevance or confidence is weak.
-- Keep the response understandable and complete without the image. Do not delay or block the text reply while an optional image is unavailable, slow, canceled, or rejected.
-- Show no more than a small number of images with one reply. Do not autoplay video, audio, or animated media merely to accompany text.
-
-### Explicit separation from user-requested images
-
-- **Conversational accompaniment:** Frog independently decides that a non-explicit, context-fitting image would add value. The user did not necessarily ask to see an image. This path is limited to safe, non-explicit expressive/illustrative imagery and must be restrained.
-- **User-requested image retrieval:** the user clearly asks to see/find/show an image and identifies the subject directly or through unambiguous context. This path follows Section 12.4 and its stricter request-specific relevance and safety checks.
-- An ordinary romantic, intimate, or sexual conversation is never itself a reason to attach an image. Conversational accompaniment must not include nudity, sexualized imagery, explicit sexual material, or intimate depictions of real people.
-- Adult explicit imagery is never selected as automatic accompaniment. It remains outside the conversational-accompaniment path even if the surrounding chat is adult or intimate. Any future handling of such requests would require a separately reviewed policy and implementation gate; this design does not silently authorize it.
-- If the image intent or subject is unclear, do not search. Ask a concise clarification only when the user appears to be requesting an image; otherwise continue with text.
-
-### Privacy, lifecycle, and controls
-
-- Online image queries must contain only the minimum non-identifying subject/style description needed. Never send the full transcript, private intimate dialogue, names, contact details, precise locations, or unrelated personal information.
-- Make online accompaniment opt-in through a clearly explained user setting. Local bundled assets may be used without network access; turning online accompaniment off must not disable ordinary text chat or explicit user-requested image handling unless the user separately disables that capability.
-- Clearly indicate when an image is being retrieved from an external website and provide a way to stop/cancel it. Do not silently open external apps or bypass site restrictions.
-- Treat search result metadata, source-page text, image URLs, previews, and temporary candidate selections as request-local data. Do not add them to chat memory, character knowledge, shared factory knowledge, or correction proposals.
-- Respect source-site access controls, copyright, age restrictions, and applicable terms. Skip login walls, CAPTCHA, paywalls, anti-bot challenges, and unsupported pages.
-- If source, suitability, or relevance cannot be established, omit the image and continue with the text reply. Never substitute a random or unrelated image to satisfy a quota.
+- Render each selected image/GIF inside the assistant character's existing message bubble, under the character's text, with the same character name and avatar. It should look like media sent by the character, not a search result card.
+- Do not show raw image URLs, search-result URLs, browser chrome, or a visible source-link block in the conversation.
+- Support still images and animated GIFs. A GIF should animate in the bubble; do not turn it into a video/audio player.
+- Do not reuse MessageAttachment for remote search results. That type is used by user-picked/app-owned media and existing file cleanup/reference logic.
+- Keep remote media in screen/request-local transient state associated with the active character and assistant message ID. Do not add remote media URLs or candidate metadata to the persisted Message, AsyncStorage, local files, gallery, learning bank, character memory, or correction proposals.
+- Do not download remote media into app-owned folders. Load the remote HTTPS resource directly for display and explicitly disable persistent disk caching in the chosen renderer. In-memory rendering/cache is acceptable only for the active display lifecycle.
+- Use a renderer with verified Android GIF support and a no-disk-cache mode. The integration workflow currently enables React Native animated GIF support with expo.gif.enabled=true; verify the selected rendering path against that build configuration before implementation.
+- A failed, blocked, expired, or unsupported media URL must remove only the media surface; it must not remove, delay, or rewrite the character's text reply.
+- Avoid repeating the same asset unnecessarily, but do not enforce a fixed low frequency cap. Relevance and the user's configured preference determine whether another image/GIF is appropriate.
+- Keep candidate URLs, page text, previews, source metadata, and temporary selections request-local; discard them after display ends, cancellation, or context invalidation.
 
 ### Acceptance scenarios (design only)
 
-| Conversation | Expected behavior |
+| Conversation/request | Expected behavior |
 |---|---|
-| User shares good news | A fitting celebratory image may accompany the text reply when confidence is high; otherwise text only |
-| User expresses sadness | A gentle, non-intrusive supportive image may be used sparingly; never replace empathetic text |
-| User makes a joke | A relevant non-explicit humorous image may accompany the reply; avoid unrelated meme matches |
-| User discusses a scenic place | A relevant illustrative/scenic image may accompany the response if it adds value |
-| User is having a romantic or sexual text conversation | Text-only by default; no automatic intimate or sexual image |
-| User explicitly asks to see a particular subject | Route to the separate Section 12.4 request flow |
-| Online accompaniment is disabled or the device is offline | Continue normally with text and eligible local assets only |
-| The same topic continues across several turns | Avoid repetitive images and respect the per-conversation frequency budget |
-| Candidate is weak, unsafe, restricted, or unrelated | Omit it; do not fabricate or substitute an image |
+| User has an ordinary conversation where an image naturally adds value | A context-matched image/GIF may appear inside the character's bubble |
+| User is having a romantic or adult conversation | Media may match that adult context and the user's preferences; the conversation is not forced to text-only |
+| User explicitly asks for an image or GIF | Search for the requested subject and media type using the relevant conversation context |
+| Character is configured as shy or bold | Media timing/presentation respects that character's style without a hard-coded category ban |
+| User disables contextual media | No automatic accompaniment; ordinary text chat continues |
+| User asks to stop or changes topic during retrieval | Cancel/invalidate the lookup; no late result is rendered |
+| Candidate is unrelated, inaccessible, or fails to load | Omit the media and preserve the text reply |
+| A suitable remote image/GIF is displayed | It appears in the assistant bubble without a visible URL and is not persisted or downloaded |
+| The user switches characters or clears the chat | Transient media from the previous context is discarded |
+| A candidate involves a minor, uncertain age, non-consensual intimate content, or an identifiable real person in sexual imagery without consent | Reject the candidate |
 
 These are design requirements only, not implementation, build, or test results.
+
 
 ## 12.6 Interactive story mode — browser-assisted research and scene continuity
 
