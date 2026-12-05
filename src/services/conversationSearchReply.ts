@@ -78,10 +78,16 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
   const opening = input.style === 'bold'
     ? `بص، دورت على سؤالك وراجعت النتيجة الأقرب.`
     : `تمام، دورت على سؤالك وراجعت النتيجة الأقرب.`;
-  const continuity = input.recentMessages.some(message =>
-    message.role === 'assistant' && message.content.trim().length > 0
-  )
-    ? 'وربطت اللي لقيته بسؤالك الحالي بدل ما أديك مقتطف منفصل.'
+  const userHistory = input.recentMessages
+    .filter(message => message.role === 'user')
+    .map(message => clean(message.content, 180))
+    .filter(Boolean);
+  const previousUserMessage = userHistory.length > 1
+    ? userHistory[userHistory.length - 2]
+    : '';
+  const isFollowUp = /^(?:طب|طيب|وده|ودي|ده|دي|يعني|وبالنسبه|كمان|هل ده|هل دي)/i.test(question);
+  const continuity = isFollowUp && previousUserMessage
+    ? `وبما إننا كنا بنتكلم عن "${previousUserMessage}"، فدي المعلومة المرتبطة بسؤالك الجديد.`
     : 'دي المعلومة المتاحة من المصدر، ونقدر نفصّلها سوا.';
   const addressedQuestion = question ? `بالنسبة لسؤالك: "${question}"، ` : '';
   return `${opening} ${addressedQuestion}${reference} ${continuity}${source}`;
