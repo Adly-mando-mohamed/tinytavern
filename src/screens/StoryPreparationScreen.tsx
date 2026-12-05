@@ -318,7 +318,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left" onPress={() => navigation.goBack()} disabled={finishing} />
+          <IconButton icon="arrow-left" accessibilityLabel="رجوع" onPress={() => navigation.goBack()} disabled={finishing} />
           <Title style={styles.headerTitle}>تجهيز القصة</Title>
           <View style={styles.headerSpacer} />
         </View>
@@ -334,7 +334,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left" onPress={() => navigation.goBack()} />
+          <IconButton icon="arrow-left" accessibilityLabel="رجوع" onPress={() => navigation.goBack()} />
           <Title style={styles.headerTitle}>تجهيز القصة</Title>
           <View style={styles.headerSpacer} />
         </View>
@@ -349,7 +349,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <IconButton icon="arrow-left" onPress={cancelPreparation} disabled={finishing} />
+        <IconButton icon="arrow-left" accessibilityLabel="إلغاء تجهيز القصة والرجوع" onPress={cancelPreparation} disabled={finishing} />
         <Title style={styles.headerTitle}>تجهيز بداية القصة</Title>
         <View style={styles.headerSpacer} />
       </View>
@@ -412,15 +412,15 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', color: BookColors.onSurface, fontSize: 18 },
   headerSpacer: { width: 48 },
   statusRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
-  status: { flex: 1, color: BookColors.onSurfaceVariant, lineHeight: 20, textAlign: 'right' },
-  error: { color: BookColors.error, paddingHorizontal: 14, paddingBottom: 6, textAlign: 'right' },
+  status: { flex: 1, color: BookColors.onSurfaceVariant, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
+  error: { color: BookColors.error, paddingHorizontal: 14, paddingBottom: 6, textAlign: 'right', writingDirection: 'rtl' },
   browserFrame: { flex: 1, marginHorizontal: 10, marginBottom: 8, overflow: 'hidden', borderRadius: 10, borderWidth: 1, borderColor: BookColors.primaryLight, backgroundColor: BookColors.surface },
   webView: { flex: 1, backgroundColor: BookColors.surface },
   resultsPanel: { maxHeight: 220, paddingHorizontal: 10 },
-  resultsTitle: { fontSize: 16, color: BookColors.onSurface, marginBottom: 6 },
+  resultsTitle: { fontSize: 16, color: BookColors.onSurface, marginBottom: 6, textAlign: 'right', writingDirection: 'rtl' },
   resultCard: { marginBottom: 6, backgroundColor: BookColors.surface, borderColor: BookColors.primaryLight, borderWidth: 1 },
-  resultTitle: { color: BookColors.onSurface, fontWeight: '600', textAlign: 'right' },
-  resultSnippet: { color: BookColors.onSurfaceVariant, fontSize: 12, marginTop: 4, textAlign: 'right' },
+  resultTitle: { color: BookColors.onSurface, fontWeight: '600', textAlign: 'right', writingDirection: 'rtl' },
+  resultSnippet: { color: BookColors.onSurfaceVariant, fontSize: 12, marginTop: 4, textAlign: 'right', writingDirection: 'rtl' },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 12, backgroundColor: BookColors.surface },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
 });
