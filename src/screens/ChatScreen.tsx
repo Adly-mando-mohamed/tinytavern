@@ -755,8 +755,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
               mediaGenerationRef.current += 1;
-    mediaRequestGenerationRef.current = {};
-    setImageSearchRequests([]);
+              mediaRequestGenerationRef.current = {};
+              setImageSearchRequests([]);
               setRemoteCharacterMedia({});
               setUnknownPrompt(null);
               setTeachingMessageId(null);
@@ -805,8 +805,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
                 setMessages(updatedMessages);
                 mediaGenerationRef.current += 1;
-    mediaRequestGenerationRef.current = {};
-    setImageSearchRequests([]);
+                mediaRequestGenerationRef.current = {};
+                setImageSearchRequests([]);
                 setRemoteCharacterMedia({});
               }
             } catch (error) {
