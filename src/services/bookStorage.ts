@@ -160,6 +160,11 @@ export class BookStorageService {
         if (previousCover && previousCover !== nextBook.cover) {
           await this.deleteCoverIfUnreferenced(previousCover, books);
         }
+        try {
+          await FileReferenceStorage.deleteUnreferencedDirectChildren(BOOK_IMAGES_DIR);
+        } catch (cleanupError) {
+          console.warn('Book cover sweep was skipped:', cleanupError);
+        }
         return nextBook;
       } catch (error) {
         console.error('Error updating book:', error);
@@ -179,6 +184,11 @@ export class BookStorageService {
 
         if (book.cover) {
           await this.deleteCoverIfUnreferenced(book.cover, books.filter(item => item.id !== bookId));
+        }
+        try {
+          await FileReferenceStorage.deleteUnreferencedDirectChildren(BOOK_IMAGES_DIR);
+        } catch (cleanupError) {
+          console.warn('Book cover sweep was skipped:', cleanupError);
         }
       } catch (error) {
         console.error('Error deleting book:', error);
