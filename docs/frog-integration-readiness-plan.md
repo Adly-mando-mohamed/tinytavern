@@ -36,6 +36,9 @@
 - Removed the manual online-search composer and local-approval UI from `ChatScreen`.
 - Removed the unused online-search preference from `SettingsScreen` and `AppSettings`.
 - Removed the unused `conversationSearchQuery` helper.
+- Removed the obsolete Termux `RUN_COMMAND` permission and package-visibility query from the Android config plugin while retaining the localhost network-security policy.
+- Reworded the iOS photo-library permission description to match image selection for avatars and chat attachments; removed the obsolete photo-library-add description.
+- Aligned the root version metadata in `package-lock.json` with `package.json` (`1.1.0`); this was a metadata-only edit, not an npm install or lockfile regeneration.
 - Preserved Character Cards Library settings and navigation.
 - Updated search design and device-test documentation to mark online conversational search as deferred.
 
@@ -139,9 +142,9 @@ A successful source review is not a successful build, and a successful build is 
 
 ## 5. Known source/config items to review before the first build
 
-- `package.json` declares version `1.1.0`, while the root package metadata in `package-lock.json` currently says `1.0.0`. Reconcile deliberately before dependency installation.
-- `app.json` still contains photo-library permission descriptions referring to AI-generated images even though image generation has been removed. Update the wording to describe actual current media behavior.
-- `app.json` references `plugins/with-localhost-network-security.js`; the file exists on the assembly branch. Review whether the localhost-only exception is still required by current functionality before changing it.
+- The root package metadata in `package-lock.json` has been aligned to `1.1.0` to match `package.json`; the dependency tree has not been regenerated or validated with `npm ci`.
+- The iOS photo-library description now refers to selecting images for avatars and chat attachments. The Android legacy storage permission list and actual Expo permission behavior still need review.
+- `app.json` references `plugins/with-localhost-network-security.js`; the plugin still enforces HTTPS by default and permits localhost only. Its obsolete Termux permission and package-visibility entries have been removed. Review whether the localhost exception is still required before release.
 - `package.json` currently has no dedicated test, type-check, or Android build scripts. The repository workflow and Termux build instructions must be reconciled with the actual package scripts.
 - Android permission declarations and Expo image-picker/media-library behavior must be checked against the actual APIs used; do not remove permissions by assumption.
 
