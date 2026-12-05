@@ -77,8 +77,15 @@ was actually selected.
 A deterministic classifier and a generic web lookup cannot truly infer subtle
 emotions, intent, sarcasm, or the full meaning of a conversation. It can only
 recognize a limited set of explicit language patterns and retrieve general
-public guidance. Frog must remain honest about uncertainty and prefer asking a
-short clarifying question when the category is unclear.
+public guidance. Negation handling is deliberately limited; negated or mixed-
+category messages remain local-only rather than forcing a category. Frog must
+remain honest about uncertainty and prefer asking a short clarifying question
+when the category is unclear.
+
+All support-category fallback paths use one reply-formatting helper, so
+character and user variables are replaced consistently. A source hostname is
+shown only when a page guidance signal was found and an approved local reply
+was actually selected.
 
 ## Implementation boundary
 
