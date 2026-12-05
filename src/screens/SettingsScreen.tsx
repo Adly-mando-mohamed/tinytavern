@@ -55,7 +55,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   
   // Image Generator settings
-  const [imageGenBaseUrl, setImageGenBaseUrl] = useState('https://kitten-well-lemur.ngrok-free.app/sdapi/v1');
+  const [imageGenBaseUrl, setImageGenBaseUrl] = useState('');
+  const [characterCardsBaseUrl, setCharacterCardsBaseUrl] = useState('');
   const [imageGenPort, setImageGenPort] = useState('');
   const [imageGenAuthKey, setImageGenAuthKey] = useState('');
   const [showImageGenInfo, setShowImageGenInfo] = useState(false);
@@ -91,6 +92,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         if (settings.providerSettings?.local) {
           setLocalBaseUrl(settings.providerSettings.local.baseUrl || 'http://127.0.0.1:9931/v1');
           setLocalApiKey(settings.providerSettings.local.apiKey || '');
+        }
+        if (settings.providerSettings?.characterCardsBrowser?.baseUrl) {
+          setCharacterCardsBaseUrl(settings.providerSettings.characterCardsBrowser.baseUrl);
         }
         if (settings.providerSettings?.imageGenerator) {
           setImageGenBaseUrl(settings.providerSettings.imageGenerator.baseUrl);
@@ -312,6 +316,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       }
     }
 
+    // Validate optional service URLs without assuming a hosted endpoint.
+    if (characterCardsBaseUrl.trim()) {
+      try {
+        const parsed = new URL(characterCardsBaseUrl.trim());
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('Unsupported protocol');
+      } catch (error) {
+        Alert.alert('Error', 'Please enter a valid Character Cards Library URL.');
+        return;
+      }
+    }
+
     // Validate image generator settings
     if (imageGenBaseUrl.trim()) {
       try {
@@ -351,6 +366,9 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           }),
           ...(provider === 'local' && {
             local: { baseUrl: localBaseUrl.trim(), apiKey: localApiKey.trim() || undefined }
+          }),
+          ...(characterCardsBaseUrl.trim() && {
+            characterCardsBrowser: { baseUrl: characterCardsBaseUrl.trim().replace(/\\/$/, '') }
           }),
           ...(imageGenBaseUrl.trim() && {
             imageGenerator: {
@@ -772,6 +790,23 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           {/* Image Provider Tab */}
           {activeTab === 'image' && (
             <ScrollView style={styles.tabContent} contentContainerStyle={styles.scrollContent}>
+              <Card style={styles.card}>
+                <Card.Content>
+                  <Title>Character Cards Library Server</Title>
+                  <Paragraph style={styles.description}>
+                    Optional server used by Browse Character Cards. No default or temporary ngrok address is assumed.
+                  </Paragraph>
+                  <TextInput
+                    label="Library Base URL"
+                    value={characterCardsBaseUrl}
+                    onChangeText={setCharacterCardsBaseUrl}
+                    mode="outlined"
+                    autoCapitalize="none"
+                    style={styles.input}
+                    placeholder="https://your-character-library.example"
+                  />
+                </Card.Content>
+              </Card>
               <Card style={styles.card}>
                 <Card.Content>
                   <Title>Image Generator Configuration</Title>
