@@ -295,6 +295,31 @@ export class BookStorageService {
     });
   }
 
+  // Atomically claim a new preparation attempt only if the story still has
+  // the attempt ID observed by the caller. This prevents two screens/retries
+  // from overwriting a newer attempt with a stale story snapshot.
+  static async beginStoryPreparationAttempt(
+    bookId: string,
+    expectedAttemptId: string | undefined,
+    nextStory: NonNullable<StoredBook['story']>
+  ): Promise<StoredBook | null> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      const index = books.findIndex(item => item.id === bookId);
+      if (index < 0 || !books[index].story ||
+          books[index].story!.attemptId !== expectedAttemptId) return null;
+
+      const nextBook: StoredBook = {
+        ...books[index],
+        story: nextStory,
+        updatedAt: new Date(),
+      };
+      books[index] = nextBook;
+      await this.writeBooks(books);
+      return nextBook;
+    });
+  }
+
   static async updateStoryPreparationForAttempt(
     bookId: string,
     attemptId: string,
