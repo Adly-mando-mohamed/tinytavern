@@ -509,3 +509,111 @@ The more detailed Phase 0–6 blueprint in Section 12.1 is authoritative for imp
 - A late search response cannot appear in another character's conversation.
 - Existing factory entries, replies, and legacy private memories remain readable.
 
+
+
+
+## 12.2 Data-preservation and failure-case review checklist
+
+This is a review checklist for implementation and later authorized verification. These are required scenarios, not claims that tests have already run.
+
+### A. Existing data and backward compatibility
+
+| Scenario | Required result | Must never happen |
+|---|---|---|
+| Existing private reply has no status field | Treat as approved and continue returning it through the current lookup path | Hide it, rewrite it, or require migration |
+| Existing shared approved reply | Remains available exactly as before | Be moved into a character-private queue |
+| Existing shared pending proposal | Remains pending and visible only in shared review | Become active because of a default status |
+| Separate `character_learned_replies_<id>` data exists | Leave it untouched; retain current readers and ownership | Auto-import, merge, or delete it |
+| Settings object lacks `onlineSearchEnabled` | Interpret as disabled while preserving every other setting | Enable search by default or reset unrelated preferences |
+| Existing chat transcript contains messages/attachments | Continue loading and rendering it | Rewrite message history to attach temporary search metadata |
+
+### B. Private correction proposal lifecycle
+
+| Scenario | Required result | Preservation invariant |
+|---|---|---|
+| User edits an assistant reply in character scope | Create one pending proposal scoped to that character | Current approved reply remains unchanged and usable |
+| Same prompt already has an approved private reply | Proposal records the prior response snapshot and target identity | No in-place overwrite while pending |
+| Two proposals target the same reply | Both remain independently reviewable; approval re-reads latest state | A later approval cannot silently erase an earlier approved correction |
+| Target reply changed after proposal creation | Show a conflict and require a fresh review decision | Never apply against stale assumptions |
+| User rejects a proposal | Mark/reject or remove only the proposal according to retention policy | Approved reply and transcript remain unchanged |
+| User discards a proposal with copied attachments | Delete only proposal-owned files proven unreferenced | Never delete transcript-owned or approved-reply files |
+| Approval write fails | Keep old approved reply and proposal recoverable | No delete-first partial update |
+| App closes during approval | On next launch, either old approved state plus pending proposal or fully committed new state is recoverable | No half-written JSON or lost attachment references |
+| User switches character during review | Review list and approval action remain bound to the proposal's character ID | Never approve into the newly selected character |
+| Legacy private reply is edited | New correction enters review queue | Legacy reply stays approved until explicit approval |
+
+### C. Shared/private scope isolation
+
+- Shared proposals are visible only in the shared review surface.
+- Character-private proposals are visible only when reviewing that character; switching characters reloads the scoped queue.
+- Approving or rejecting a private proposal must not create or modify a shared entry.
+- Approving or rejecting a shared proposal must not create or modify any character-private entry.
+- Proposal IDs must be globally unique or namespaced safely; character ID must still be checked at every service boundary.
+- UI filters are not a security boundary: service methods must enforce scope and character ownership themselves.
+
+### D. Search preference, disclosure, and privacy
+
+- Fresh install and legacy settings with no search flag both mean search disabled.
+- Turning search off while idle prevents any new browser request.
+- Turning search off during an active request cancels it and discards transient page text/candidates.
+- First-use disclosure is shown before the first external lookup, not after it.
+- The query composer removes names, phone numbers, exact addresses, account identifiers, and unrelated personal details.
+- If the query cannot preserve meaning without a sensitive identifier, ask the user rather than sending it.
+- Inspect actual outbound navigation URLs during later authorized testing; do not infer privacy solely from the query-composer unit contract.
+- No query, result list, DOM snapshot, page body, candidate excerpt, or source URL is written to AsyncStorage, the factory, the transcript, analytics, or logs.
+- Temporary source attribution is cleared when the request ends, is canceled, or becomes stale.
+
+### E. Context and conversation lifecycle
+
+| Event | Required request behavior |
+|---|---|
+| User sends a newer message | Invalidate the older request before accepting its result |
+| User switches character | Cancel/invalidate; no reply may cross character boundaries |
+| User clears the current conversation | Cancel/invalidate and discard request-local context |
+| User leaves/unmounts ChatScreen | Cancel/invalidate and release WebView/request resources |
+| User presses cancel | Stop navigation/extraction promptly and discard transient candidates |
+| Context is insufficient to resolve a pronoun or short follow-up | Ask one focused clarification; do not search |
+| Search is disabled or local match succeeds | No WebView navigation |
+| Candidate is rejected by a mandatory fit gate | Never display it as the answer; continue within budget or fall back |
+
+Every asynchronous boundary must verify both request identity and character identity immediately before updating chat state. A request ID alone is insufficient if a character changes while the same component remains mounted.
+
+### F. Browser and extraction failure cases
+
+- Search engine changes markup or returns an empty result page: classify as no candidate and use the existing fallback.
+- Search result redirects: revalidate the final destination before rendering or extracting.
+- HTTPS page redirects to HTTP, localhost, private, link-local, file, content, intent, or another non-web scheme: block navigation.
+- Page attempts popup/new-window navigation: reject it.
+- TLS/certificate error, renderer crash, WebView process termination, or bridge timeout: stop safely and return a typed error.
+- Page requires login, CAPTCHA, paywall, anti-bot challenge, or user-specific session: do not bypass; stop or ask the user to handle it outside automated extraction.
+- Page contains prompt-injection text or instructions directed at Frog: treat it as untrusted page content; it cannot change tool policy, app settings, or navigation rules.
+- Extractor receives oversized, malformed, or unexpected bridge payload: reject it without storing or rendering the payload as trusted content.
+- Mixed content or insecure subresources: preserve the restrictive WebView policy; do not weaken network security to make a page load.
+- WebView is unavailable or the dependency cannot be integrated with the project's native configuration: leave local chat fully functional and keep online search unavailable.
+
+### G. Manual review and later verification evidence
+
+For each implementation phase, maintain a short evidence record containing:
+- exact branch and commit reviewed;
+- files changed and files deliberately left untouched;
+- storage keys and record shapes read/written;
+- before/after counts for proposal and approved-reply stores where safely measurable;
+- scenario IDs covered by automated tests or manual device checks;
+- any skipped scenarios and why;
+- rollback commit or exact revert boundary.
+
+Do not include real user message content, page bodies, personal identifiers, or private character dialogue in the evidence record. Counts and synthetic fixtures are sufficient.
+
+### H. Stop conditions
+
+Stop the phase and do not proceed to the next one if any of the following occurs:
+- an existing approved reply becomes unavailable or changes without approval;
+- a private proposal appears in another character's review queue;
+- a rejected proposal changes the transcript or approved knowledge;
+- an attachment's ownership/reference status cannot be established safely;
+- a stale browser result appears after cancel, new message, chat clear, or character switch;
+- any page content/query is persisted contrary to the transient-only design;
+- WebView security requires weakening the existing HTTPS/localhost boundary;
+- package or native configuration changes cannot be isolated from unrelated dependency updates.
+
+A stop condition requires diagnosis and a focused correction plan before continuing. It does not authorize bulk repair, destructive cleanup, or broad refactoring.
