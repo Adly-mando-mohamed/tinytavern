@@ -117,6 +117,7 @@ true;
 export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
   const webViewRef = useRef<WebView>(null);
   const selectedSourceRef = useRef<string | null>(null);
+  const selectedCandidateRef = useRef<SearchCandidate | null>(null);
   const requestRef = useRef<WebResearchRequest | null>(request);
   const finishedRef = useRef(false);
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
@@ -128,6 +129,7 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
     if (!active || finishedRef.current) return;
     finishedRef.current = true;
     selectedSourceRef.current = null;
+    selectedCandidateRef.current = null;
     setSearchUrl(null);
     onResult(active.id, result);
   };
@@ -144,6 +146,7 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
     }
     finishedRef.current = false;
     selectedSourceRef.current = null;
+    selectedCandidateRef.current = null;
     setSearchUrl(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
     const timeout = setTimeout(() => finish(null), 14000);
     return () => clearTimeout(timeout);
@@ -179,11 +182,11 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
         }
         selectedSourceRef.current = parsed.toString();
         webViewRef.current?.injectJavaScript(`window.location.href = ${JSON.stringify(parsed.toString())}; true;`);
-        (webViewRef.current as any).__frogCandidate = candidate;
+        selectedCandidateRef.current = candidate;
       } else if (data.type === 'article_content') {
         const selectedSource = safePublicHttpsUrl(selectedSourceRef.current || '');
         if (!selectedSource || messageUrl.hostname.toLowerCase() !== selectedSource.hostname.toLowerCase()) return;
-        const candidate = (webViewRef.current as any)?.__frogCandidate as SearchCandidate | undefined;
+        const candidate = selectedCandidateRef.current;
         const text = String(data.text || '').replace(/\\s+/g, ' ').trim().slice(0, 5000);
         if (!candidate || text.length < 80) {
           finish(null);
