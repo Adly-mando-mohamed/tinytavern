@@ -2,11 +2,11 @@
   <img src="assets/splash-icon.png" alt="TinyTavern Logo" width="200" />
 </div>
 
-# Frog — Character Chat & Creative Library
+# Frog — Character Chat & Interactive Stories
 
-A free and open-source mobile application built from the TinyTavern codebase. Frog combines character conversations, reusable reply and knowledge libraries, character cards, books, local conversation history, and optional image generation.
+Frog is a free, open-source mobile application built from the TinyTavern codebase. It combines local character conversations, reusable reply and knowledge libraries, character cards, books, and private per-story reading history.
 
-> **Current Frog integration build:** ordinary character conversations use the built-in reply and knowledge systems. OpenAI, OpenRouter, Ollama, and local language-model execution are disabled. Provider settings remain visible and saved, but no LLM connection or generation requests are made. Book screens and saved reading progress remain available; interactive story continuation is temporarily paused. Image generation is a separate configurable feature and is not an LLM chat provider. The legacy provider notes below are retained for reference and do not describe active connections in this build.
+> **Current implementation direction:** character chat and interactive stories use local, authored rules and saved content. OpenAI, OpenRouter, Ollama, and local language-model generation are disabled in the current Frog integration. Story preparation uses a visible WebView to review public HTTPS pages; it does not call a search API, send the user's full intention, upload the selected image, or use an AI model. The image is kept as a visual reference only and is not analyzed by the app.
 
 ## Screenshots
 
@@ -14,333 +14,144 @@ A free and open-source mobile application built from the TinyTavern codebase. Fr
   <img src="assets/screenshot/homescreen.png" alt="Home Screen" width="200" />
   <img src="assets/screenshot/chats.png" alt="Character Chat" width="200" />
   <img src="assets/screenshot/story.png" alt="Story Mode" width="200" />
-  <img src="assets/screenshot/gallery.png" alt="Gallery" width="200" />
+  <img src="assets/screenshot/gallery.png" alt="Local Gallery" width="200" />
 </div>
-
-_Character selection, character details, character editing, and provider settings screens_
 
 ## Features
 
-### 💬 Character Conversations
+### Character conversations
 
-- Chat with customizable characters using the built-in reply and knowledge libraries
-- Character Card v2/v3 support (PNG import/export)
-- Per-character conversation history and private reply scope
-- Variable replacement system ({{char}}, {{user}})
-- Search and filter characters by name and tags
+- Character Card v2/v3 PNG import and export
+- Independent conversation history per character
+- Local reply and knowledge libraries
+- Private character replies and shared reusable content
+- Arabic variable replacement and message attachments
 
-### 📚 Books and Reading
+### Interactive stories
 
-- Book creation, editing, import/export, and page-style reading
-- Convert character cards into interactive books
-- Page-style reading interface with book covers
-- Template variables for personalized storytelling
-- Saved reading progress is preserved; interactive continuation is paused in the current Frog build
-- **AI-generated illustrations** to enhance storytelling experience
-- Insert custom artwork during story progression
+- Create a story with one starting image and a short intention
+- Save starts story preparation automatically
+- Visible WebView research against an allowlist of public HTTPS sources
+- The first safe search-ranked result is reviewed automatically; alternatives remain available
+- Empty results, blocked pages, navigation errors, or the 20-second lookup limit fall back to local authored material
+- The opening scene is composed locally and saved before BookChat opens
+- The starting image appears as a visual reference; it is not interpreted by a vision model
+- Each story has its own preparation status, continuity state, and message history
+- Reopening a story does not repeat the research or duplicate the opening scene
+- Manual book creation and imported legacy books remain supported; legacy `first_page` behavior is preserved
 
-### 🎨 AI Image Generation Gallery
+The local story engine is deterministic and rule-based. It uses curated themes, authored scene structures, and bounded research hints. It is not a generative AI model, and its narrative variety depends on the locally authored content.
 
-- Generate images using AI with customizable prompts
-- Support for landscape and portrait orientations
-- Local storage and gallery management
-- Download images to device photo gallery
-- Configurable image generation service (Stable Diffusion WebUI API compatible)
-- Integration with story illustrations in interactive books
+### Local gallery
 
-### 🛠️ Technical Features
+- Browse, view, share, and delete images already saved on the device
+- Existing saved illustrations remain available in the gallery and in old book histories
+- Remote AI image generation and its active navigation paths have been removed
+- Book covers and story starting images are selected from local device storage
 
-- **Cross-Platform**: iOS, Android, and Web support
-- **LLM providers**: screens and saved settings are retained, but language-model connections are disabled in the current Frog build
-- **AI Image Generation**: Stable Diffusion WebUI API compatible services
-- **Beautiful UI**: Book-inspired theme with serif fonts and warm colors
-- **Profile System**: Personalized experience with user profiles
-- **Data Management**: Local storage with AsyncStorage
-- **Media Library Integration**: Save generated images to device gallery
+### Interface and storage
 
-### 🆓 Open & Free
+- Warm amber, cream, parchment, and ink-brown book theme
+- Separate visual identities for portrait book cards and horizontal character cards
+- Local storage through AsyncStorage and app-owned media directories
+- Story images remain separate from book covers and generated legacy illustrations
 
-- Completely free with no subscriptions
-- Open source (MIT licensed)
-- No data collection or tracking
-- Self-hosted option available
+## Privacy and network behavior
+
+- Story creation never uploads the selected starting image.
+- The user's full intention is not sent as a search query. The app builds a bounded query from curated topic terms.
+- Browser research is visible, limited to allowlisted HTTPS hosts, and bounded to 20 seconds.
+- Extracted page text and candidate metadata are transient; only curated hints and the app-authored opening scene are saved.
+- No OpenAI, OpenRouter, Ollama, local-model, image-generation, or search API request is part of the active story flow.
+- The Character Cards Library browser remains a separate legacy feature that uses a user-configured `/api/v1/cards` endpoint. It is not used by story preparation.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
-- npm or yarn
-- Expo CLI (for mobile development)
+- Node.js 18 or newer
+- npm
+- Expo tooling compatible with the versions in `package.json`
 
 ### Installation
 
-1. **Clone the repository**
+```bash
+git clone https://github.com/Adly-mando-mohamed/tinytavern.git
+cd tinytavern
+npm install
+```
 
-   ```bash
-   git clone https://github.com/yourusername/tinytavern.git
-   cd tinytavern
-   ```
+Start the Expo development server:
 
-2. **Install dependencies**
+```bash
+npx expo start
+```
 
-   ```bash
-   npm install
-   ```
-
-3. **Run the application**
-
-   **For Web:**
-
-   ```bash
-   npm run web
-   ```
-
-   **For Mobile (Development):**
-
-   ```bash
-   npx expo start -c --tunnel
-   ```
-
-   Then scan the QR code with Expo Go app on your phone.
-
-   **For Production Build:**
-
-   ```bash
-   npx expo prebuild
-   # Follow platform-specific build instructions
-   ```
+For Android or iOS native development, use the Expo workflow appropriate to your development environment. No build or device verification is implied by these instructions.
 
 ## Configuration
 
-### Legacy LLM Provider Notes (inactive in the current Frog build)
+### Dormant language-model settings
 
-#### OpenRouter
+The Settings screen retains legacy provider fields for compatibility with existing saved settings. They are inactive in the current integration: model discovery, connection tests, generation requests, and Termux Ollama start/stop actions are disabled. Do not add API keys expecting them to power character chat or story continuation.
 
-1. Register at [OpenRouter](https://openrouter.ai/)
-2. Get your API key from the dashboard
-3. In the app, go to Settings → LLM Provider → Add your API key
-4. Choose from 60+ free models available
+### Character Cards Library
 
-#### Ollama
+The separate Character Cards Browser can use a custom library server URL configured under Settings → Libraries. This is a legacy HTTP API integration and is not used by the new story preparation flow.
 
-1. Install [Ollama](https://ollama.ai/) on your local machine or server
-2. Run Ollama server: `ollama serve`
-3. In the app, configure Ollama host (e.g., `localhost` or `https://your-domain.com`)
-4. Set port only if needed (leave empty for HTTPS domains)
-5. Pull desired models: `ollama pull model-name`
+## Book workflows
 
-**Note**: For cloud deployments, just enter your domain (like `https://ollama.yourdomain.com`) and leave the port field empty.
+### Create a new story
 
-### Ollama on Android with Termux (controls paused in the current Frog build)
+1. Open **Books** and choose **Create Story**.
+2. Select a starting image from the device.
+3. Enter a short intention describing the direction or mood.
+4. Save. Frog begins visible browser research and prepares an original opening scene.
+5. When research is unavailable or no suitable source is found, Frog uses the local authored fallback.
+6. Open the prepared story in BookChat and guide later scenes through your replies.
 
-TinyTavern can start the Ollama server already installed in Termux without opening the Termux terminal each time.
+The short intention is a brief for the story engine, not a line to repeat as narration. The starting image is a visual reference only.
 
-1. Open Termux once and make sure Ollama is installed and can run.
-2. In Termux, create or edit \`~/.termux/termux.properties\` and set \`allow-external-apps=true\`, then run \`termux-reload-settings\`.
-3. In Android Settings, open TinyTavern → App permissions → Additional permissions and allow **Run commands in Termux environment**.
-4. In TinyTavern, choose Ollama and use the **Start Ollama and load models** control.
+### Create or import a manual book
 
-The integration starts Ollama bound to \`127.0.0.1:11434\`. It only stops an Ollama process whose PID was recorded when TinyTavern started it; an independently started Ollama process is left running. Stopping the server never deletes model files.
+Manual book creation remains available separately. Existing character-card imports continue to map the character card's `first_mes` into the legacy book `first_page` field.
 
-Enabling external commands grants TinyTavern permission to execute commands in the Termux environment. Only enable this for an app you trust. Termux must remain installed; Android battery management may still stop background processes.
-
-### Setting up AI Image Generation
-
-#### Compatible Services
-
-The app works with any service that has a `/txt2img` endpoint compatible with Stable Diffusion WebUI API:
-
-1. **Novita AI**: Professional cloud service
-   - Base URL: `https://api.novita.ai/v3/async`
-   - Requires API key authorization
-2. **Self-hosted Stable Diffusion WebUI**:
-
-   - Base URL: `http://localhost:7860/sdapi/v1`
-   - No authorization required by default
-
-3. **Custom Services**: Any API compatible with SD WebUI format
-
-#### Configuration Steps
-
-1. Go to Settings → Image Provider
-2. Enter your base URL (without `/txt2img`)
-3. Set port if needed (leave empty for HTTPS)
-4. Add authorization key if required
-5. Test connection to verify setup
-6. Use Gallery feature to generate images
-
-## Character Management
-
-### Importing Characters
-
-1. **From Character Card websites:**
-
-   - Visit sites like [Character Tavern](https://character-tavern.com/)
-   - Download character cards as PNG files
-   - Import them using the upload button in the Characters screen
-
-2. **From SillyTavern:**
-
-   - Export your existing characters as PNG files from SillyTavern
-   - Import them directly into TinyTavern
-
-3. **Dual Purpose Import:**
-   - Character cards can be imported as characters OR interactive books
-   - Same PNG files work for both features
-
-### Creating Characters
-
-Create custom AI characters with:
-
-- Name and description
-- Personality traits
-- Scenario/background
-- First message (supports {{char}} and {{user}} variables)
-- Custom avatar
-- Tags for organization
-
-## Interactive Books
-
-### Creating Books
-
-1. **Manual Creation:**
-
-   - Create books from scratch with title, author, genre
-   - Write opening scenarios and first pages
-   - Add book covers and descriptions
-
-2. **From Character Cards:**
-   - Import any character card PNG as an interactive book
-   - Character data automatically converts to book format:
-     - Character name → Book title
-     - Creator → Author
-     - First message → First page
-     - Scenario → Book setting
-
-### Book Features
-
-- **Variable System**: Use {{user}}, {{char}}, {{book}}, {{author}} in your content
-- **Page-Style Interface**: Reading experience mimics real books
-- **Choice-Driven**: Your decisions shape the story progression
-- **Book Covers**: Visual covers enhance the reading experience
-- **Persistent Progress**: Each book maintains its own story progression
-- **AI Illustrations**: Generate and insert custom artwork during story progression
-- **Smart Suggestions**: AI analyzes story content to suggest relevant illustrations
-
-## App Structure
+## Project structure
 
 ```
 src/
-├── screens/           # Application screens
-│   ├── HomeScreen.tsx           # Main landing page
-│   ├── ChatScreen.tsx           # Character conversations
-│   ├── BookChatScreen.tsx       # Interactive book reading
-│   ├── GalleryScreen.tsx        # AI image gallery
-│   ├── ImageGenerationScreen.tsx # AI image creation
-│   ├── CharacterManagementScreen.tsx
+├── screens/
+│   ├── ChatScreen.tsx
+│   ├── BookChatScreen.tsx
+│   ├── BookEditScreen.tsx
 │   ├── BookManagementScreen.tsx
-│   └── SettingsScreen.tsx       # Provider configuration
-├── services/          # API and storage services
-│   ├── characterCard.ts         # Character card processing
-│   ├── bookStorage.ts          # Book data management
-│   ├── imageStorage.ts         # Image gallery management
-│   ├── imageGeneration.ts      # AI image generation API
-│   ├── openrouter.ts           # OpenRouter API
-│   └── ollama.ts               # Ollama API
-├── utils/            # Utility functions
-│   ├── variableReplacement.ts  # Template variables
-│   └── storage.ts              # AsyncStorage wrapper
-├── types/            # TypeScript type definitions
-├── styles/           # Theme and styling
-│   └── theme.ts               # Book-inspired theme
-└── components/       # Reusable components
-    ├── ImageViewerModal.tsx    # Full-screen image viewer
-    └── IllustrationGenerationModal.tsx # Story illustration creator
+│   ├── BookDetailScreen.tsx
+│   ├── StoryPreparationScreen.tsx
+│   ├── GalleryScreen.tsx
+│   └── CharacterManagementScreen.tsx
+├── services/
+│   ├── storyEngine.ts
+│   ├── storyPreparation.ts
+│   ├── storyResearch.ts
+│   ├── bookStorage.ts
+│   ├── replyFactory.ts
+│   └── imageStorage.ts
+├── utils/
+│   └── storage.ts
+├── types/
+└── styles/
+    └── theme.ts
 ```
-
-## Key Features Explained
-
-### Character Cards & Dual-Purpose Import
-
-TinyTavern supports Character Card v2 and v3 formats with a unique twist - the same PNG character card can be imported as either:
-
-- **Character**: For traditional AI conversations
-- **Interactive Book**: For story-driven experiences
-
-This innovative approach means your existing character collection doubles as a library of interactive stories.
-
-### Variable Replacement System
-
-Both characters and books support template variables:
-
-- `{{char}}` - Character/protagonist name
-- `{{user}}` - Reader's name
-- `{{book}}` - Book title (books only)
-- `{{author}}` - Author name (books only)
-
-### Separate Data Management
-
-- **Characters**: Individual chat histories per character
-- **Books**: Story progression tracking with choice history
-- **Profile System**: User preferences enhance personalization
-
-### Beautiful Book Theme
-
-The app features a carefully designed book-inspired interface:
-
-- Warm amber color palette
-- Serif typography for readability
-- Page-style layouts for books
-- Elegant shadows and borders
 
 ## Contributing
 
-We welcome contributions! Please feel free to submit issues, feature requests, or pull requests.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Keep story history and media isolated per story.
+4. Preserve legacy book import and `first_page` compatibility.
+5. Do not add model, search, or image-generation APIs to story preparation.
+6. Document security and privacy implications of any browser or storage change.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-If you encounter any issues or have questions:
-
-- Open an issue on GitHub
-- Check existing issues for solutions
-- Contribute to the documentation
-
-## Why TinyTavern?
-
-While there are many paid AI chat apps available, TinyTavern offers something unique:
-
-### 💝 For Character Chat Enthusiasts
-
-- **Complete freedom** - No subscription fees or hidden costs
-- **Privacy first** - Your data stays with you
-- **Full compatibility** - Works with existing SillyTavern characters
-- **Unlimited conversations** - No message limits or restrictions
-
-### 📖 For Interactive Story Lovers
-
-- **Innovative dual-purpose** - Turn character cards into interactive books
-- **AI-powered storytelling** - Every choice creates unique narratives
-- **Portable reading** - Take your stories anywhere
-- **Community driven** - Share and discover new interactive experiences
-
-### 🔓 For Everyone
-
-- **Open source transparency** - Code you can trust and modify
-- **Cross-platform** - Works on all devices
-- **Self-hostable** - Complete control over your AI infrastructure
-- **No vendor lock-in** - Your data, your choice
-
----
-
-**TinyTavern** - Your personal AI companion and interactive storyteller, completely free and open source.
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
