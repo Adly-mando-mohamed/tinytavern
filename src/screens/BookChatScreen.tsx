@@ -21,15 +21,10 @@ import {
   Menu,
   Avatar,
 } from 'react-native-paper';
-import { OpenRouterService } from '../services/openrouter';
-import { OllamaService } from '../services/ollama';
-import { OpenAIService } from '../services/openai';
-import { LocalModelService } from '../services/localModel';
 import { StorageService } from '../utils/storage';
 import { BookStorageService } from '../services/bookStorage';
 import { Message, AppSettings, StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
-import { replaceBookVariables } from '../utils/variableReplacement';
 import { IllustrationGenerationModal } from '../components/IllustrationGenerationModal';
 import { ImageStorageService } from '../services/imageStorage';
 import ImageGenerationService from '../services/imageGeneration';
@@ -165,183 +160,15 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  // Story continuation is intentionally paused in the current Frog build.
+  // Book screens, saved chapters, reading history, and illustration tools remain available.
   const continueStory = async () => {
-    if (!inputText.trim() || !settings || storyInProgressRef.current) return;
-    storyInProgressRef.current = true;
-    const requestId = bookLoadRequestRef.current;
-    const bookAtStart = selectedBook;
-    const bookId = bookAtStart?.id;
-    const settingsAtStart = settings;
-    const choiceText = inputText.trim();
-
-    const userChoice: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: choiceText,
-      timestamp: new Date(),
-    };
-
-    const messageSnapshot = messages;
-    const newMessages = [...messageSnapshot, userChoice];
-    setInputText('');
-    setLoading(true);
-    let choiceSaved = false;
-
-    try {
-      await saveMessages(newMessages, bookId);
-      choiceSaved = true;
-      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
-        setMessages(newMessages);
-      }
-      let responseContent: string = '';
-
-      // Create book-specific system prompt with variable replacement
-      const userName = userProfile?.name || 'Reader';
-      const bookSystemPrompt = bookAtStart ? 
-        replaceBookVariables(
-          `You are an interactive storyteller for the book "{{book}}" by {{author}}. 
-          
-          Setting: ${bookAtStart.card.data.scenario}
-          
-          Description: ${bookAtStart.card.data.description}
-          
-          Continue the story based on {{user}}'s choice. Write the next part of the story in an engaging, narrative style. 
-          Keep responses to 2-3 paragraphs maximum. End with a situation that allows {{user}} to make the next choice.
-          The main character of this story is ${bookAtStart.title}.
-          
-          {{user}}'s choice: "${choiceText}"`,
-          bookAtStart.title,
-          userName,
-          bookAtStart.card.data.author
-        )
-        : 'You are an interactive storyteller. Continue the story based on the reader\'s input.';
-
-      if (settingsAtStart.provider === 'openrouter') {
-        if (!settingsAtStart.providerSettings?.openrouter?.apiKey) {
-          throw new Error('OpenRouter API key not configured');
-        }
-
-        const service = new OpenRouterService(settingsAtStart.providerSettings.openrouter.apiKey);
-        
-        // Prepare messages for OpenRouter API - strip image markdown
-        const apiMessages = [
-          { role: 'system', content: bookSystemPrompt },
-          ...newMessages.map(msg => ({
-            role: msg.role,
-            content: stripImageMarkdown(msg.content),
-          }))
-        ];
-
-        const response = await service.sendMessage(
-          settingsAtStart.selectedModel, 
-          apiMessages
-        );
-        
-        if (response.choices && response.choices.length > 0) {
-          responseContent = response.choices[0].message.content;
-        } else {
-          throw new Error('No response from OpenRouter');
-        }
-
-      } else if (settingsAtStart.provider === 'openai') {
-        if (!settingsAtStart.providerSettings?.openai?.apiKey) {
-          throw new Error('OpenAI API key not configured');
-        }
-
-        const service = new OpenAIService(settingsAtStart.providerSettings.openai.apiKey);
-        
-        // Prepare messages for OpenAI API - strip image markdown (same format as OpenRouter)
-        const apiMessages = [
-          { role: 'system', content: bookSystemPrompt },
-          ...newMessages.map(msg => ({
-            role: msg.role,
-            content: stripImageMarkdown(msg.content),
-          }))
-        ];
-
-        const response = await service.sendMessage(
-          settingsAtStart.selectedModel, 
-          apiMessages
-        );
-        
-        if (response.choices && response.choices.length > 0) {
-          responseContent = response.choices[0].message.content;
-        } else {
-          throw new Error('No response from OpenAI');
-        }
-
-      } else if (settingsAtStart.provider === 'ollama') {
-        if (!settingsAtStart.providerSettings?.ollama?.host) {
-          throw new Error('Ollama host not configured');
-        }
-
-        const service = new OllamaService(
-          settingsAtStart.providerSettings.ollama.host, 
-          settingsAtStart.providerSettings.ollama.port
-        );
-
-        // Strip image markdown from messages before sending to Ollama
-        const cleanMessages = newMessages.map(msg => ({
-          ...msg,
-          content: stripImageMarkdown(msg.content),
-        }));
-
-        responseContent = await service.sendMessage(
-          cleanMessages,
-          settingsAtStart.selectedModel,
-          bookSystemPrompt
-        );
-
-      } else if (settingsAtStart.provider === 'local') {
-        const config = settingsAtStart.providerSettings?.local;
-        if (!config?.baseUrl) throw new Error('Local Model server URL is not configured. Open Providers settings first.');
-        const service = new LocalModelService(config.baseUrl, config.apiKey);
-        const apiMessages = [
-          { role: 'system', content: bookSystemPrompt },
-          ...newMessages.map(msg => ({ role: msg.role, content: stripImageMarkdown(msg.content) })),
-        ];
-        const response = await service.sendMessage(settingsAtStart.selectedModel, apiMessages);
-        responseContent = response.choices?.[0]?.message?.content || '';
-        if (!responseContent) throw new Error('The local model returned an empty response.');
-
-      } else {
-        throw new Error(`Unsupported provider: ${settingsAtStart.provider}`);
-      }
-
-      if (!responseContent.trim()) {
-        throw new Error('The model returned an empty story response.');
-      }
-
-      if (responseContent) {
-        const storyMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: responseContent,
-          timestamp: new Date(),
-        };
-
-        const finalMessages = [...newMessages, storyMessage];
-        await saveMessages(finalMessages, bookId);
-        if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
-          setMessages(finalMessages);
-          setCurrentPage(Math.ceil(finalMessages.length / 2));
-        }
-      }
-    } catch (error) {
-      console.error('Error continuing story:', error);
-      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
-        if (!choiceSaved) {
-          setMessages(messageSnapshot);
-          setInputText(choiceText);
-        }
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-        Alert.alert('Error', `Failed to continue story: ${errorMessage}`);
-      }
-    } finally {
-      storyInProgressRef.current = false;
-      if (requestId === bookLoadRequestRef.current) setLoading(false);
-    }
+    Alert.alert(
+      'Story development is paused',
+      'Your books and saved story progress are still available. Interactive story continuation will return in a later Frog update.'
+    );
   };
+
   const clearStory = async () => {
     const bookAtStart = selectedBook;
     const bookId = bookAtStart?.id;
@@ -1048,11 +875,9 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
               </>
             )}
             
-            {settings && (
-              <Paragraph style={styles.modelInfo}>
-                Model: {settings.selectedModel}
-              </Paragraph>
-            )}
+            <Paragraph style={styles.modelInfo}>
+              Interactive story continuation is temporarily paused in this Frog version. Your saved book and reading progress are preserved.
+            </Paragraph>
           </View>
         ) : (
           <FlatList
@@ -1076,14 +901,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
             style={styles.textInput}
             multiline
             onSubmitEditing={continueStory}
-            disabled={loading}
-            placeholder="Describe what you want to happen in the story..."
+            disabled={true}
+            placeholder="Story continuation is temporarily paused in this version..."
           />
           <IconButton
             icon={loading ? "loading" : "arrow-right"}
             mode="contained"
             onPress={continueStory}
-            disabled={!inputText.trim() || loading || !settings}
+            disabled={true}
             style={styles.continueButton}
             iconColor="#fff"
             containerColor="#2196f3"
