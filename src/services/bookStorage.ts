@@ -124,7 +124,13 @@ export class BookStorageService {
 
   static async saveStorySeedImage(storyId: string, imageUri: string): Promise<string> {
     await this.initializeStorage();
+    if (!/^(file|content):\\/\\//i.test(imageUri)) {
+      throw new Error('Starting image must be selected from local device storage.');
+    }
     const sourceInfo = await FileSystem.getInfoAsync(imageUri);
+    if (!sourceInfo.exists || sourceInfo.isDirectory) {
+      throw new Error('The selected starting image is no longer available.');
+    }
     if ('size' in sourceInfo && typeof sourceInfo.size === 'number' && sourceInfo.size > 10 * 1024 * 1024) {
       throw new Error('Starting image must be 10 MB or smaller.');
     }
