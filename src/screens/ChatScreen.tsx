@@ -687,6 +687,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const prompt = unknownPrompt;
     const targetMessageId = teachingMessageId;
     const messageSnapshot = messages;
+    const previousAttachments = messageSnapshot.find(message => message.id === targetMessageId)?.attachments || [];
     try {
       const response = teachingResponse.trim();
       if (replyScope === 'character') {
@@ -709,6 +710,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           ), attachments: [], ...(replyScope === 'character' ? { replyScope } : {}), timestamp: new Date() }
         : message);
       await saveMessages(updatedMessages, targetCharacterId);
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(previousAttachments);
       if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
         setMessages(updatedMessages);
         setTeachingResponse('');
