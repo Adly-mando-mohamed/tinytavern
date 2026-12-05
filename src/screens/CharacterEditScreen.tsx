@@ -18,17 +18,12 @@ import {
   Paragraph,
   IconButton,
   ActivityIndicator,
-  Dialog,
-  Portal,
   SegmentedButtons,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
 import { CharacterStorageService } from '../services/characterStorage';
-import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import { StorageService } from '../utils/storage';
 import { CharacterCardService } from '../services/characterCard';
-import ImageGenerationService from '../services/imageGeneration';
 import { StoredCharacter } from '../types';
 
 interface Props {
@@ -39,15 +34,6 @@ interface Props {
     };
   };
 }
-
-const cleanupGeneratedAvatar = async (uri?: string | null): Promise<void> => {
-  const documentDirectory = FileSystem.documentDirectory;
-  const prefix = documentDirectory ? documentDirectory + 'generated_avatar_' : '';
-  if (!uri || !documentDirectory || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
-  try { await FileReferenceStorage.deleteIfUnreferenced(uri, documentDirectory); } catch (error) {
-    console.warn('Generated avatar temporary cleanup failed:', error);
-  }
-};
 
 export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const { characterId } = route.params;
@@ -69,9 +55,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [botGender, setBotGender] = useState<'female' | 'male'>('female');
   const [userAddressGender, setUserAddressGender] = useState<'masculine' | 'feminine' | 'neutral'>('neutral');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
-  const [generatingImage, setGeneratingImage] = useState(false);
-  const [promptDialogVisible, setPromptDialogVisible] = useState(false);
-  const [generatedPrompt, setGeneratedPrompt] = useState('');
 
   useEffect(() => {
     if (isEditing) {
@@ -111,27 +94,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const showImageSourceChoice = () => {
-    Alert.alert(
-      'Choose Image Source',
-      'How would you like to add an avatar for this character?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Generate Image',
-          onPress: () => generateAvatar(),
-        },
-        {
-          text: 'Upload from Gallery',
-          onPress: () => pickAvatarFromGallery(),
-        },
-      ]
-    );
-  };
-
   const pickAvatarFromGallery = async () => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -150,7 +112,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!result.canceled && result.assets?.[0]) {
         const previousUri = avatarUri;
         setAvatarUri(result.assets[0].uri);
-        if (previousUri !== result.assets[0].uri) await cleanupGeneratedAvatar(previousUri);
+        
       }
     } catch (error) {
       console.error('Error picking avatar:', error);
@@ -158,83 +120,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const generateAvatar = async () => {
-    try {
-      // Check if image generation is configured
-      const isConfigured = await ImageGenerationService.isConfigured();
-      if (!isConfigured) {
-        Alert.alert(
-          'Image Generator Not Configured',
-          'Please configure the image generator in Settings to use this feature.',
-          [
-            {
-              text: 'OK',
-            },
-            {
-              text: 'Go to Settings',
-              onPress: () => navigation.navigate('Settings'),
-            },
-          ]
-        );
-        return;
-      }
 
-      // Create a prompt based on character details
-      let prompt = '';
-      if (name.trim()) {
-        prompt = name.trim();
-      }
-      if (description.trim()) {
-        prompt += `, ${description.trim()}`;
-      }
-      if (personality.trim()) {
-        prompt += `, personality: ${personality.trim()}`;
-      }
-
-      // Fallback prompt if no details provided yet
-      if (!prompt) {
-        prompt = 'portrait of a character, fantasy style, detailed artwork';
-      } else {
-        prompt = `portrait of ${prompt}, detailed artwork, character design`;
-      }
-
-      // Show prompt review dialog
-      setGeneratedPrompt(prompt);
-      setPromptDialogVisible(true);
-    } catch (error) {
-      console.error('Error preparing avatar generation:', error);
-      Alert.alert('Error', 'Failed to prepare avatar generation');
-    }
-  };
-
-  const executeAvatarGeneration = async () => {
-    try {
-      setPromptDialogVisible(false);
-      setGeneratingImage(true);
-
-      const base64Image = await ImageGenerationService.generateImage(generatedPrompt, 'vertical');
-      
-      // Convert base64 to file URI
-      const fileName = `generated_avatar_${Date.now()}.png`;
-      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
-      
-      await FileSystem.writeAsStringAsync(fileUri, base64Image, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      const previousUri = avatarUri;
-      setAvatarUri(fileUri);
-      if (previousUri !== fileUri) await cleanupGeneratedAvatar(previousUri);
-      Alert.alert('Success', 'Avatar generated successfully!');
-    } catch (error) {
-      console.error('Error generating avatar:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to generate avatar');
-    } finally {
-      setGeneratingImage(false);
-    }
-  };
-
-  const saveCharacter = async () => {
     // Validation
     if (!name.trim()) {
       Alert.alert('Validation Error', 'Character name is required');
@@ -301,7 +187,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         });
         if (!updatedCharacter) throw new Error('Character update could not be saved.');
 
-        await cleanupGeneratedAvatar(avatarUri);
         newlySavedAvatarUri = undefined;
 
         Alert.alert('Success', 'Character updated successfully!', [
@@ -329,7 +214,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         }
 
-        await cleanupGeneratedAvatar(avatarUri);
 
         // Make the newly created character the active selection without touching
         // any existing character's independent chat history.
@@ -404,29 +288,18 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
               {/* Avatar */}
               <View style={styles.avatarSection}>
                 <TouchableOpacity 
-                  onPress={showImageSourceChoice} 
+                  onPress={pickAvatarFromGallery} 
                   style={styles.avatarContainer}
-                  disabled={generatingImage}
                 >
                   {avatarUri ? (
                     <Image source={{ uri: avatarUri }} style={styles.avatar} />
                   ) : (
                     <View style={styles.avatarPlaceholder}>
-                      {generatingImage ? (
-                        <>
-                          <ActivityIndicator size="large" color="#666" />
-                          <Paragraph style={styles.avatarText}>Generating...</Paragraph>
-                        </>
-                      ) : (
-                        <>
-                          <IconButton icon="camera" size={32} />
-                          <Paragraph style={styles.avatarText}>Tap to add avatar</Paragraph>
-                        </>
-                      )}
+                      
                     </View>
                   )}
                 </TouchableOpacity>
-                {avatarUri && !generatingImage && (
+                {avatarUri && (
                   <TouchableOpacity 
                     onPress={showImageSourceChoice}
                     style={styles.changeAvatarButton}
@@ -555,47 +428,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Prompt Review Dialog */}
-      <Portal>
-        <Dialog 
-          visible={promptDialogVisible} 
-          onDismiss={() => setPromptDialogVisible(false)}
-          style={styles.promptDialog}
-        >
-          <Dialog.Title style={styles.dialogTitle}>Review Generated Prompt</Dialog.Title>
-          <Dialog.Content>
-            <Paragraph style={styles.dialogDescription}>
-              Review and edit the AI prompt that will be used to generate your character's avatar:
-            </Paragraph>
-            <TextInput
-              label="AI Prompt"
-              value={generatedPrompt}
-              onChangeText={setGeneratedPrompt}
-              mode="outlined"
-              multiline
-              numberOfLines={4}
-              style={styles.promptInput}
-              placeholder="Enter prompt for AI image generation..."
-            />
-          </Dialog.Content>
-          <Dialog.Actions style={styles.dialogActions}>
-            <Button 
-              onPress={() => setPromptDialogVisible(false)}
-              style={styles.dialogButton}
-            >
-              Cancel
-            </Button>
-            <Button 
-              mode="contained" 
-              onPress={executeAvatarGeneration}
-              style={styles.dialogButton}
-              disabled={!generatedPrompt.trim()}
-            >
-              Generate Avatar
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
     </SafeAreaView>
   );
 };
@@ -684,31 +516,5 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     marginTop: 16,
-  },
-  promptDialog: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    margin: 20,
-  },
-  dialogTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#333',
-  },
-  dialogDescription: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 16,
-    lineHeight: 20,
-  },
-  promptInput: {
-    marginBottom: 8,
-  },
-  dialogActions: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-  },
-  dialogButton: {
-    marginHorizontal: 4,
   },
 });
