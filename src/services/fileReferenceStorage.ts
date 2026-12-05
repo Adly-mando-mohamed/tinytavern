@@ -34,6 +34,9 @@ export class FileReferenceStorage {
     if (!this.ownsDirectChild(uri, directory)) return false;
     if (await this.isReferenced(uri)) return false;
 
+    const info = await FileSystem.getInfoAsync(uri);
+    if (!info.exists || info.isDirectory) return false;
+
     await FileSystem.deleteAsync(uri, { idempotent: true });
     return true;
   }
