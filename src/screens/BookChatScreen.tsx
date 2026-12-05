@@ -175,10 +175,21 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       timestamp: new Date(),
     };
     try {
+      const previousMessages = messages;
       const result = StoryEngineService.continueStory(bookAtStart, bookAtStart.storyState, choice);
-      const updatedMessages = [...messages, userMessage, result.message];
+      const updatedMessages = [...previousMessages, userMessage, result.message];
       await saveMessages(updatedMessages, bookId);
-      const updatedBook = await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
+      let updatedBook: StoredBook;
+      try {
+        updatedBook = await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
+      } catch (stateError) {
+        try {
+          await saveMessages(previousMessages, bookId);
+        } catch (rollbackError) {
+          console.error('Story turn rollback could not restore the previous history:', rollbackError);
+        }
+        throw stateError;
+      }
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
         setSelectedBook(updatedBook);
         setMessages(updatedMessages);
