@@ -28,7 +28,6 @@ import { BookEditScreen } from './src/screens/BookEditScreen';
 
 // Import gallery screens
 import { GalleryScreen } from './src/screens/GalleryScreen';
-import { ImageGenerationScreen } from './src/screens/ImageGenerationScreen';
 
 // Import character cards browser screens
 import { CharacterCardsBrowserScreen } from './src/screens/CharacterCardsBrowserScreen';
@@ -120,7 +119,6 @@ export default function App() {
                   
                   {/* Gallery Screens */}
                   <Stack.Screen name="Gallery" component={GalleryScreen} />
-                  <Stack.Screen name="ImageGeneration" component={ImageGenerationScreen} />
                   
                   {/* Character Cards Browser Screens */}
                   <Stack.Screen name="CharacterCardsBrowser" component={CharacterCardsBrowserScreen} />
