@@ -65,24 +65,36 @@ If a short message cannot be resolved from context with adequate confidence, ask
 
 The provider must be replaceable behind a small adapter; no provider-specific logic belongs in `ChatScreen`.
 
-### Candidate to evaluate first: Mwmbl Search API
+### Candidate to evaluate first: Tavily Search (keyless mode)
 
-- Its developer documentation currently advertises anonymous access without an API key, up to 1,000 requests per month and 1 request per second.
-- The API returns ranked web results; the phone would still fetch and read the selected result page separately.
-- The public documentation does not establish reliable Egyptian-colloquial Arabic coverage. Arabic result quality must therefore be treated as **unverified**, not assumed.
+- Official documentation states that Search and Extract can be called with no account, API key, or configuration by sending `X-Tavily-Access-Mode: keyless`.
+- Keyless access is free but shared and rate-limited; the exact quota is not published on the keyless page. Search and Extract are supported; Crawl, Map, and Research require an API key.
+- The normal free account plan advertises 1,000 API credits per month with no credit card, but requires signup and an API key. Never embed a shared API key in the APK or repository.
+- Frog should initially call only Search. It should then fetch and read candidate pages from the phone over HTTPS, matching the requested mobile-side workflow. Tavily Extract can remain an optional fallback only if direct page fetching is blocked and the user-facing privacy policy explicitly covers it.
+- Tavily does not publish a clear guarantee of Egyptian-colloquial Arabic coverage in the documentation reviewed. Arabic query quality is **unverified** and must be checked before selecting it as the production provider.
 
 References:
-- https://developer.mwmbl.org/
-- https://api.mwmbl.org/api/v2/docs
-- https://developer.mwmbl.org/privacy/
+- Keyless Search and Extract: https://docs.tavily.com/documentation/keyless
+- Official JavaScript SDK and keyless mode: https://github.com/tavily-ai/tavily-js
+- Free plan and credit limits: https://www.tavily.com/pricing
+- Privacy policy: https://www.tavily.com/privacy
 
-### Not selected as the primary provider
+### Privacy condition for Tavily
 
+Tavily's privacy policy says it collects query data, may use portions of queries to improve future responses, and may share query data with third-party search index providers when its own index cannot retrieve requested content. Therefore:
+- never send raw chat history;
+- never send names, contact details, precise locations, health details, or other identifying/private details;
+- compose a generic Egyptian-Arabic query that describes only the missing conversational function and broad topic;
+- make online search clearly optional and disclose that the minimized query leaves the phone.
+
+### Providers not selected
+
+- **Mwmbl:** its own curation guide says only English-language queries are supported for now. It is excluded for Egyptian Arabic even though it advertises a free anonymous quota: https://book.mwmbl.org/page/curating/
 - **DuckDuckGo Instant Answer API:** its own documentation says it is not a full web-results API, so it cannot satisfy the required “find a page, then read it” workflow by itself: https://github.com/duckduckgo/duckduckgo-publisher/blob/master/share/site/duckduckgo/api.tx
-- **SearXNG:** it provides an HTTP search API, but JSON output must be enabled by the instance operator and many public instances disable it. Public instances are not a dependable production dependency; hosting a private instance would add a server requirement that this mobile-first project is trying to avoid: https://docs.searxng.org/dev/search_api.html
+- **SearXNG public instances:** it provides an HTTP search API, but JSON output must be enabled by the instance operator and many public instances disable it. Public instances are not a dependable production dependency; hosting a private instance would add a server requirement that this mobile-first project is trying to avoid: https://docs.searxng.org/dev/search_api.html
 - **Google Custom Search JSON API:** closed to new customers and scheduled for discontinuation on 1 January 2027; not a sound new dependency: https://developers.google.com/custom-search/v1/overview
 
-No search provider is declared final until Egyptian-dialect result quality, access reliability, privacy terms, and usage limits have been reviewed.
+No provider is declared final until Egyptian-dialect result quality, access reliability, privacy terms, and usage limits have been reviewed.
 
 ## 6. Page reader and safety boundaries
 
