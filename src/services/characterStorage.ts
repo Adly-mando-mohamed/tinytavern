@@ -137,7 +137,7 @@ export class CharacterStorageService {
     try {
       await this.initializeStorage();
       
-      const filename = `${characterId}_avatar.png`;
+      // Save to a fresh path so a failed character update never overwrites the previous avatar.\n      const filename = `${characterId}_avatar_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.png`;
       const newPath = `${CHARACTER_IMAGES_DIR}${filename}`;
       
       await FileSystem.copyAsync({
