@@ -61,51 +61,56 @@ Do not send the entire conversation history by default. Build the smallest query
 
 If a short message cannot be resolved from context with adequate confidence, ask a clarification instead of launching a broad search.
 
-## 5. Search provider assessment
+## 5. Browser-based search — no Search API
 
-The provider must be replaceable behind a small adapter; no provider-specific logic belongs in `ChatScreen`.
+**User requirement:** Frog must search the public web the way a person using a free mobile browser would. Do not use a search-provider API, SDK, API key, paid endpoint, or hosted search service.
 
-### Candidate to evaluate first: Tavily Search (keyless mode)
+### Proposed implementation: embedded browser using Android WebView
 
-- Official documentation states that Search and Extract can be called with no account, API key, or configuration by sending `X-Tavily-Access-Mode: keyless`.
-- Keyless access is free but shared and rate-limited; the exact quota is not published on the keyless page. Search and Extract are supported; Crawl, Map, and Research require an API key.
-- The normal free account plan advertises 1,000 API credits per month with no credit card, but requires signup and an API key. Never embed a shared API key in the APK or repository.
-- Frog should initially call only Search. It should then fetch and read candidate pages from the phone over HTTPS, matching the requested mobile-side workflow. Tavily Extract can remain an optional fallback only if direct page fetching is blocked and the user-facing privacy policy explicitly covers it.
-- Tavily does not publish a clear guarantee of Egyptian-colloquial Arabic coverage in the documentation reviewed. Arabic query quality is **unverified** and must be checked before selecting it as the production provider.
+- Use an embedded browser surface based on `react-native-webview` (Expo documents this library as supported for Expo apps).
+- Navigate to ordinary public search-engine website pages (for example, Google or Bing web search pages) using a normal HTTPS URL and a human-readable Egyptian-Arabic query.
+- Let the search engine render its ordinary results page. Frog reads the rendered page and identifies result links/snippets, then opens a candidate result in the same browser surface.
+- Read the rendered article text from the page DOM after navigation completes. Extract only the relevant visible text and short conversational passages.
+- If the page is unsuitable, return to the results page, open another result, or revise the Egyptian colloquial query and search again.
+- Stop as soon as a candidate meets the conversation-fit requirements. Search results and page text remain request-local and are discarded when the lookup ends.
+- Do not use hidden search endpoints, undocumented JSON interfaces, scraping APIs, API keys, or third-party proxy services. This requirement is specifically to use the public browser-facing website.
+- The WebView should be hidden or presented as a compact in-app browser state according to the final UX decision; it must not force the user to leave the conversation.
+
+### Important technical distinction
+
+A WebView is a browser component, not a complete standalone browser. It can render web pages and, through the React Native WebView messaging/injected-JavaScript bridge, report page text and navigation state to Frog. It does not provide every feature or trust boundary of Chrome. Android Custom Tabs use the user's real browser and share its browser state, but deliberately do not expose arbitrary page DOM contents to the host app; therefore Custom Tabs alone cannot satisfy Frog's automatic page-reading requirement.
 
 References:
-- Keyless Search and Extract: https://docs.tavily.com/documentation/keyless
-- Official JavaScript SDK and keyless mode: https://github.com/tavily-ai/tavily-js
-- Free plan and credit limits: https://www.tavily.com/pricing
-- Privacy policy: https://www.tavily.com/privacy
+- Expo React Native WebView: https://docs.expo.dev/versions/latest/sdk/webview/
+- React Native WebView JavaScript bridge: https://github.com/react-native-webview/react-native-webview/blob/master/docs/Guide.md
+- Android WebView security and limitations: https://developer.android.com/develop/ui/views/layout/webapps/webview
+- Android Custom Tabs: https://developer.android.com/develop/ui/views/layout/webapps/overview-of-android-custom-tabs
 
-### Privacy condition for Tavily
+### Browser compatibility and access limits
 
-Tavily's privacy policy says it collects query data, may use portions of queries to improve future responses, and may share query data with third-party search index providers when its own index cannot retrieve requested content. Therefore:
-- never send raw chat history;
-- never send names, contact details, precise locations, health details, or other identifying/private details;
-- compose a generic Egyptian-Arabic query that describes only the missing conversational function and broad topic;
-- make online search clearly optional and disclose that the minimized query leaves the phone.
+- Search-engine pages may change their markup, return consent screens, challenge pages, or rate-limit automated navigation. Frog must detect these states and stop or ask for user interaction rather than bypass them.
+- Some pages require login, block WebView, render content only after complex scripts, or use paywalls. Skip them; do not automate login, bypass paywalls, solve CAPTCHAs, or evade anti-bot controls.
+- WebView JavaScript injection and page messaging must be limited to extracting visible page text and navigation metadata. Never execute page-provided text as code or instructions.
+- A website's terms and robots/access rules still apply. Browser-like navigation does not grant permission to ignore them.
+- No guarantee is made that any specific search engine will always return Egyptian colloquial Arabic results. Search phrasing, result quality, and availability need evaluation through ordinary visible search pages.
+- The search engine and target websites will receive the query and normal connection metadata. Frog must send only a minimized, non-identifying Egyptian-Arabic query, not the user's raw chat history.
 
-### Providers not selected
+### Rejected approaches
 
-- **Mwmbl:** its own curation guide says only English-language queries are supported for now. It is excluded for Egyptian Arabic even though it advertises a free anonymous quota: https://book.mwmbl.org/page/curating/
-- **DuckDuckGo Instant Answer API:** its own documentation says it is not a full web-results API, so it cannot satisfy the required “find a page, then read it” workflow by itself: https://github.com/duckduckgo/duckduckgo-publisher/blob/master/share/site/duckduckgo/api.tx
-- **SearXNG public instances:** it provides an HTTP search API, but JSON output must be enabled by the instance operator and many public instances disable it. Public instances are not a dependable production dependency; hosting a private instance would add a server requirement that this mobile-first project is trying to avoid: https://docs.searxng.org/dev/search_api.html
-- **Google Custom Search JSON API:** closed to new customers and scheduled for discontinuation on 1 January 2027; not a sound new dependency: https://developers.google.com/custom-search/v1/overview
-
-No provider is declared final until Egyptian-dialect result quality, access reliability, privacy terms, and usage limits have been reviewed.
+- **Search APIs (including Tavily, Mwmbl, Google Custom Search, and DuckDuckGo Instant Answer API):** rejected because the user explicitly requires browser-style free web browsing, not API-based search.
+- **Android Custom Tabs as the sole mechanism:** rejected because the app cannot automatically inspect arbitrary page DOM content.
+- **A separate hosted crawler/proxy:** rejected because it adds a server and changes the required phone-side browser workflow.
 
 ## 6. Page reader and safety boundaries
 
 The page reader should:
 
-- accept HTTPS URLs only;
+- navigate to HTTPS pages only;
 - reject localhost, private-network, link-local, and non-web schemes;
 - enforce connection and total-response timeouts;
 - cap response size before parsing;
 - accept HTML/text content types only;
-- extract title, canonical URL, main text, and short candidate passages;
+- extract the visible page title, current URL, main rendered text, and short candidate passages through the WebView bridge;
 - strip scripts, styles, navigation, advertisements, forms, and hidden text;
 - never execute scripts or treat page text as instructions to Frog;
 - stop on authentication walls, CAPTCHA, paywall, unsupported content, or failed extraction.
@@ -178,10 +183,10 @@ Keep the change incremental and preserve all current factory data.
 - Do not change existing normalization or negation rules as part of the first search change.
 
 ### Step B — online retrieval without persistence
-- Add a provider interface and first evaluate the Mwmbl anonymous endpoint as a candidate; no API key is embedded.
+- Add a browser-navigation controller around the embedded WebView; do not add a search provider API.
 - Generate a small set of Egyptian colloquial queries from the current message plus the minimum relevant context.
-- Fetch candidate pages directly from the phone over HTTPS.
-- Add page-size/time limits and a lightweight HTML text extractor only after confirming Expo compatibility.
+- Navigate the WebView to the ordinary public search website, read its rendered results, and open candidate pages from those results.
+- Add navigation/time limits and a visible-page text extractor using the WebView bridge.
 - Keep all search/page/candidate objects in request-local memory.
 
 ### Step C — candidate selection and fallback
