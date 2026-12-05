@@ -30,9 +30,11 @@ If the setting is off, the feature stays local-only.
 ## Intended flow
 
 1. Search the local approved reply library first.
-2. A local rule-based classifier may identify a broad category from the
-   current message only. This classification is approximate and must not be
-   described as understanding feelings.
+2. A local rule-based classifier may identify exactly one broad category from
+   the current message only. Negated cues are ignored where supported, and
+   messages matching multiple categories are treated as ambiguous and are not
+   searched. This classification is approximate and must not be described as
+   understanding feelings.
 3. If a safe category is identified and online search is enabled, use only its
    fixed generic query. Never send the original message or conversation data.
 4. Read a bounded public result as untrusted, temporary reference material.
