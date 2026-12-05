@@ -35,6 +35,18 @@ const queryTerms = [
   { terms: ['محقق', 'تحقيق', 'مشتبه', 'detective', 'investigation'], query: 'detective investigation mystery fiction' },
 ];
 
+const focusRules = [
+  { pattern: /اختفاء|مفقود|غاب|اختفى|missing|disappearance/i, focus: 'اختفاء شخص وظهور أثر صغير يفتح طريق البحث' },
+  { pattern: /رسالة|جواب|خطاب|letter|message/i, focus: 'رسالة متأخرة تحمل جزءًا من الحقيقة وتترك سؤالًا بلا إجابة' },
+  { pattern: /شوق|حنين|حب|لقاء|romance|longing|reunion/i, focus: 'لقاء يعيد مشاعر قديمة ويختبر استعداد الشخصيات للكلام بصراحة' },
+  { pattern: /خيانة|خائن|betrayal|trust/i, focus: 'ثقة اتعرضت للاهتزاز وتحتاج مواجهة صريحة' },
+  { pattern: /عائلة|أسرة|أخ|اخت|أخت|أب|أم|family|sibling/i, focus: 'رابطة عائلية تخفي جانبًا لم يُحكَ من قبل' },
+  { pattern: /سر|لغز|غموض|mystery|secret/i, focus: 'سر قديم يظهر منه دليل جديد ويغيّر فهم الموقف' },
+  { pattern: /رحلة|سفر|طريق|journey|travel|road/i, focus: 'رحلة تضع الشخصيات أمام اختيار يغيّر اتجاهها' },
+  { pattern: /نجاة|عالق|بقاء|survival|stranded/i, focus: 'موقف صعب يفرض تعاونًا وقرارات محسوبة' },
+  { pattern: /انتقام|ثأر|revenge/i, focus: 'رغبة في رد الأذى تصطدم بعواقب الاختيار' },
+];
+
 const motifRules = [
   { pattern: /rain|مطر|شتاء/i, motif: 'مطر ولقاء غير متوقع', setting: 'شارع هادئ بعد المطر' },
   { pattern: /letter|رسالة|جواب/i, motif: 'رسالة تحمل سرًا', setting: 'غرفة فيها أوراق قديمة' },
@@ -105,6 +117,7 @@ export class StoryResearchService {
     const text = pageText.slice(0, 6000);
     const matched = motifRules.filter(rule => rule.pattern.test(text)).slice(0, 3);
     return {
+      focus: focusRules.find(rule => rule.pattern.test(text))?.focus,
       setting: matched[0]?.setting,
       motifs: matched.map(rule => rule.motif),
       narrativePattern: narrativePatternRules.find(rule => rule.pattern.test(text))?.value,
