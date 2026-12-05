@@ -23,7 +23,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
 import { BookStorageService } from '../services/bookStorage';
-import { AppSettings, StoredCharacter, StoredBook } from '../types';
+import { StoredCharacter, StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 
 interface Props {
@@ -31,7 +31,6 @@ interface Props {
 }
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
-  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const [characters, setCharacters] = useState<StoredCharacter[]>([]);
   const [books, setBooks] = useState<StoredBook[]>([]);
@@ -49,14 +48,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       setLoading(true);
       
       // Load settings, user profile, characters, and books
-      const [savedSettings, savedUserProfile, allCharacters, allBooks] = await Promise.all([
-        StorageService.getSettings(),
+      const [savedUserProfile, allCharacters, allBooks] = await Promise.all([
         StorageService.getUserProfile(),
         CharacterStorageService.getAllCharacters(),
         BookStorageService.getAllBooks()
       ]);
-      
-      setSettings(savedSettings);
       setUserProfile(savedUserProfile);
       setCharacters(allCharacters.slice(0, 5)); // Limit to 5 characters
       setBooks(allBooks.slice(0, 5)); // Limit to 5 books
@@ -65,32 +61,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const isProviderConfigured = () => {
-    if (!settings) return false;
-    
-    if (settings.provider === 'openrouter') {
-      return !!(settings.providerSettings?.openrouter?.apiKey);
-    } else if (settings.provider === 'ollama') {
-      return !!(settings.providerSettings?.ollama?.host);
-    }
-    
-    return false;
-  };
-
-  const getProviderMessage = () => {
-    if (!settings) {
-      return "No provider configured. Please set up an AI provider to get started.";
-    }
-    
-    if (settings.provider === 'openrouter' && !settings.providerSettings?.openrouter?.apiKey) {
-      return "OpenRouter API key missing. Please configure your API key in settings.";
-    } else if (settings.provider === 'ollama' && !settings.providerSettings?.ollama?.host) {
-      return "Ollama connection not configured. Please set up host in settings.";
-    }
-    
-    return null;
   };
 
   const selectCharacter = async (character: StoredCharacter) => {
@@ -288,10 +258,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           </Card.Content>
         </Card>
 
-        {/* Chat with AI Characters Section */}
+        {/* Chat with Characters Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Title style={styles.sectionTitle}>Chat with AI Characters</Title>
+            <Title style={styles.sectionTitle}>Chat with Characters</Title>
             <TouchableOpacity onPress={() => navigation.navigate('Characters')}>
               <Paragraph style={styles.seeAllText}>See All</Paragraph>
             </TouchableOpacity>
