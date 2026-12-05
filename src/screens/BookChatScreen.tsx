@@ -27,6 +27,8 @@ import { replaceBookVariables } from '../utils/variableReplacement';
 import { Message, StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { ImageStorageService } from '../services/imageStorage';
+import { StoryEngineService } from '../services/storyEngine';
+import { StoryPreparationService } from '../services/storyPreparation';
 
 interface Props {
   navigation: any;
@@ -136,13 +138,55 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  // Story continuation is intentionally paused in the current Frog build.
-  // Saved chapters, reading history, and previously attached illustrations remain available.
   const continueStory = async () => {
-    Alert.alert(
-      'Story development is paused',
-      'Your books and saved story progress are still available. Interactive story continuation will return in a later Frog update.'
-    );
+    const choice = inputText.trim();
+    const bookAtStart = selectedBook;
+    const bookId = bookAtStart?.id;
+    const requestId = bookLoadRequestRef.current;
+    if (!choice || !bookAtStart || loading || storyInProgressRef.current) return;
+
+    storyInProgressRef.current = true;
+    setLoading(true);
+    const previousMessages = messages;
+    const userMessage: Message = {
+      id: `story_choice_${Date.now()}`,
+      role: 'user',
+      content: choice,
+      timestamp: new Date(),
+    };
+
+    try {
+      const result = StoryEngineService.continueStory(bookAtStart, bookAtStart.storyState, choice);
+      const updatedMessages = [...previousMessages, userMessage, result.message];
+      await saveMessages(updatedMessages, bookId);
+      if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+
+      let updatedBook: StoredBook;
+      try {
+        updatedBook = await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
+      } catch (stateError) {
+        try {
+          await saveMessages(previousMessages, bookId);
+        } catch (rollbackError) {
+          console.error('Story turn rollback could not restore the previous history:', rollbackError);
+        }
+        throw stateError;
+      }
+
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setSelectedBook(updatedBook);
+        setMessages(updatedMessages);
+        setInputText('');
+        setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
+      }
+    } catch (error) {
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        Alert.alert('تعذر متابعة القصة', error instanceof Error ? error.message : 'المشهد الجديد ما اتحفظش.');
+      }
+    } finally {
+      storyInProgressRef.current = false;
+      if (requestId === bookLoadRequestRef.current) setLoading(false);
+    }
   };
 
   const clearStory = async () => {
@@ -164,13 +208,50 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+            const previousMessages = messages;
+            const openingMessage = bookAtStart.story
+              ? StoryPreparationService.getOpeningMessage(bookAtStart)
+              : bookAtStart.card.data.first_page
+                ? {
+                    id: 'first_page',
+                    role: 'assistant' as const,
+                    content: bookAtStart.card.data.first_page,
+                    timestamp: new Date(),
+                  }
+                : null;
+            const resetMessages = openingMessage ? [openingMessage] : [];
+
             try {
-              await StorageService.clearMessages(bookId);
+              if (resetMessages.length > 0) {
+                await saveMessages(resetMessages, bookId);
+              } else {
+                await StorageService.clearMessages(bookId);
+              }
               if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-              const nextRequestId = ++bookLoadRequestRef.current;
-              setMessages([]);
-              setCurrentPage(1);
-              await loadMessagesWithFirstPage(bookAtStart, nextRequestId);
+
+              let resetBook = bookAtStart;
+              if (bookAtStart.story) {
+                try {
+                  resetBook = await BookStorageService.updateBook(bookId, {
+                    storyState: {
+                      version: 1,
+                      sceneNumber: 1,
+                      tone: StoryEngineService.classifyTone(bookAtStart.story.intention),
+                      unresolvedHook: bookAtStart.story.openingScene?.slice(-240),
+                      updatedAt: new Date().toISOString(),
+                    },
+                  });
+                } catch (stateError) {
+                  await saveMessages(previousMessages, bookId);
+                  throw stateError;
+                }
+              }
+
+              if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                setSelectedBook(resetBook);
+                setMessages(resetMessages);
+                setCurrentPage(1);
+              }
             } catch (error) {
               Alert.alert('Unable to restart story', error instanceof Error ? error.message : 'The story could not be cleared.');
             }
