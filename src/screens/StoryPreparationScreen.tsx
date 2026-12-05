@@ -290,16 +290,21 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
 
   const cancelPreparation = async () => {
     if (!book?.story || finishing) return;
+    const attemptId = attemptIdRef.current;
+    if (!attemptId) return;
     setFinishing(true);
     try {
-      await BookStorageService.updateBook(book.id, {
-        story: {
+      const canceled = await BookStorageService.updateStoryPreparationForAttempt(
+        book.id,
+        attemptId,
+        {
           ...book.story,
           status: 'needs_help',
           attemptId: `canceled_${Date.now()}`,
           lastErrorCode: 'CANCELED',
-        },
-      });
+        }
+      );
+      if (!canceled) throw new Error('محاولة التجهيز اتغيرت بالفعل.');
       navigation.replace('BookDetail', { bookId: book.id });
     } catch (error) {
       if (screenActiveRef.current) {
