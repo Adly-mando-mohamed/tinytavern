@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppSettings, Message } from '../types';
+import { FileReferenceStorage } from '../services/fileReferenceStorage';
 
 const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
@@ -7,7 +8,7 @@ const USER_PROFILE_KEY = 'user_profile';
 
 let messageWriteQueue: Promise<void> = Promise.resolve();
 const enqueueMessageWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
-  const result = messageWriteQueue.then(operation, operation);
+  const result = messageWriteQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
   messageWriteQueue = result.then(() => undefined, () => undefined);
   return result;
 };
@@ -111,7 +112,7 @@ export const StorageService = {
 
   async saveUserProfile(profile: { name: string; avatar?: string }): Promise<void> {
     try {
-      await AsyncStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+      await FileReferenceStorage.withReferenceLock(() => AsyncStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile)));
     } catch (error) {
       console.error('Error saving user profile:', error);
       throw error;
