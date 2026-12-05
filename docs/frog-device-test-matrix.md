@@ -102,7 +102,9 @@ Automatic result-page reading remains separately blocked until bridge-message or
 No WebView dependency was added. The private branch lockfile was not copied because its root package version is inconsistent with the current manifest. No build, tests, APK, or GitHub Actions workflow was run.
 
 
-## Local query-composer acceptance checks (2026-12-05)
+## Historical local query-composer checks — superseded 2026-12-05
+
+> Historical record only. These checks no longer describe the current app; the composer, setting, helper, and approval UI have been removed.
 
 - Missing `onlineConversationSearch.enabled` loads as off; the query panel stays hidden.
 - Enabling the setting and saving it does not change or remove `providerSettings.characterCardsBrowser.baseUrl`.
