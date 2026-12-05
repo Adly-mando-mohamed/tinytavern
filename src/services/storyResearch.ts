@@ -44,7 +44,7 @@ export class StoryResearchService {
       .filter(item => item.terms.some(term => normalized.includes(term.toLowerCase())))
       .slice(0, 2)
       .map(item => item.query);
-    return [base[tone], ...matched].join(' ').slice(0, 220);
+    return ['site:gutenberg.org OR site:americanliterature.com OR site:shortstoryproject.com OR site:en.wikipedia.org OR site:ar.wikipedia.org', base[tone], ...matched].join(' ').slice(0, 260);
   }
 
   static extractHints(pageText: string): StoryResearchHints {
