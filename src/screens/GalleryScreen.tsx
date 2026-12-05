@@ -20,8 +20,6 @@ import {
   ActivityIndicator,
   Menu,
 } from 'react-native-paper';
-import * as MediaLibrary from 'expo-media-library';
-import * as FileSystem from 'expo-file-system';
 import { useFocusEffect } from '@react-navigation/native';
 import { ImageStorageService } from '../services/imageStorage';
 import ImageGenerationService from '../services/imageGeneration';
@@ -97,36 +95,6 @@ export const GalleryScreen: React.FC<Props> = ({ navigation }) => {
         },
       ]
     );
-  };
-
-  const downloadImage = async (image: GeneratedImage) => {
-    try {
-      // Request permission to access media library
-      const { status } = await MediaLibrary.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Permission to access media library is required to save images.');
-        return;
-      }
-
-      // Copy the image to a temporary location with a proper filename
-      const filename = `ai_generated_${Date.now()}.png`;
-      const tempUri = `${FileSystem.cacheDirectory}${filename}`;
-      
-      await FileSystem.copyAsync({
-        from: image.uri,
-        to: tempUri,
-      });
-
-      // Save to media library
-      const asset = await MediaLibrary.createAssetAsync(tempUri);
-      await MediaLibrary.createAlbumAsync('AI Generated Images', asset, false);
-      
-      setImageMenuVisible(null); // Close menu
-      Alert.alert('Success', 'Image saved to your photo gallery!');
-    } catch (error) {
-      console.error('Error downloading image:', error);
-      Alert.alert('Error', 'Failed to save image to gallery');
-    }
   };
 
   const shareImage = async (image: GeneratedImage) => {
@@ -211,14 +179,6 @@ export const GalleryScreen: React.FC<Props> = ({ navigation }) => {
               />
             }
           >
-            <Menu.Item
-              onPress={() => {
-                setImageMenuVisible(null);
-                downloadImage(item);
-              }}
-              title="Download"
-              leadingIcon="download"
-            />
             <Menu.Item
               onPress={() => {
                 setImageMenuVisible(null);
