@@ -76,7 +76,7 @@ This is the closest practical in-app approach that lets Frog both browse and ins
 - If the page is unsuitable, return to the results page, open another result, or revise the Egyptian colloquial query and search again.
 - Stop as soon as a candidate meets the conversation-fit requirements. Search results and page text remain request-local and are discarded when the lookup ends.
 - Do not use hidden search endpoints, undocumented JSON interfaces, scraping APIs, API keys, or third-party proxy services. This requirement is specifically to use the public browser-facing website.
-- The WebView should be hidden or presented as a compact in-app browser state according to the final UX decision; it must not force the user to leave the conversation.
+- The WebView should operate behind a compact, user-visible in-chat activity state with a stage indicator and cancel action; it must not force the user to leave the conversation.
 
 ### Important technical distinction
 
@@ -241,13 +241,9 @@ The current repository review shows that this feature should be integrated as a 
 
 Use a compact, user-visible browser activity state inside the conversation rather than an unexplained hidden browser. It should show that online search is active, the current site or stage, and a clear cancel action. It should not force the user into Chrome or another app. The final layout can remain lightweight; the important requirement is transparency and cancellation.
 
-### Decisions required before implementation
+### Decisions resolved for implementation planning
 
-- Confirm whether online search is enabled by default or explicitly opt-in. The existing design says both “opt-in or clearly disclosed”; choose one behavior before coding.
-- Decide whether the WebView is visible as a compact activity panel or fully hidden. The recommendation above is compact and visible.
-- Define a minimal list of supported search-engine entry pages and behavior when one blocks WebView. Do not assume one engine will always work.
-- Decide whether a found passage is shown with a temporary source link or only used to shape a short reply. In either case, do not persist the page body or source content.
-- Keep source/provenance metadata transient for this first iteration; no database migration is justified yet.
+The consent default, compact in-chat activity state, cancel behavior, temporary source-link policy, and transient-only provenance are resolved in Section 9.2. The exact initial search-engine allowlist and per-engine fallback behavior remain an implementation detail to settle during browser-controller design; no single search engine is assumed to be permanently available.
 
 ### Existing correction-policy conflict to resolve before correction integration
 
@@ -365,7 +361,7 @@ This design keeps old private replies readable and usable, prevents unreviewed c
 - Reuse the existing request/character-switch guards in `ChatScreen`; a late search response must never appear in a different character's chat.
 - Cancel or ignore an in-flight lookup when the active character changes or the chat is cleared.
 - Keep a locally stored setting to enable/disable online search; default it to disabled and disclose the external query flow before first use.
-- Search must be opt-in or clearly disclosed because a minimized query still leaves the phone and reaches a third-party provider.
+- Search must remain explicitly opt-in and disabled by default because a minimized query still leaves the phone and reaches a third-party provider.
 - Search failure must never block local replies or prevent the user from sending another message.
 
 ## 11. Work deliberately not performed
