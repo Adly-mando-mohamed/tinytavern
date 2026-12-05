@@ -207,6 +207,8 @@ export interface StoryPreparationMetadata {
   status: StoryPreparationStatus;
   attemptId?: string;
   openingMessageId?: string;
+  openingScene?: string;
+  researchSource?: 'local' | 'browser';
   startedAt?: string;
   preparedAt?: string;
   lastErrorCode?: string;
