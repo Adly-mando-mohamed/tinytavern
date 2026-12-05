@@ -635,7 +635,27 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         responseContent = question?.text || 'لسه مفيش أسئلة محادثة مفعّلة. تقدر تضيف أسئلة من Read my mind! 📚.';
       }
 
-      const learnedReply = responseContent
+      // Check for a genuine public lookup before accepting a canned local reply.
+      // This lets current facts take priority while keeping ordinary chat local.
+      const supportIntent = classifyConversationSupportIntent(userMessage.content);
+      const searchStarted = responseContent
+        ? false
+        : await startConversationSearch(
+          userMessage.content,
+          characterId,
+          requestId,
+          supportIntent?.query
+        );
+      if (searchStarted) {
+        searchSupportCategoryRef.current = supportIntent?.category || null;
+        waitingForConversationSearch = true;
+        responseContent = '';
+        if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
+        if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
+        if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+      }
+
+      const learnedReply = responseContent || waitingForConversationSearch
         ? null
         : await ReplyFactoryService.findReply(
           selectedCharacter.id,
@@ -646,6 +666,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
         if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
         if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+      } else if (waitingForConversationSearch) {
+        // The selected public-information lookup will provide the reply.
       } else if (learnedReply) {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
@@ -673,30 +695,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
         } else {
           const normalized = ReplyFactoryService.normalize(userMessage.content);
-        const tokens = normalized.split(' ').filter(Boolean);
-        const ambiguous = normalized.length <= 2 ||
-          (tokens.length === 1 && normalized.length <= 3) ||
-          /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
-        if (ambiguous) {
-          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
-          responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
-        } else {
-          const supportIntent = classifyConversationSupportIntent(userMessage.content);
-          const searchStarted = await startConversationSearch(
-            userMessage.content,
-            characterId,
-            requestId,
-            supportIntent?.query
-          );
-          if (searchStarted) {
-            searchSupportCategoryRef.current = supportIntent?.category || null;
-          }
-          if (searchStarted) {
-            waitingForConversationSearch = true;
-            responseContent = '';
+          const tokens = normalized.split(' ').filter(Boolean);
+          const ambiguous = normalized.length <= 2 ||
+            (tokens.length === 1 && normalized.length <= 3) ||
+            /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
+          if (ambiguous) {
             if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
-            if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
-            if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+            responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
           } else {
             if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
             if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
@@ -704,7 +709,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             needsTeaching = true;
             responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
           }
-        }
         }
       }
 
