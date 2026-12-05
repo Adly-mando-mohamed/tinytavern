@@ -436,8 +436,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
               {getCurrentLLMStatus()}
             </Paragraph>
           </View>
-          
-          </View>
         </Card.Content>
       </Card>
         </>
