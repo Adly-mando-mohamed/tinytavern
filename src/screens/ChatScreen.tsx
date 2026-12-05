@@ -113,7 +113,21 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
 
   useEffect(() => {
+    // A character switch must release any pending WebView research promise;
+    // otherwise the outgoing turn can remain suspended after its context changes.
+    if (researchResolverRef.current) {
+      const resolve = researchResolverRef.current;
+      researchResolverRef.current = null;
+      setResearchRequest(null);
+      resolve(null);
+    }
     loadSettings(route?.params?.characterId || undefined);
+
+    return () => {
+      const resolve = researchResolverRef.current;
+      researchResolverRef.current = null;
+      resolve?.(null);
+    };
   }, [route?.params?.characterId]);
 
   useEffect(() => {
