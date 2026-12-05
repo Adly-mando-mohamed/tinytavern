@@ -19,7 +19,7 @@ On `integration/frog-device-test`:
 - `ChatScreen.sendMessage` currently checks the local reply path and, on a miss, shows the teaching prompt. It does not call an online search or page reader.
 - `ReplyFactoryService.findReply` checks character-private replies and then the shared factory. Shared matching uses exact, contained-trigger, and fuzzy matching, with negation safeguards.
 - Shared replies in `pending_review` are excluded from normal use. The factory already has entry/reply review statuses and timestamps.
-- `ChatScreen.saveEditMessage` can turn an edited assistant reply into a shared pending-review suggestion when the original reply scope is known; character-scoped corrections are saved privately.
+- `ChatScreen.saveEditMessage` can turn an edited assistant reply into a shared pending-review suggestion when the original reply scope is known; character-scoped corrections are currently saved immediately to private memory. That is not sufficient for the newly approved rule that **all** corrections require review, so private pending-review support must be added without disabling legacy private replies.
 - `CharacterLearningService.saveCorrection` stores prompt/response corrections per character, but it does not currently carry a topic tree or a multi-turn context snapshot.
 - `Message` currently has `replyScope`, but no explicit source/provenance or context metadata for an online-generated reply.
 - The app is Expo / React Native. Its Android network-security config allows HTTPS normally and allows cleartext only for localhost; no remote HTTP endpoint should be introduced.
@@ -120,7 +120,10 @@ Use a bounded per-message retrieval budget to avoid hanging the chat, draining b
 - Do not turn web-found phrases into permanent factory entries automatically.
 - The normal assistant message is saved as part of the existing conversation transcript.
 - If the user edits that assistant message, create a correction proposal containing the user's corrected wording and the minimum relevant topic/context metadata needed to understand it.
-- Keep the existing privacy split: character-specific material remains private to that character; shared material is pending review and cannot be used until approved.
+- **Every correction is a pending suggestion, regardless of scope.** A shared suggestion stays in the shared review queue; a character-specific suggestion stays in that character's private review queue. Neither may be used in replies until the user explicitly approves it.
+- The review UI must expose both shared and current-character pending suggestions without mixing their visibility. Approval changes only the selected suggestion's status; rejection/discard must not affect the original chat transcript.
+- Existing legacy private replies with no status remain usable for backward compatibility. Newly corrected private replies must be explicitly marked `pending_review` and excluded from `findReply` until approved.
+- When correcting an online reply, ask the user to choose shared or character-private scope if that scope is not already explicitly selected. Never infer approval from merely editing the message.
 - Do not save the fetched page body as part of a correction. Source attribution, if displayed, should be a temporary source link for that lookup rather than a persistent copy of the page.
 
 ## 9. Proposed module boundaries
