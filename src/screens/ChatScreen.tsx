@@ -20,7 +20,6 @@ import {
   ActivityIndicator,
   Menu,
   Avatar,
-  SegmentedButtons,
 } from 'react-native-paper';
 import { StorageService } from '../utils/storage';
 import { CharacterStorageService } from '../services/characterStorage';
@@ -31,8 +30,24 @@ import { ImageViewerModal } from '../components/ImageViewerModal';
 import * as ImagePicker from 'expo-image-picker';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
-import { TeachingQuestionBankService } from '../services/teachingQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
+
+const buildNaturalUnknownReply = (
+  style: 'shy' | 'bold',
+  botGender: 'female' | 'male'
+): string => {
+  const wantToUnderstand = botGender === 'male' ? 'عايز' : 'عايزة';
+  const options = style === 'bold'
+    ? [
+        `استنى، شوقتني أعرف أكتر... ${wantToUnderstand} أفهم قصدك صح.`,
+        'دي نقطة لفتت انتباهي، احكيلي تفاصيل أكتر.',
+      ]
+    : [
+        `ممكن تحكيلي أكتر؟ ${wantToUnderstand} أفهم قصدك صح.`,
+        botGender === 'male' ? 'حاسس إن فيه تفاصيل ناقصة، احكيلي براحتك.' : 'حاسّة إن فيه تفاصيل ناقصة، احكيلي براحتك.',
+      ];
+  return options[Math.floor(Math.random() * options.length)];
+};
 
 interface Props {
   navigation: any;
@@ -57,10 +72,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [selectedAvatarUri, setSelectedAvatarUri] = useState<string | null>(null);
   const [selectedAvatarName, setSelectedAvatarName] = useState<string | null>(null);
-  const [unknownPrompt, setUnknownPrompt] = useState<string | null>(null);
-  const [teachingMessageId, setTeachingMessageId] = useState<string | null>(null);
-  const [teachingResponse, setTeachingResponse] = useState('');
-  const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const characterLoadRequestRef = useRef(0);
   const characterSelectionRequestRef = useRef(0);
@@ -83,10 +94,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setImageViewerVisible(false);
     setSelectedAvatarUri(null);
     setSelectedAvatarName(null);
-    setUnknownPrompt(null);
-    setTeachingMessageId(null);
-    setTeachingResponse('');
-    setTeachingScope(null);
     setEditingMessage(null);
     setMessageMenuVisible(null);
     setMenuVisible(false);
@@ -293,7 +300,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       let responseContent = '';
       let responseAttachments: MessageAttachment[] = [];
       let replyScope: 'shared' | 'character' | undefined;
-      let needsTeaching = false;
 
       const normalizedUserMessage = ReplyFactoryService.normalize(userMessage.content);
       if (['اسالني سؤال', 'اسال سؤال', 'اسالني'].includes(normalizedUserMessage)) {
@@ -333,8 +339,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
           if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
           if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
-          needsTeaching = true;
-          responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
+          responseContent = buildNaturalUnknownReply(
+            selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+            selectedCharacter.card.data.botGender || 'female'
+          );
         }
       }
 
@@ -350,7 +358,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         ...(replyScope ? { replyScope } : {}),
       };
 
-      if (needsTeaching) if (requestId === characterLoadRequestRef.current) setTeachingMessageId(assistantMessage.id);
       const finalMessages = [...newMessages, assistantMessage];
       if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
       await saveMessages(finalMessages, characterId);
@@ -405,10 +412,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachmentsBeingCleared);
               if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
-              setUnknownPrompt(null);
-              setTeachingMessageId(null);
-              setTeachingResponse('');
-              setTeachingScope(null);
               setEditingMessage(null);
             } catch (error) {
               Alert.alert('تعذر مسح المحادثة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء مسح المحادثة.');
@@ -531,7 +534,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
     let updatedMessages = messages.map(msg =>
       msg.id === editingMessage.id
-        ? { ...msg, content, attachments: editingMessage.attachments }
+        ? {
+            ...msg,
+            content,
+            attachments: editingMessage.attachments,
+            ...(msg.role === 'assistant' && !msg.replyScope ? { replyScope: 'character' as const } : {}),
+          }
         : msg
     );
 
@@ -556,14 +564,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
           if (conversationQuestion) {
             responseContent = conversationQuestion.text;
-            setUnknownPrompt(null);
-            setTeachingMessageId(null);
-            setTeachingScope(null);
           } else if (normalizedEditedMessage === 'اسالني سؤال' || normalizedEditedMessage === 'اسال سؤال' || normalizedEditedMessage === 'اسالني') {
             responseContent = 'لسه مفيش أسئلة محادثة مفعّلة. تقدر تضيف أسئلة من Read my mind! 📚.';
-            setUnknownPrompt(null);
-            setTeachingMessageId(null);
-            setTeachingScope(null);
           } else if (learnedReply) {
             responseContent = replaceCharacterVariables(
               learnedReply.reply.text,
@@ -574,9 +576,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             );
             responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
             replyScope = learnedReply.scope;
-            setUnknownPrompt(null);
-            setTeachingMessageId(null);
-            setTeachingScope(null);
           } else {
             const normalized = ReplyFactoryService.normalize(content);
             const tokens = normalized.split(' ').filter(Boolean);
@@ -584,17 +583,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               (tokens.length === 1 && normalized.length <= 3) ||
               /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
             if (ambiguous) {
-              setUnknownPrompt(null);
-              setTeachingMessageId(null);
-              setTeachingScope(null);
               responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
             } else {
-              setUnknownPrompt(content);
-              setTeachingMessageId(pairedAssistant.id);
-              setTeachingResponse('');
-              setTeachingScope(null);
-              responseContent = await TeachingQuestionBankService.getRandomPrompt(content) || 'ممكن تعلّمني أرد عليك بإيه؟';
-              if (requestId !== characterLoadRequestRef.current) return;
+              responseContent = buildNaturalUnknownReply(
+                targetCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+                targetCharacter?.card.data.botGender || 'female'
+              );
             }
           }
 
@@ -624,37 +618,31 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         }
         if (originalPrompt.trim()) {
-          if (originalMessage.replyScope === 'character' || originalMessage.replyScope === 'shared') {
-            try {
-              if (originalMessage.replyScope === 'character') {
-                await ReplyFactoryService.addCharacterReply(
-                  targetCharacter.id,
-                  originalPrompt,
-                  content,
-                  editingMessage.attachments
-                );
-              } else {
-                await ReplyFactoryService.addReply(
-                  originalPrompt,
-                  content,
-                  editingMessage.attachments,
-                  'phrase',
-                  'user_taught',
-                  'pending_review'
-                );
-              }
-            } catch (knowledgeError) {
-              Alert.alert(
-                'تم تعديل المحادثة، لكن لم يُحفظ الرد',
-                knowledgeError instanceof Error
-                  ? knowledgeError.message
-                  : 'تم حفظ تعديل الرسالة في المحادثة، لكن تعذر حفظ الرد في مساحة المعرفة.'
+          try {
+            if (originalMessage.replyScope === 'shared') {
+              await ReplyFactoryService.addReply(
+                originalPrompt,
+                content,
+                editingMessage.attachments,
+                'phrase',
+                'user_taught',
+                'pending_review'
+              );
+            } else {
+              // Unknown/fallback replies are kept private to this character and wait for review.
+              await ReplyFactoryService.addCharacterReply(
+                targetCharacter.id,
+                originalPrompt,
+                content,
+                editingMessage.attachments
               );
             }
-          } else {
+          } catch (knowledgeError) {
             Alert.alert(
-              'تم تعديل الرسالة',
-              'اتحفظ تعديل الرسالة في المحادثة فقط. لم نضف الرد للمصنع لأن نطاق الرسالة الأصلي غير معروف؛ استخدم مسار التعليم لاختيار مكان الحفظ.'
+              'تم تعديل المحادثة، لكن لم يُحفظ الاقتراح',
+              knowledgeError instanceof Error
+                ? knowledgeError.message
+                : 'تم حفظ تعديل الرسالة في المحادثة، لكن تعذر حفظ الاقتراح في مساحة المعرفة.'
             );
           }
         }
@@ -678,73 +666,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       void ReplyFactoryService.discardAttachmentsIfUnreferenced(editingMessage.attachments);
     }
     setEditingMessage(null);
-  };
-
-  const persistTaughtReply = async (replyScope: 'shared' | 'character') => {
-    if (!selectedCharacter || !unknownPrompt || !teachingMessageId || !teachingResponse.trim()) return;
-    const requestId = characterLoadRequestRef.current;
-    const targetCharacter = selectedCharacter;
-    const targetCharacterId = targetCharacter.id;
-    const prompt = unknownPrompt;
-    const targetMessageId = teachingMessageId;
-    const messageSnapshot = messages;
-    const previousAttachments = messageSnapshot.find(message => message.id === targetMessageId)?.attachments || [];
-    try {
-      const response = teachingResponse.trim();
-      if (replyScope === 'character') {
-        await ReplyFactoryService.addCharacterReply(targetCharacterId, prompt, response);
-      } else {
-        await ReplyFactoryService.addReply(prompt, response, [], 'phrase', 'user_taught', 'pending_review');
-      }
-
-      if (replyScope === 'shared') {
-        Alert.alert('تم إرسال الاقتراح للمراجعة', 'مش هيظهر في ردود الشخصيات إلا بعد اعتماده من قسم «مقترحات تحتاج مراجعة».');
-      }
-
-      const updatedMessages = messageSnapshot.map(message => message.id === targetMessageId
-        ? { ...message, content: replaceCharacterVariables(
-            response,
-            targetCharacter.name,
-            userProfile?.name || 'User',
-            targetCharacter.card.data.botGender || 'female',
-            targetCharacter.card.data.userAddressGender || 'neutral'
-          ), attachments: [], ...(replyScope === 'character' ? { replyScope } : {}), timestamp: new Date() }
-        : message);
-      await saveMessages(updatedMessages, targetCharacterId);
-      await ReplyFactoryService.discardAttachmentsIfUnreferenced(previousAttachments);
-      if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
-        setMessages(updatedMessages);
-        setTeachingResponse('');
-        setTeachingScope(null);
-        setUnknownPrompt(null);
-        setTeachingMessageId(null);
-      }
-    } catch (error) {
-      Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ الرد.');
-    }
-  };
-
-  const saveTaughtReply = async () => {
-    if (!teachingScope) {
-      Alert.alert('اختار مكان الحفظ', 'حدد هل الرد ده معلومة مشتركة لكل الشخصيات ولا خاصة بالشخصية الحالية.');
-      return;
-    }
-    if (!teachingResponse.trim()) return;
-
-    const looksPersonal = ReplyFactoryService.isCharacterSpecificTriggerText(unknownPrompt || '') ||
-      ReplyFactoryService.isCharacterSpecificReplyText(teachingResponse);
-    if (teachingScope === 'shared' && looksPersonal) {
-      Alert.alert(
-        'تنبيه خصوصية',
-        'العبارة أو الرد ممكن يحتوي على معلومة شخصية، لذلك مش هنسمح بإضافته للمكتبة المشتركة بهذه الصياغة. تقدر تحفظه في ذاكرة الشخصية الحالية أو تلغي وتعيد صياغته كمعلومة عامة.',
-        [
-          { text: 'إلغاء وإعادة الصياغة', style: 'cancel' },
-          { text: 'حفظ في ذاكرة الشخصية', onPress: () => persistTaughtReply('character') },
-        ]
-      );
-      return;
-    }
-    await persistTaughtReply(teachingScope);
   };
 
   const openAvatarViewer = (avatarUri: string, name: string) => {
@@ -905,41 +826,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     {item.content}
                   </Paragraph>
                 )}
-                {!isUser && item.id === teachingMessageId && unknownPrompt && (
-                  <View style={styles.inlineTeaching}>
-                    <Paragraph style={styles.replyCount}>معاينة الرد المقترح — اختار مكان حفظه قبل الإرسال:</Paragraph>
-                    <TextInput
-                      value={teachingResponse}
-                      onChangeText={setTeachingResponse}
-                      placeholder="اكتب الرد المناسب..."
-                      mode="outlined"
-                      dense
-                      multiline
-                      style={styles.inlineTeachingInput}
-                    />
-                    {!!teachingResponse.trim() && (
-                      <Paragraph style={styles.replyCount}>المعاينة: {teachingResponse.trim()}</Paragraph>
-                    )}
-                    <SegmentedButtons
-                      value={teachingScope || ''}
-                      onValueChange={value => setTeachingScope(value as 'shared' | 'character')}
-                      buttons={[
-                        { value: 'shared', label: 'مشترك لكل الشخصيات' },
-                        { value: 'character', label: 'خاص بالشخصية دي' },
-                      ]}
-                    />
-                    <Button
-                      compact
-                      mode="contained"
-                      onPress={saveTaughtReply}
-                      disabled={!teachingResponse.trim() || !teachingScope}
-                      style={styles.inlineTeachingButton}
-                    >
-                      حفظ الرد
-                    </Button>
 
-                  </View>
-                )}
               </>
             )}
           </Card.Content>
@@ -1364,26 +1251,6 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontSize: 16,
-  },
-  inlineTeaching: {
-    marginTop: 6,
-    width: 220,
-    maxWidth: '100%',
-    gap: 4,
-  },
-  inlineTeachingInput: {
-    minHeight: 38,
-    maxHeight: 72,
-    backgroundColor: '#fff',
-  },
-  replyCount: {
-    color: BookColors.onSurfaceVariant,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  inlineTeachingButton: {
-    alignSelf: 'flex-end',
-    minHeight: 30,
   },
   userMessageText: {
     color: '#fff',
