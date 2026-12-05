@@ -20,6 +20,8 @@ export interface AppSettings {
   selectedBook?: string;
   // Online lookup is an explicit opt-in and remains off for existing installs.
   onlineSearchEnabled?: boolean;
+  // Contextual character image search is a separate explicit opt-in.
+  characterMediaSearchEnabled?: boolean;
 }
 
 // Character Card Interfaces
