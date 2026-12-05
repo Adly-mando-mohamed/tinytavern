@@ -25,6 +25,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
 import { CharacterStorageService } from '../services/characterStorage';
+import { StorageService } from '../utils/storage';
 import { CharacterCardService } from '../services/characterCard';
 import ImageGenerationService from '../services/imageGeneration';
 import { StoredCharacter } from '../types';
@@ -298,6 +299,16 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
               avatar: savedAvatarPath,
             });
           }
+        }
+
+        // Make the newly created character the active selection without touching
+        // any existing character's independent chat history.
+        const savedSettings = await StorageService.getSettings();
+        if (savedSettings) {
+          await StorageService.saveSettings({
+            ...savedSettings,
+            selectedCharacter: newCharacter.id,
+          });
         }
 
         Alert.alert('Success', 'Character created successfully!', [
