@@ -1057,3 +1057,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - The renderer supports plain text plus inline image Markdown only; it is not a full Markdown renderer. Its regular expression does not cover every legal Markdown destination form, such as destinations containing unescaped closing parentheses. This remains a compatibility limitation rather than silently rewriting legacy message content.
 - Long text is placed in React Native Paper Paragraph components inside a FlatList with no explicit content-length truncation. Automatic scroll-to-end on content-size changes may move the reader when images finish loading; verify long mixed Arabic/English messages, keyboard resizing, and scroll position on-device.
 - Source review only; no build, test, runtime, screenshot, or device verification was performed.
+
+
+### BookChat selection and asynchronous loading review
+
+- BookChat now reloads the selected book when the route's `bookId` changes, rather than resolving the requested book only once at initial mount. It clears the prior book and message list immediately while resolving the new selection, so the previous book cannot remain actionable during the transition.
+- A dedicated selection-load request counter discards stale settings/book lookup results when a newer route selection supersedes them. The existing per-book message-load request counter independently prevents late history reads from replacing the active book's visible messages.
+- Message histories remain isolated through `StorageService` keys of the form `chat_messages_<bookId>`; message writes are serialized through a shared queue and each BookChat save supplies its captured book ID. Story-state updates also target the captured book ID. No storage key or schema was changed.
+- The existing opening/legacy first-page restoration writes only to the book ID passed into that load. A stale request may finish a write to its own book before its post-await request guard returns, but it cannot write that content under the newly selected book's key. This behavior still needs rapid-switch device verification.
+- Book selection entry points in Books and Book Details pass an explicit `bookId`; the Home shortcut relies on the saved selected-book setting. Verify both paths, including reusing an existing BookChat route with a different ID and returning from Books while a prior load is still pending.
+- This was a static source change only. No build, tests, runtime, or device verification was performed.
