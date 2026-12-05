@@ -206,7 +206,14 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
             url: resolveSearchResultUrl(String(item.url || '')),
             snippet: String(item.snippet || '').trim().slice(0, 320),
           }))
-          .filter((item: SearchCandidate) => item.title && safePublicHttpsUrl(item.url))
+          .filter((item: SearchCandidate) =>
+            item.title &&
+            safePublicHttpsUrl(item.url) &&
+            StoryResearchService.isRelevantSource(
+              book?.story?.intention || '',
+              `${item.title} ${item.snippet}`
+            )
+          )
           .slice(0, 5);
         if (safeResults.length > 0) {
           setCandidates(safeResults);
