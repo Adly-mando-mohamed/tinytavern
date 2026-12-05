@@ -20,7 +20,7 @@ export class CharacterLearningService {
   private static writeQueue: Promise<void> = Promise.resolve();
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.writeQueue.then(operation, operation);
+    const result = this.writeQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
     this.writeQueue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -148,7 +148,10 @@ export class CharacterLearningService {
     }
   }
 
-  static async discardAttachmentsIfUnreferenced(attachments: MessageAttachment[]): Promise<void> {
+  static async discardAttachmentsIfUnreferenced(attachments: MessageAttachment[], lockHeld = false): Promise<void> {
+    if (!lockHeld) {
+      return FileReferenceStorage.withReferenceLock(() => this.discardAttachmentsIfUnreferenced(attachments, true));
+    }
     const documentDirectory = FileSystem.documentDirectory;
     if (!documentDirectory || attachments.length === 0) return;
     const root = documentDirectory + 'character_learning/';
@@ -160,7 +163,7 @@ export class CharacterLearningService {
       if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
       const directory = root + parts[0] + '/';
       try {
-        await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, directory);
+        await FileReferenceStorage.deleteIfUnreferencedLocked(attachment.uri, directory);
       } catch (error) {
         // Uncertain references always mean preserve the file.
         console.warn('Learning attachment cleanup was skipped:', error);
@@ -220,7 +223,7 @@ export class CharacterLearningService {
       else replies.unshift(corrected);
 
       await AsyncStorage.setItem(this.key(characterId), JSON.stringify(replies));
-      await this.discardAttachmentsIfUnreferenced(previousAttachments);
+      await this.discardAttachmentsIfUnreferenced(previousAttachments, true);
     });
   }
 
