@@ -77,7 +77,7 @@ export const classifyConversationSupportIntent = (
   if (typeof message !== 'string' || !message.trim() || message.length > 1200) return null;
 
   const normalized = normalizeArabic(message);
-  const negationPattern = /(?:^|\\s)(?:مش|موش|مبقتش|مبقيتش|ماعدتش|لم|لن|بدون|غير)(?:\\s|$)/;
+  const negationPattern = /(?:^|\s)(?:مش|موش|مبقتش|مبقيتش|ماعدتش|لم|لن|بدون|not|never|no longer)(?:\s+\S+){0,3}\s*$/i;
   const matches = CATEGORY_PATTERNS.filter(item => {
     const found = item.pattern.exec(normalized);
     if (!found) return false;
