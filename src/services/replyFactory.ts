@@ -885,8 +885,8 @@ export class ReplyFactoryService {
       ? enabledReplies.filter(item => item.id !== match!.lastReplyId)
       : enabledReplies;
     const styleSignals = conversationStyle === 'bold'
-      ? /\b(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)\b/i
-      : /\b(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)\b/i;
+      ? /(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)/i
+      : /(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)/i;
     const styleMatched = alternatives.filter(item => styleSignals.test(item.text));
     const preferred = styleMatched.length > 0 ? styleMatched : alternatives;
     const selected = preferred[Math.floor(Math.random() * preferred.length)];
@@ -1077,8 +1077,8 @@ export class ReplyFactoryService {
       (reply.status === undefined || reply.status === 'approved') && reply.isEnabled !== false
     ) || [];
     const privateStyleSignals = conversationStyle === 'bold'
-      ? /\b(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)\b/i
-      : /\b(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)\b/i;
+      ? /(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)/i
+      : /(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)/i;
     const privateStyleMatches = privateReplies.filter(reply => privateStyleSignals.test(reply.text));
     const privateCandidates = privateStyleMatches.length ? privateStyleMatches : privateReplies;
     const privateReply = privateCandidates.length > 1
