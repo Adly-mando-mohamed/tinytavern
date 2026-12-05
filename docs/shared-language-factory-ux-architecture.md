@@ -1,7 +1,7 @@
 # Read my mind! 📚 — UX and Architecture Notes
 
 Status: design baseline for `feature/shared-reply-factory`.
-Scope: ordinary character chat and shared language factory only. Interactive books remain on their existing model path. Image generation remains independent.
+Scope: ordinary character chat and shared language factory only. Interactive books use the deterministic local story engine. Saved gallery media remains independent of story generation.
 
 ## Product principles
 
