@@ -1,4 +1,6 @@
 # Shared Language Factory — Completion Roadmap
+> **Historical implementation log:** This document records earlier design decisions and source work. The current Frog integration branch supersedes its references to interactive-book model providers, image generation, and Termux/Ollama runtime controls: those integrations have been removed. Termux is build-only, saved images remain readable, and story continuation is paused.
+
 
 Branch: `feature/shared-reply-factory`
 Purpose: keep the full agreed scope visible through implementation so work does not drift into premature testing/building.
