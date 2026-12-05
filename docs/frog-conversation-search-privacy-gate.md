@@ -75,3 +75,12 @@ inside a WebView in this stage.
 
 The browser policy is not yet wired into a WebView, story preparation, or chat.
 No builds, tests, workflow runs, or merges were performed.
+
+
+`src/components/ConversationSearchBrowser.tsx` is the isolated WebView wrapper.
+It validates the initial URL before mounting, rejects popups and disallowed
+top-level navigations, tracks the current allowed page, clears that page context
+after a blocked navigation, and forwards only bounded parsed message shapes.
+It disables cookies, DOM storage, cache, file access, universal file access,
+mixed content, and automatic window opening. It receives no conversation or
+character context. It is not mounted by any screen in this stage.
