@@ -36,6 +36,8 @@
 - Removed the manual online-search composer and local-approval UI from `ChatScreen`.
 - Removed the unused online-search preference from `SettingsScreen` and `AppSettings`.
 - Removed the unused `conversationSearchQuery` helper.
+- Removed the live-chat teaching form and replaced unknown-reply prompts with short, shy/bold-aware natural fallbacks; editing a fallback now creates a character-private pending-review suggestion.
+- Added `docs/frog-adult-conversation-experience.md` to record the approved adult-only conversation and media direction.
 - Removed the obsolete Termux `RUN_COMMAND` permission and package-visibility query from the Android config plugin while retaining the localhost network-security policy.
 - Reworded the iOS photo-library permission description to match image selection for avatars and chat attachments; removed the obsolete photo-library-add description.
 - Aligned the root version metadata in `package-lock.json` with `package.json` (`1.1.0`); this was a metadata-only edit, not an npm install or lockfile regeneration.
@@ -97,6 +99,8 @@ Selective review priorities:
 Source-level implementation only; automated and device verification remain pending.
 
 ### Stage C — adult-oriented character conversation
+
+Product requirements are recorded in [frog-adult-conversation-experience.md](frog-adult-conversation-experience.md).
 
 - [ ] Add a one-time adult age confirmation at first launch, with no repeated age/consent interruptions during ordinary chat.
 - [ ] Make the adult-only product boundary explicit in product flow and character data handling; all characters must be fictional adults.
