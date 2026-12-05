@@ -75,6 +75,14 @@ const narrativePatternRules = [
   { pattern: /promise|وعد|عهْد|اتفاق/i, value: 'وعد قديم يختبر الثقة بين الشخصيات' },
 ];
 
+const normalizeArabic = (value: string): string =>
+  value.toLowerCase()
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/\\s+/g, ' ')
+    .trim();
+
 export class StoryResearchService {
   static buildQuery(intention: string): string {
     const tone = StoryEngineService.classifyTone(intention);
@@ -85,9 +93,9 @@ export class StoryResearchService {
       fantasy: 'fantasy short fiction ancient mystery magical world scene inspiration',
       general: 'short fiction human encounter turning point scene inspiration',
     };
-    const normalized = intention.toLowerCase();
+    const normalized = normalizeArabic(intention);
     const matched = queryTerms
-      .filter(item => item.terms.some(term => normalized.includes(term.toLowerCase())))
+      .filter(item => item.terms.some(term => normalized.includes(normalizeArabic(term))))
       .slice(0, 2)
       .map(item => item.query);
     return ['site:gutenberg.org OR site:americanliterature.com OR site:shortstoryproject.com OR site:en.wikipedia.org OR site:ar.wikipedia.org', base[tone], ...matched].join(' ').slice(0, 260);
