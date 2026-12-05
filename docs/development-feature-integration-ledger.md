@@ -26,13 +26,11 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 
 ## Pending static review
 
-- Review whether image search should have a user-visible opt-in setting and define its default without changing existing user preferences.
 - Review all media-result lifecycle paths and message-pair editing/deletion behavior.
 - Review character deletion recovery/restore policy before exposing any restore UI.
 - Reconcile remaining branch-only changes in settings, gallery, and story screens only when a concrete missing behavior is identified.
 
 ## Additional branch comparison findings
-
 - `StoryPreparationScreen.tsx` and `storyResearch.ts` are identical between the two branches.
 - Development's `BookChatScreen.tsx` has additional stale-load/selection safeguards; do not replace it with the integration version.
 - Development's `BookEditScreen.tsx` includes the existing `storyMode` flow and related story setup behavior; preserve it rather than importing the older integration screen.
