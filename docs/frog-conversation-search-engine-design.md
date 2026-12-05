@@ -979,3 +979,32 @@ Story mode may search for an image that illustrates the current scene when it ad
 | Legacy story data exists | Keep it readable; no destructive migration or cleanup occurs |
 
 These are design requirements only, not implementation, build, or test results.
+
+
+---
+
+## Implementation progress — static integration snapshot
+
+This section records the implementation work on `work/frog-story-mode-implementation`. It is a source-control snapshot only; no build, tests, device run, or runtime verification has been performed.
+
+### Implemented in source
+
+- Added optional, versioned story-preparation and continuity metadata to `StoredBook`; existing imported-book fields remain unchanged.
+- Added a separate app-owned directory for each story's starting image. The seed image is copied into app storage, size-limited, and kept distinct from the book cover and generated illustrations.
+- Added a focused new-story creation path in `BookEditScreen`: one starting image plus a short intention. Existing book editing remains on its prior form.
+- Added a browser-based preparation screen using the existing WebView dependency. It searches public HTTPS pages, presents bounded candidate results, extracts only short-lived narrative hints, and offers local-only continuation or cancellation.
+- Added a deterministic local story engine for opening scenes and subsequent user-directed turns. The starting image is displayed as a visual reference in the opening message; no image understanding is claimed.
+- Added per-book preparation state, attempt IDs, an idempotent opening-message ID, and conditional completion updates so stale preparation attempts cannot mark a newer attempt ready.
+- Added preparation status and retry entry points on the book detail screen.
+- Added story status chips and seed-image fallback artwork to story cards without changing the stored cover field.
+- Updated BookChat to load a prepared opening for new stories, preserve legacy imported-book `first_page` behavior, and continue turns using the local deterministic engine.
+- Preserved the existing per-book message-history key and existing image rendering/deletion paths.
+
+### Remaining implementation and review gates
+
+- Complete a static call-graph audit of all legacy model/provider and image-generation paths before retiring or isolating them. Do not delete provider files or shared UI until every caller and migration consequence is understood.
+- Review browser navigation, redirect handling, transient-data lifetime, cancellation, and bounded lookup behavior as a focused security pass.
+- Review story card, character card, and BookChat RTL/accessibility behavior across narrow layouts and long Arabic content.
+- Review seed-image ownership and orphan cleanup together with per-book message deletion semantics; do not delete media while any stored record references it.
+- Reconcile this work branch with `integration/frog-device-test` only after static review. Creating a PR or merging may trigger GitHub Actions; do not do so without explicit approval.
+- Build, tests, device checks, screenshots, and GitHub Actions remain unrun and require separate explicit approval.
