@@ -55,21 +55,21 @@ const buildResearchReply = (
   userAddressGender: 'masculine' | 'feminine' | 'neutral'
 ): string => {
   const cleaned = result.text
-    .replace(/https?:\\/\\/\\S+/gi, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
-  const sentences = cleaned.split(/(?<=[.!؟?])\\s+/)
+  const sentences = cleaned.split(/(?<=[.!؟?])\s+/)
     .map(part => part.trim())
     .filter(part => part.length > 35 && !/(cookie|subscribe|sign in|privacy policy|skip to content|menu)/i.test(part));
   const summary = (sentences.slice(0, 2).join(' ') || result.snippet || cleaned).slice(0, 650);
   const intro = style === 'bold'
     ? 'دورت لك ولقيت المعلومة دي:'
     : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
-  const sourceLabel = result.title.replace(/https?:\\/\\/\\S+/gi, '').replace(/[\\r\\n]+/g, ' ').trim();
+  const sourceLabel = result.title.replace(/https?:\/\/\S+/gi, '').replace(/[\r\n]+/g, ' ').trim();
   const body = summary || 'ملقتش نص كفاية أقدر أعتمد عليه من نتيجة البحث دي.';
   const reply = sourceLabel
-    ? `${intro}\\n\\n${body}\\n\\nالمصدر: ${sourceLabel}`
-    : `${intro}\\n\\n${body}`;
+    ? \`${intro}\n\n${body}\n\nالمصدر: ${sourceLabel}\`
+    : \`${intro}\n\n${body}\`;
   return replaceCharacterVariables(reply, characterName, userName, botGender, userAddressGender);
 };
 
@@ -81,8 +81,8 @@ const buildResearchFailureReply = (
   userAddressGender: 'masculine' | 'feminine' | 'neutral'
 ): string => {
   const reply = style === 'bold'
-    ? 'حاولت أدور لك، بس {{char:ملقتش|ملقتش}} مصدر أقدر أعتمد عليه دلوقتي. {{user:حابب|حابة|حابب}} نجرب صياغة تانية للسؤال؟'
-    : 'دورت شوية، لكن {{char:ملقتش|ملقتش}} نتيجة واضحة أقدر أأكدها. {{user:حابب|حابة|حابب}} نجرب السؤال بطريقة تانية؟';
+    ? 'دورت لك، بس {{char:لاقي|لاقية}} مصدر أقدر أعتمد عليه دلوقتي. {{user:حابب|حابة|حابب}} نجرب صياغة تانية للسؤال؟'
+    : 'بحثت شوية، لكن {{char:لاقي|لاقية}} نتيجة واضحة أقدر أأكدها. {{user:حابب|حابة|حابب}} نجرب السؤال بطريقة تانية؟';
   return replaceCharacterVariables(reply, characterName, userName, botGender, userAddressGender);
 };
 const buildNaturalUnknownReply = (
