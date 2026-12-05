@@ -15,7 +15,7 @@ Status date: 2026-12-05
 - Do not merge this branch into `feature/character-learning-media` without explicit user permission.
 - Do not run tests, type-check/build, create an APK, install an APK, or request device verification until the full logical implementation and source review are complete and the user is explicitly asked for approval.
 - At the eventual test/build checkpoint, first reconcile this roadmap against the original requirements and all related project notes. Report completed items, remaining gaps, risks, and exact verification plan before asking.
-- Preserve the existing visual language, RTL behavior, character-private memory boundaries, independent image generation, and interactive-book model path.
+- Preserve the existing visual language, RTL behavior, character-private memory boundaries, saved gallery media, and the deterministic interactive-story path.
 - Keep changes incremental and review each changed source file; static inspection is not a substitute for tests.
 
 - [x] Product naming decision recorded and app display name changed to Frog; factory branding changed to Read my mind! 📚 (source-level).
@@ -87,12 +87,12 @@ Status date: 2026-12-05
 - [ ] Verify character identity cards remain the source of identity and no shared reply invents personal traits.
 - [x] Guard asynchronous character-chat loading and in-flight local replies with a per-screen request generation, and persist completed replies to the character ID captured when sending. Stale results no longer replace the newly selected character's visible chat or teaching UI (source-level; runtime verification pending).
 - [ ] Keep per-character private memory isolated; no cross-character leakage. The new stale-request guards reduce a UI race but do not replace dedicated storage-isolation regression tests.
-- [x] Source review confirms image generation remains independent and BookChatScreen continues using its existing provider/model path; runtime verification remains pending.
+- [x] Source review confirms saved gallery media remains independent and BookChatScreen uses the deterministic local story engine; runtime verification remains pending.
 - [ ] Before device verification, review external service endpoints: `CharacterCardsBrowserService` still hard-codes an ngrok-free host, and the image-generator default is also an ngrok URL; no durable replacement endpoint is documented, so do not guess one.
 
 ### E. Library UX and lifecycle
-- [x] Add a dedicated Read my mind! dashboard shortcut and Factory route; move both reply-factory management and the separate opening-message library out of Provider Settings, leaving Settings focused on providers (source-level; not runtime-tested).
-- [x] Keep Provider Settings limited to Book AI and Image Provider; factory and opening-message management now live under the dedicated Factory route (source-level; runtime untested).
+- [x] Add a dedicated Read my mind! dashboard shortcut and Factory route; move both reply-factory management and the separate opening-message library out of Settings, leaving Settings focused on app preferences (source-level; not runtime-tested).
+- [x] Keep Settings limited to app preferences; factory and opening-message management now live under the dedicated Factory route (source-level; runtime untested).
 - [x] Add lifecycle status filters, normalized text search, and library loading/error/empty states (source-level; not runtime-tested).
 - [ ] Add richer search fields (aliases/category/context) after schema and migration design is settled.
 - [ ] Review narrow-screen touch targets, nested card actions, keyboard behavior, scroll restoration, RTL, and long content.
@@ -163,7 +163,7 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 
 - [x] Make chat message-save failures observable by rethrowing after logging, so send/edit/teaching flows can report persistence failures instead of silently treating them as success; add user-facing handling to destructive chat actions (source-level; runtime verification pending).
 - [x] Guard edit attachment picker results and edited-message reply lookups against character changes; save teaching corrections to the originating character ID and update visible state only if that character remains active (source-level; runtime verification pending).
-- [ ] Review the separate interactive-book screen's async load/save race and swallowed save errors. Its provider/model request path was inspected and left unchanged to preserve the interactive-book flow.
+- [ ] Review the separate interactive-book screen's async load/save race and swallowed save errors. Its deterministic local story-continuation path must be preserved during future storage and UI changes.
 - [ ] Keep the 12-hour return-greeting threshold marked as an unvalidated product assumption; confirm whether it should remain fixed or become configurable before final behavior sign-off.
 
 - [x] Replace the duplicate readEntries(key) implementation with the distinct readStoredEntries(key) raw-storage reader, leaving one shared-library initializer readEntries(). Updated private migration, shared migration, and private lookup call sites; a source signature scan now finds no duplicate service method names (source-level only; no TypeScript command run).
@@ -208,7 +208,7 @@ Reply management, lifecycle metadata/status controls, explicit preview-and-scope
 - [ ] Before any eventual merge, reconcile the current branch divergence: as checked on 2026-12-05, feature/shared-reply-factory was 414 commits ahead of main and 1 commit behind. The one newer main commit is the Arabic matcher fixture documentation commit noted above; its additional cases are now copied into this branch, but commit ancestry remains divergent and no merge has been done.
 
 - [x] Remove full chat messages, system prompts, provider response payloads, and character-card metadata/PNG payload fragments from debug logs. Provider failures now expose HTTP status without echoing raw error bodies into alerts/logs (source-level; runtime verification pending).
-- [x] Review Android Termux/Ollama command integration: it checks installation and RUN_COMMAND permission, invokes only fixed start/stop scripts, binds Ollama to 127.0.0.1, and does not interpolate user-supplied command text (source review only; Android verification pending).
+- [x] The in-app Termux/Ollama command integration has been removed. Termux remains only as an optional local build environment.
 
 - [x] Prevent duplicate page-1 fetches during character-card browser refresh, ignore stale pagination responses, and deduplicate appended server entries by ID (source-level; runtime verification pending).
 - [x] Validate remote character-card metadata structure and required text fields before using it to render or import a character/book (source-level; runtime verification pending).
