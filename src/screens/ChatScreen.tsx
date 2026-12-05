@@ -347,8 +347,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const saveMessages = async (newMessages: Message[], characterId?: string) => {
     try {
-      await StorageService.saveMessages(newMessages, characterId ?? selectedCharacter?.id);
-    } catch (error) {
+      await StorageService.saveMessages(newMessages, characterId ?? selectedCharacter?.id);    } catch (error) {
       console.error('Error saving messages:', error);
       throw error;
     }
@@ -438,7 +437,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     await appendConversationSearchMessage(
       requestId,
       characterId,
-      response + (match && sourceHostname ? `\n\nالمصدر: ${sourceHostname}` : '')
+      response
     );
   };
 
@@ -576,7 +575,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       }
       const candidate = searchCandidateRef.current;
       const fallback = candidate?.snippet
-        ? `ملخص النتيجة المتاحة: ${candidate.snippet}\n\nالمصدر: ${candidate.hostname}`
+        ? `لقيت معلومة ممكن تفيدك: ${candidate.snippet}`
         : 'البحث اتأخر ومقدرتش أستخرج نتيجة. تقدر تعيد المحاولة أو تسألني بصياغة مختلفة.';
       void appendConversationSearchMessage(requestId, characterId, fallback);
     }, 20000);
@@ -697,8 +696,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         if (adultReply) {
           responseContent = adultReply.text;
           if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
-          if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
-          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+          if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
         } else {
           const normalized = ReplyFactoryService.normalize(userMessage.content);
           const tokens = normalized.split(' ').filter(Boolean);
@@ -1047,8 +1045,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (messages[index].role === 'user') {
             originalPrompt = messages[index].content;
             break;
-          }
-        }
+          }        }
         if (originalPrompt.trim()) {
           if (originalMessage.replyScope === 'character' || originalMessage.replyScope === 'shared') {
             try {
@@ -1397,8 +1394,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <IconButton
-            icon="chevron-left"
-            size={24}
+            icon="chevron-left"            size={24}
             onPress={() => navigation.navigate('Characters')}
             style={styles.chevronButton}
           />
@@ -1747,8 +1743,7 @@ const styles = StyleSheet.create({
   noCharacterText: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#666',
-    marginBottom: 32,
+    color: '#666',    marginBottom: 32,
     paddingHorizontal: 16,
   },
   modelInfo: {
