@@ -28,11 +28,11 @@ const STOP_WORDS = new Set([
 
 const terms = (value: string): string[] => value
   .toLowerCase()
-  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
   .replace(/[أإآٱ]/g, 'ا')
   .replace(/ى/g, 'ي')
-  .replace(/[^\\p{L}\\p{N}\\s]/gu, ' ')
-  .split(/\\s+/)
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  .split(/\s+/)
   .filter(term => term.length > 2 && !STOP_WORDS.has(term));
 
 const selectRelevantSummary = (question: string, excerpt: string): string => {
