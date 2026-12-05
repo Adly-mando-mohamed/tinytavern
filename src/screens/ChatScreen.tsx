@@ -980,6 +980,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     style={styles.remoteCharacterMedia}
                     contentFit="contain"
                     cachePolicy="none"
+                    autoplay
                     transition={150}
                     accessibilityLabel={remoteCharacterMedia[item.id].title || 'Character image'}
                     onError={() => setRemoteCharacterMedia(current => {
