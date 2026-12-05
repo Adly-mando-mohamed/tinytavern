@@ -1064,9 +1064,9 @@ export class ReplyFactoryService {
         ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
           !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger)))
     );
-    const privateReply = privateEntry?.replies.find(reply =>
+    const privateReply = privateEntry?.replies.filter(reply =>
       (reply.status === undefined || reply.status === 'approved') && reply.isEnabled !== false
-    );
+    ).slice(-1)[0];
     if (privateEntry && privateReply) {
       return { entry: privateEntry, reply: privateReply, scope: 'character' };
     }
