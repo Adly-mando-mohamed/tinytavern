@@ -16,7 +16,7 @@ export class CharacterCardsBrowserService {
       if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
         throw new Error('Character Cards Library URL must use HTTP or HTTPS.');
       }
-      this.configuredBaseUrl = configuredUrl.replace(/\\/$/, '');
+      this.configuredBaseUrl = configuredUrl.replace(/\/$/, '');
       const response = await fetch(`${this.configuredBaseUrl}/api/v1/cards?page=${page}`, {
         method: 'GET',
         headers: {
