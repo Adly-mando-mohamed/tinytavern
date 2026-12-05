@@ -1077,3 +1077,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - The selected-book setting is cleared when it still points to the deleted ID. Failure to clear that convenience setting does not reverse the completed deletion; BookChat must still treat a missing book record as unavailable.
 - Story seed images and covers are cleaned only after the book record is removed and history cleanup completes. Existing reference scanning remains the authority: shared or uncertain media is retained. No character-history key or shared media is cascade-deleted.
 - Static review only; build, tests, runtime, and device checks remain unperformed.
+
+
+### Editing a book while story preparation or chat writes are active
+
+- `BookStorageService.updateBook` reads the latest stored book inside the serialized book-write queue and applies only the supplied partial fields. Editing the ordinary book title/card/cover therefore preserves the current story record and story continuity state; story preparation updates preserve the latest card and cover. No stale whole-book object from `BookEditScreen` is written back.
+- Story preparation start, retry, finish, cancel, and navigation cleanup all re-read the current book or use `updateStoryPreparationForAttempt` with an attempt ID. That guarded update returns `null` when the book is missing or the attempt was superseded. A deleted book is not recreated by these paths.
+- BookChat continuation and message-edit/delete/restart paths use partial `updateBook` calls for story state, so unrelated title/card/cover fields are preserved. Their message writes remain subject to the deleted-book history tombstone.
+- `BookEditScreen` saves a replacement cover to a fresh URI before updating the book. If the book was deleted while that copy was in flight, `updateBook` fails because the record is absent and the screen's catch path asks `discardBookCoverIfUnreferenced` to clean the uncommitted copy. The reference scanner remains authoritative and retains uncertain/shared files.
+- `BookStorageService.saveBooks` is a whole-list replacement API. No active call site was found in the reviewed screens/services; it must not be used with a stale list snapshot because that could overwrite concurrent additions/deletions. Prefer the targeted `createBook`, `updateBook`, and `deleteBook` operations. No contract change was made without evidence of callers.
+- Static review only. Build, automated tests, runtime, and device checks remain unperformed.
