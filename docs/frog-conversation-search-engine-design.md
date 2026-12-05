@@ -1047,3 +1047,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Applied explicit RTL text direction only to the input when the selected book is a new story. Legacy imported-book and non-story BookChat input/content styling is left unchanged.
 - Message body alignment is intentionally not globally forced to RTL because BookChat also renders imported legacy books that may contain English or mixed-direction text. Validate mixed Arabic/English punctuation and long content on-device.
 - Screen-reader traversal, actual touch-target measurements, keyboard behavior, and narrow-screen layout remain unverified until device testing.
+
+
+### BookChat illustration and long-content static review
+
+- BookChat illustration deletion now matches the actual Markdown alt text for the selected URI instead of assuming the caption is always `Story Illustration`; it refuses cleanup if the selected message no longer contains that exact image reference.
+- The message update is persisted before image cleanup. If the same URI remains in another message in the current book, the Gallery entry and file are retained. The shared file-reference scanner remains the final guard against deleting media referenced by any other persisted app data.
+- Editing or deleting a whole message intentionally does not directly delete its image files: those files may still be used by another message, book, or app feature. No speculative cleanup is performed; retained unreferenced files may remain in the Gallery until explicitly managed.
+- The renderer supports plain text plus inline image Markdown only; it is not a full Markdown renderer. Its regular expression does not cover every legal Markdown destination form, such as destinations containing unescaped closing parentheses. This remains a compatibility limitation rather than silently rewriting legacy message content.
+- Long text is placed in React Native Paper Paragraph components inside a FlatList with no explicit content-length truncation. Automatic scroll-to-end on content-size changes may move the reader when images finish loading; verify long mixed Arabic/English messages, keyboard resizing, and scroll position on-device.
+- Source review only; no build, test, runtime, screenshot, or device verification was performed.
