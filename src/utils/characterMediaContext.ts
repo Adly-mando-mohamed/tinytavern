@@ -50,7 +50,7 @@ const EXPLICIT_SUBJECTS: Array<{ pattern: RegExp; label: string }> = [
 ];
 
 const hasExplicitMediaIntent = (value: string): boolean =>
-  /\b(image|picture|photo|gif|show me|send me a picture)\b|صورة|صور|صوره|صورلي|وريني|ابعتيلي|ابعتلي|GIF/i.test(value);
+  /image|picture|photo|gif|show me|send me a picture|صورة|صور|صوره|صورلي|وريني|ابعتيلي|ابعتلي|عايز اشوفك|عاوزه اشوفك/i.test(value);
 
 export const buildCharacterMediaQuery = (
   userText: string,
