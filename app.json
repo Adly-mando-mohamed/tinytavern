@@ -15,8 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to save AI-generated images.",
-        "NSPhotoLibraryAddUsageDescription": "This app needs permission to save AI-generated images to your photo library."
+        "NSPhotoLibraryUsageDescription": "Frog uses your photo library so you can choose images for character avatars and chat attachments."
       }
     },
     "android": {
