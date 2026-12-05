@@ -782,7 +782,16 @@ These are design requirements only, not implementation, build, or test results.
 
 ## 12.6 Interactive story mode — browser-assisted research and scene continuity
 
-Story mode remains an existing first-class application path. This design extends that path; it does not remove, replace, or silently merge it with ordinary chat, book mode, or character chat.
+The existing story-related application path is the Books / BookChat experience, with saved book records, first-page content, reading history, message editing, and illustration controls. However, the current `BookChatScreen.continueStory` is deliberately paused and only displays a “Story development is paused” alert; interactive continuation is not currently active. This design therefore restores/implements that paused capability within the existing BookChat path rather than claiming it already works. Preserve the existing Books navigation, saved records, progress, and illustration tools. Do not remove, replace, or silently merge this path with ordinary character chat.
+
+### Current implementation baseline — static review
+
+- `App.tsx` registers `Books`, `BookDetail`, `BookChat`, and `BookEdit`; there is no separate dedicated `StoryScreen` route in the reviewed navigation file.
+- `BookChatScreen.continueStory` is a pause stub, wired to the send/submit controls. It does not currently continue a story or call a story-generation engine.
+- `BookChatScreen` loads a book's first page into the existing message history and persists that history through `StorageService` using the selected book ID as the message-store scope. Book records are stored under the existing `stored_books` key; book covers live in the app's private `book_images/` directory.
+- The existing book illustration path is active in the UI and imports `ImageGenerationService`; it checks the configured image generator and opens the existing illustration modal. This is a distinct legacy image-generation path and must be traced before it is replaced by browser-based image retrieval.
+- The current BookChat screen also navigates to Settings when the selected book/model prerequisites are not met. This dependency must be separated from story continuation so the restored story path does not require an AI provider or model configuration.
+- These are static code observations only. No runtime behavior, build, or test was executed for this review.
 
 ### Product behavior
 
