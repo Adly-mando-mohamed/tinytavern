@@ -1087,3 +1087,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - `BookEditScreen` saves a replacement cover to a fresh URI before updating the book. If the book was deleted while that copy was in flight, `updateBook` fails because the record is absent and the screen's catch path asks `discardBookCoverIfUnreferenced` to clean the uncommitted copy. The reference scanner remains authoritative and retains uncertain/shared files.
 - `BookStorageService.saveBooks` is a whole-list replacement API. No active call site was found in the reviewed screens/services; it must not be used with a stale list snapshot because that could overwrite concurrent additions/deletions. Prefer the targeted `createBook`, `updateBook`, and `deleteBook` operations. No contract change was made without evidence of callers.
 - Static review only. Build, automated tests, runtime, and device checks remain unperformed.
+
+### Book creation, imports, and staged media integrity
+
+- `createBook` and imported-book append now check generated IDs against the latest stored book list while holding the serialized book/reference lock. If an imported ID collides, append assigns a fresh ID and returns the exact persisted record to its caller.
+- Generic PNG import IDs now include a random suffix instead of relying on the millisecond timestamp alone. This reduces collisions before append; the locked collision check remains the final guard.
+- Cover and story-seed copy failures attempt cleanup of a possible partial destination through `FileReferenceStorage.deleteIfUnreferenced`. Cleanup is conservative: a failed reference scan leaves the file untouched.
+- Successful copies still follow the existing transaction order: copy to a fresh app-owned URI, then persist the book record; if metadata persistence fails, the caller attempts reference-safe rollback. Book creation/import appends read the latest list under the serialized lock and do not replace it with a stale snapshot.
+- A process termination after a successful media copy but before the corresponding book record is persisted can still leave an unreferenced staged file. No automatic directory sweep was added: deleting unreferenced files at startup without a durable staging journal could race with in-flight or not-yet-indexed media operations. This remains a conservative storage-cleanup limitation.
+- `saveBooks` remains a whole-list replacement API and must not be called with a stale list. No reviewed active caller uses it; prefer targeted create/update/delete operations.
+- Static source review only. No build, automated tests, runtime, or device verification was performed.
