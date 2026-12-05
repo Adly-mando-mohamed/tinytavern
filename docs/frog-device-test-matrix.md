@@ -89,3 +89,14 @@ Current integration scope: built-in character conversation systems, local data, 
 ## Release gate
 
 Do not describe the APK as device-tested. Do not merge this branch to `main`. Before requesting user testing, require successful CI on the final source commit, verified APK artifact/checksum/ARM64 contents, and a clear list of device checks still awaiting the user's phone. Build, tests, CI, APK generation, and merge require separate explicit user approval.
+
+
+## Online-search security gate (2026-12-05)
+
+Online conversation search remains **not implemented and not approved for integration**. The current Settings screen continues to expose the Character Cards Library URL only; preserve its existing `providerSettings.characterCardsBrowser.baseUrl` value and all Character Cards routes/screens.
+
+Do not add the private branch's WebView code or lockfile. Before any network implementation, require a local-only query composer, a minimized query preview, explicit per-request confirmation, cancellation, and a strict off-by-default setting that does not alter Character Cards configuration. Never transmit raw chat text/history or character/profile/memory data based only on regex or classifier filtering.
+
+Automatic result-page reading remains separately blocked until bridge-message origin/frame provenance, redirect and private-network boundaries, navigation-generation race checks, and treatment of page text as untrusted input are demonstrably safe. HTTPS hostname checks or a current-URL ref alone are not sufficient. If the WebView platform cannot enforce these guarantees, use a user-controlled external-browser/manual-share fallback rather than weakening the privacy boundary.
+
+No WebView dependency was added. The private branch lockfile was not copied because its root package version is inconsistent with the current manifest. No build, tests, APK, or GitHub Actions workflow was run.
