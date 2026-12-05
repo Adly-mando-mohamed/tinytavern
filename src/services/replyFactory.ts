@@ -310,7 +310,7 @@ export class ReplyFactoryService {
             attachments,
             createdAt: legacy.createdAt || now,
             origin: 'legacy_unclassified',
-            status: 'approved',
+            status: legacy.status === 'pending_review' ? 'pending_review' : 'approved',
             sourceLabel: 'ذاكرة شخصية قديمة محفوظة قبل تحديث نظام التعليم',
             schemaVersion: 1,
           };
@@ -976,7 +976,6 @@ export class ReplyFactoryService {
     const key = this.privateKey(characterId);
     return this.enqueue(async () => {
       const entries = await this.readStoredEntries(key);
-      const existingEntry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
       const now = new Date().toISOString();
       const reply: FactoryReply = {
         id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
