@@ -56,6 +56,7 @@ const readSettingsValue = async (): Promise<AppSettings | null> => {
     selectedBook: typeof value.selectedBook === 'string' ? value.selectedBook : undefined,
     // Missing/invalid values intentionally migrate to false (opt-in only).
     onlineSearchEnabled: value.onlineSearchEnabled === true,
+    characterMediaSearchEnabled: value.characterMediaSearchEnabled === true,
   };
 };
 
