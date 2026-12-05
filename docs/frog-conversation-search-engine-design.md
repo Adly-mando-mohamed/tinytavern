@@ -997,7 +997,7 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Completed the story creation handlers and successful preparation navigation; cancellation now uses the active attempt ID so an old screen cannot cancel a newer preparation attempt.
 - Added a deterministic source-relevance gate before opening browser candidates, and validated WebView messages against the active search or selected source host.
 - Improved authored story focus and choice handling for affection, refusal, apology, confrontation, and explanation; corrected Arabic standalone-refusal whitespace matching.
-- Continuation now carries the previous unresolved hook text into the next scene instead of referring to an unspecified prior detail; Arabic refusal classification also recognizes clear stop, discomfort, distance, and touch-boundary phrases before affection matching.
+- Continuation now carries the previous unresolved hook text into the next scene instead of referring to an unspecified prior detail; Arabic refusal classification recognizes clear stop, discomfort, distance, and touch-boundary phrases, including a refusal expressed by the other story participant, before affection matching.
 - Restarting a story restores its prepared opening, while legacy books continue to restore their original `first_page`.
 - Added per-book preparation state, attempt IDs, an idempotent opening-message ID, and conditional completion updates so stale preparation attempts cannot mark a newer attempt ready.
 - Added preparation status and retry entry points on the book detail screen.
