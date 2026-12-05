@@ -23,6 +23,7 @@ import {
 } from 'react-native-paper';
 import { StorageService } from '../utils/storage';
 import { BookStorageService } from '../services/bookStorage';
+import { replaceBookVariables } from '../utils/variableReplacement';
 import { Message, AppSettings, StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 import { IllustrationGenerationModal } from '../components/IllustrationGenerationModal';
