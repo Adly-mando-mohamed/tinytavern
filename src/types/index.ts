@@ -198,6 +198,29 @@ export interface BookCard {
   data: BookData;
 }
 
+export type StoryPreparationStatus = 'draft' | 'researching' | 'ready' | 'needs_help';
+
+export interface StoryPreparationMetadata {
+  version: 1;
+  intention: string;
+  seedImageUri: string;
+  status: StoryPreparationStatus;
+  attemptId?: string;
+  openingMessageId?: string;
+  startedAt?: string;
+  preparedAt?: string;
+  lastErrorCode?: string;
+}
+
+export interface StoryContinuityState {
+  version: 1;
+  sceneNumber: number;
+  tone: 'romance' | 'mystery' | 'adventure' | 'fantasy' | 'general';
+  lastChoice?: string;
+  unresolvedHook?: string;
+  updatedAt: string;
+}
+
 export interface StoredBook {
   id: string;
   title: string;
@@ -205,6 +228,8 @@ export interface StoredBook {
   cover?: string;
   createdAt: Date;
   updatedAt: Date;
+  story?: StoryPreparationMetadata;
+  storyState?: StoryContinuityState;
 }
 
 // Image Generation Interfaces
