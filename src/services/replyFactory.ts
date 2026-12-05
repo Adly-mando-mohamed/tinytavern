@@ -776,6 +776,7 @@ export class ReplyFactoryService {
 
       const queryPairs = this.bigrams(normalized);
       let bestScore = 0;
+      let secondBestScore = 0;
       for (const candidate of entries) {
         if (!candidate.replies.some(reply => isUsable(candidate, reply))) continue;
         // Never let fuzzy similarity turn a negative statement into a positive reply (or vice versa).
@@ -793,11 +794,15 @@ export class ReplyFactoryService {
         const pairScore = pairTotal ? (2 * pairIntersection) / pairTotal : 0;
         const score = tokenScore * 0.75 + pairScore * 0.25;
         if (score > bestScore) {
+          secondBestScore = bestScore;
           bestScore = score;
           match = candidate;
+        } else if (score > secondBestScore) {
+          secondBestScore = score;
         }
       }
-      if (bestScore < 0.84) return null;
+      // A close second candidate is ambiguous; abstain instead of choosing by storage order.
+      if (bestScore < 0.84 || (secondBestScore > 0 && bestScore - secondBestScore < 0.08)) return null;
     }
 
     if (!match) return null;
@@ -1040,17 +1045,55 @@ export class ReplyFactoryService {
 
   static async updateReply(entryId: string, replyId: string, text: string, attachments?: MessageAttachment[]): Promise<void> {
     const cleanText = text.trim();
+    if (!cleanText && (!attachments || attachments.length === 0)) {
+      throw new Error('اكتب نص الرد أو أرفق صورة واحدة على الأقل.');
+    }
     if (this.isCharacterSpecificReply(cleanText)) {
       throw new Error('الرد يبدو أنه يحتوي على معلومة شخصية؛ احتفظ به في ذاكرة الشخصية.');
     }
     await this.enqueue(async () => {
       const entries = await this.readEntries();
-      const updated = entries.map(entry => entry.id !== entryId ? entry : {
-        ...entry,
-        updatedAt: new Date().toISOString(),
-        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: cleanText, ...(attachments ? { attachments: attachments.slice(0, 5) } : {}) } : reply),
-      });
-      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+      const entryIndex = entries.findIndex(entry => entry.id === entryId);
+      if (entryIndex < 0) throw new Error('المدخل المطلوب لم يعد موجودًا.');
+      const entry = entries[entryIndex];
+      const reply = entry.replies.find(item => item.id === replyId);
+      if (!reply) throw new Error('الرد المطلوب لم يعد موجودًا.');
+
+      const nextAttachments = attachments
+        ? await CharacterLearningService.copyAttachmentsToShared(attachments.slice(0, 5))
+        : reply.attachments;
+      const now = new Date().toISOString();
+      const isApproved = reply.status === undefined || reply.status === 'approved';
+
+      if (isApproved) {
+        // Keep approved knowledge immutable while a correction is reviewed.
+        const correction: FactoryReply = {
+          id: 'reply_correction_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          text: cleanText,
+          attachments: nextAttachments,
+          createdAt: now,
+          origin: 'user_taught',
+          status: 'pending_review',
+          sourceLabel: 'تصحيح لرد مشترك ينتظر المراجعة',
+          schemaVersion: 1,
+        };
+        entries[entryIndex] = {
+          ...entry,
+          updatedAt: now,
+          replies: [...entry.replies, correction],
+        };
+      } else {
+        // Draft, pending, disabled, and archived records retain their lifecycle state.
+        entries[entryIndex] = {
+          ...entry,
+          updatedAt: now,
+          replies: entry.replies.map(item => item.id === replyId
+            ? { ...item, text: cleanText, attachments: nextAttachments }
+            : item),
+        };
+      }
+
+      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
     });
   }
 
