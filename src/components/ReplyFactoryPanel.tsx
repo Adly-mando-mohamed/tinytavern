@@ -280,7 +280,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         return;
       }
       const requiresMediaReview = attachments.length > 0;
-      await ReplyFactoryService.addReply(
+      const savedEntry = await ReplyFactoryService.addReply(
         trigger,
         response,
         attachments,
@@ -288,6 +288,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         'editor_created',
         requiresMediaReview ? 'pending_review' : 'approved'
       );
+      if (!savedEntry) throw new Error('لم يتم حفظ الرد؛ راجع الكلمة أو المرفقات.');
       await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachments);
       setResponse('');
       setAttachments([]);
