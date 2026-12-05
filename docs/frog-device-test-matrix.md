@@ -62,6 +62,7 @@ Current integration scope: preserve every existing screen and stored feature whi
 - Confirm edge-to-edge status/navigation bars do not cover content; test top/bottom safe areas, gesture navigation, three-button navigation, keyboard open/close, and screen rotation behavior.
 - Test Arabic/RTL layout and directional icons/spacing.
 - In story mode, verify that a new scene explicitly carries forward the previous unresolved hook, and that clear stop/discomfort/distance/touch-boundary wording from either participant is handled as refusal without romantic escalation.
+- Delete either side of a generated story turn and confirm the paired choice/scene is removed and the next continuation follows the last surviving turn; edit an earlier user choice and confirm continuity is rebuilt from the saved per-book history.
 - Test image picker and Gallery media permissions on Android 13+ and Android 16.
 - Test image save, file access, large images, app restart, and storage persistence.
 - Test GIF playback and explicitly record APNG/Animated WebP as unsupported until proven.
