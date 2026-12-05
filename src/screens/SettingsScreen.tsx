@@ -32,6 +32,8 @@ import { StorageService } from '../utils/storage';
 import { ProviderType, AIModel, AppSettings, OpenRouterModel, OllamaModel, OpenAIModel } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 
+const FROG_LLM_ENABLED = false;
+
 interface Props {
   navigation: any;
 }
@@ -103,6 +105,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const fetchModelsForProvider = async (providerType: ProviderType, settings?: AppSettings) => {
+    if (!FROG_LLM_ENABLED) return;
     if (providerType === 'openrouter') {
       const key = settings?.providerSettings?.openrouter?.apiKey || apiKey;
       if (key) {
@@ -124,12 +127,14 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   useEffect(() => {
-    if (activeTab === 'llm' && settings) {
+    // Provider settings remain visible and editable, but Frog does not contact LLM providers.
+    if (FROG_LLM_ENABLED && activeTab === 'llm' && settings) {
       fetchModelsForProvider(provider, settings);
     }
   }, [activeTab, settings, provider]);
 
   const fetchOpenRouterModels = async (key: string) => {
+    if (!FROG_LLM_ENABLED) return;
     if (!key.trim()) return;
     
     setLoading(true);
@@ -146,6 +151,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const fetchOpenAIModels = async (key: string) => {
+    if (!FROG_LLM_ENABLED) return;
     if (!key.trim()) return;
     
     setLoading(true);
@@ -162,6 +168,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const fetchOllamaModels = async (host: string, port?: number) => {
+    if (!FROG_LLM_ENABLED) return;
     setLoading(true);
     try {
       const service = new OllamaService(host, port);
@@ -176,6 +183,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const fetchLocalModels = async (baseUrl: string, apiKey: string) => {
+    if (!FROG_LLM_ENABLED) return;
     setLoading(true);
     try {
       const service = new LocalModelService(baseUrl, apiKey);
@@ -191,6 +199,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const testConnection = async () => {
+    if (!FROG_LLM_ENABLED) {
+      Alert.alert('LLM providers are paused', 'Frog currently uses its built-in reply and knowledge systems. Provider settings are preserved, but model connections are disabled in this version.');
+      return;
+    }
     setTestingConnection(true);
     try {
       if (provider === 'openrouter') {
@@ -424,6 +436,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   const getCurrentLLMStatus = () => {
+    if (!FROG_LLM_ENABLED) return 'Disabled in this Frog version. Saved provider settings are retained and are not contacted.';
     if (!settings) return 'Not Configured';
     
     try {
@@ -541,7 +554,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                 <Card.Content>
                   <Title>Book AI Provider Configuration</Title>
                   <Paragraph style={styles.description}>
-                    Choose your preferred AI provider and configure settings.
+                    Provider configuration is retained for reference only. LLM connections, model discovery, and story generation are paused in this Frog version.
                   </Paragraph>
 
                 <SegmentedButtons
@@ -623,6 +636,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                       Only needed for custom ports (e.g., 11434)
                     </HelperText>
                     <TermuxOllamaControls
+                      disabled={!FROG_LLM_ENABLED}
                       host={ollamaHost}
                       port={ollamaPort ? parseInt(ollamaPort, 10) : undefined}
                       onModelsRefresh={() => fetchOllamaModels(ollamaHost, ollamaPort ? parseInt(ollamaPort, 10) : undefined)}
@@ -674,10 +688,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                     mode="outlined"
                     onPress={testConnection}
                     loading={testingConnection}
-                    disabled={testingConnection}
+                    disabled={!FROG_LLM_ENABLED || testingConnection}
                     style={styles.testButton}
                   >
-                    Test Connection
+                    {FROG_LLM_ENABLED ? 'Test Connection' : 'Connections paused'}
                   </Button>
                 </View>
 
