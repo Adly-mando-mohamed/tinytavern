@@ -11,6 +11,7 @@ interface Props {
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [onlineSearchEnabled, setOnlineSearchEnabled] = useState(false);
+  const [characterMediaSearchEnabled, setCharacterMediaSearchEnabled] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -18,7 +19,10 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     let active = true;
     StorageService.getSettings()
       .then(settings => {
-        if (active) setOnlineSearchEnabled(settings?.onlineSearchEnabled === true);
+        if (active) {
+          setOnlineSearchEnabled(settings?.onlineSearchEnabled === true);
+          setCharacterMediaSearchEnabled(settings?.characterMediaSearchEnabled === true);
+        }
       })
       .catch(() => {
         if (active) Alert.alert('تعذر تحميل الإعدادات', 'البحث عبر الإنترنت يظل متوقفًا لحين قراءة الإعدادات.');
@@ -39,6 +43,19 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       setOnlineSearchEnabled(enabled);
     } catch (error) {
       Alert.alert('تعذر حفظ الإعداد', 'لم يتغير إعداد البحث. حاول مرة تانية.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeCharacterMediaSearch = async (enabled: boolean) => {
+    if (!settingsLoaded || saving) return;
+    setSaving(true);
+    try {
+      await StorageService.updateSettings({ characterMediaSearchEnabled: enabled });
+      setCharacterMediaSearchEnabled(enabled);
+    } catch (error) {
+      Alert.alert('تعذر حفظ الإعداد', 'لم يتغير إعداد الصور. حاول مرة تانية.');
     } finally {
       setSaving(false);
     }
@@ -80,6 +97,26 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </Paragraph>
           {!settingsLoaded && <Paragraph>جاري تحميل الإعداد...</Paragraph>}
           {saving && <Paragraph>جاري حفظ الإعداد...</Paragraph>}
+        </Card.Content>
+      </Card>
+      <Card style={styles.card}>
+        <Card.Content>
+          <View style={styles.searchSettingRow}>
+            <View style={styles.searchSettingText}>
+              <Title style={styles.settingTitle}>البحث عن صور وتعبيرات الشخصية</Title>
+              <Paragraph>
+                عند تفعيله، يمكن لـFrog البحث عن صورة أو GIF مناسب لسياق الرد. يُرسل وصف بصري عام فقط، وليس نص المحادثة أو اسم الشخصية.
+              </Paragraph>
+            </View>
+            <Switch
+              value={characterMediaSearchEnabled}
+              onValueChange={changeCharacterMediaSearch}
+              disabled={!settingsLoaded || saving}
+            />
+          </View>
+          <Paragraph style={styles.privacyNote}>
+            متوقف افتراضيًا ومستقل عن البحث عن المعلومات العامة. الصور المعروضة مؤقتة ولا تُضاف إلى المحادثة المحفوظة أو المعرض.
+          </Paragraph>
         </Card.Content>
       </Card>
     </SafeAreaView>
