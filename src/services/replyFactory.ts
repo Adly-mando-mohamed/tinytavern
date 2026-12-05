@@ -1079,12 +1079,27 @@ export class ReplyFactoryService {
     const privateStyleSignals = conversationStyle === 'bold'
       ? /(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)/i
       : /(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)/i;
-    const privateStyleMatches = privateReplies.filter(reply => privateStyleSignals.test(reply.text));
-    const privateCandidates = privateStyleMatches.length ? privateStyleMatches : privateReplies;
+    const privateAlternatives = privateReplies.length > 1
+      ? privateReplies.filter(reply => reply.id !== privateEntry?.lastReplyId)
+      : privateReplies;
+    const privateStyleMatches = privateAlternatives.filter(reply => privateStyleSignals.test(reply.text));
+    const privateCandidates = privateStyleMatches.length ? privateStyleMatches : privateAlternatives;
     const privateReply = privateCandidates.length > 1
       ? privateCandidates[Math.floor(Math.random() * privateCandidates.length)]
       : privateCandidates[0];
     if (privateEntry && privateReply) {
+      await this.enqueue(async () => {
+        const current = await this.readStoredEntries(this.privateKey(characterId));
+        const index = current.findIndex(item => item.id === privateEntry.id);
+        if (index < 0) return;
+        current[index] = {
+          ...current[index],
+          useCount: current[index].useCount + 1,
+          lastUsedAt: new Date().toISOString(),
+          lastReplyId: privateReply.id,
+        };
+        await AsyncStorage.setItem(this.privateKey(characterId), JSON.stringify(current));
+      });
       return { entry: privateEntry, reply: privateReply, scope: 'character' };
     }
 
