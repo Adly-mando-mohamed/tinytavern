@@ -88,7 +88,8 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [x] Ensure story entry points pass the explicit book ID and unfinished stories return to preparation details.
 - [x] Release pending chat research when the active character context changes.
 - [ ] Complete device-level review of story preparation/navigation and continuity (no execution checks run).
-- [x] Connect factual chat questions to the hidden, direct WebView research bridge with a local reply formatter and source URL.
+- [x] Connect factual chat questions to the hidden, direct WebView research bridge with a local reply formatter; render the result as a normal assistant chat message and show the source title without exposing a raw URL.
+- [x] Preserve the existing WebResearchBridge implementation unchanged; only the ChatScreen reply presentation was adjusted to hide the source URL.
 - [ ] Review the question-intent heuristic, source allowlist, and device WebView behavior after separately authorized checks.
 - [ ] Complete selective branch-by-branch audit and device test matrix.
 - [ ] Request separate authorization before any build/tests/type-check/APK/Actions.
