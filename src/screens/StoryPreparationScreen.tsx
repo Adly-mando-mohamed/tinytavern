@@ -204,9 +204,15 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
           }))
           .filter((item: SearchCandidate) => item.title && safePublicHttpsUrl(item.url))
           .slice(0, 5);
-        setCandidates(safeResults);
-        setStatusText(safeResults.length ? 'اختار نتيجة واحدة نراجع منها أفكار عامة للمشهد.' : 'محرك البحث مارجّعش نتائج مناسبة.');
-        if (!safeResults.length) setErrorText('تقدر تكمل بالمحتوى المحلي بدل البحث.');
+        if (safeResults.length > 0) {
+          setCandidates(safeResults);
+          setStatusText('لقينا مصدرًا عامًا مناسبًا مبدئيًا؛ بنراجعه ونستخلص منه أفكارًا عامة للمشهد.');
+          openCandidate(safeResults[0]);
+        } else {
+          setErrorText('ملقيناش مصدرًا مناسبًا؛ بنكمّل بالمحتوى المحلي المرتبط بفكرتك.');
+          setStatusText('بنجهز بداية محلية من فكرتك وقواعد القصة.');
+          finishPreparation(StoryResearchService.extractHints(book?.story?.intention || ''), 'local');
+        }
       } else if (data.type === 'article_content') {
         const text = String(data.text || '').slice(0, 6000);
         const sourceHints = StoryResearchService.extractHints(text);
@@ -326,7 +332,10 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
           onShouldStartLoadWithRequest={onShouldStartLoad}
           onLoadEnd={onLoadEnd}
           onMessage={handleWebMessage}
-          onError={() => setErrorText('الموقع مش متاح دلوقتي. تقدر تكمل بالمحتوى المحلي.')}
+          onError={() => {
+            setErrorText('الموقع مش متاح دلوقتي؛ بنكمّل بالمحتوى المحلي.');
+            finishPreparation(StoryResearchService.extractHints(book?.story?.intention || ''), 'local');
+          }}
           javaScriptEnabled
           javaScriptCanOpenWindowsAutomatically={false}
           setSupportMultipleWindows={false}
