@@ -230,7 +230,11 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
           )}
           <View style={styles.bookInfo}>
             <Title style={styles.bookTitle}>{item.title}</Title>
-            <Paragraph style={styles.bookAuthor}>by {item.card.data.author}</Paragraph>
+            <Paragraph style={styles.bookAuthor} numberOfLines={1}>
+              by {item.card.data.author}{item.story ? ` • ${item.story.status === 'ready' ? 'جاهزة للقراءة' :
+                item.story.status === 'researching' ? 'قيد التجهيز' :
+                  item.story.status === 'needs_help' ? 'تحتاج إعادة تجهيز' : 'مسودة'}` : ''}
+            </Paragraph>
             <Paragraph style={styles.bookDescription} numberOfLines={2}>
               {item.card.data.description}
             </Paragraph>
@@ -245,6 +249,10 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
 
   const createNewBook = () => {
     navigation.navigate('BookEdit', { bookId: null });
+  };
+
+  const createNewStory = () => {
+    navigation.navigate('StoryCreate');
   };
 
   if (loading) {
@@ -286,7 +294,14 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
           <IconButton
             icon="plus"
             size={24}
+            onPress={createNewStory}
+            accessibilityLabel="إنشاء قصة جديدة"
+          />
+          <IconButton
+            icon="book-plus"
+            size={24}
             onPress={createNewBook}
+            accessibilityLabel="إنشاء كتاب يدوي"
           />
         </View>
       </View>
@@ -306,6 +321,13 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
               style={styles.emptyButton}
             >
               Import Character Card as Book
+            </Button>
+            <Button
+              mode="contained"
+              onPress={createNewStory}
+              style={styles.emptyButton}
+            >
+              إنشاء قصة بصورة وفكرة
             </Button>
             <Button
               mode="outlined"
