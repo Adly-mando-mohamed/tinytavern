@@ -29,6 +29,23 @@ const VISUAL_CONTEXTS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\b(intimate|intimacy|erotic|sensual|sexy|seductive|passionate)\b|حميمي|حميمية|علاقة حميمة|جريء|جريئة|إثارة|مثير|شهوة|جنس|سكس|اغراء|إغراء|مغرية|لمس/i, label: 'adult sensual atmosphere' },
 ];
 
+// Explicit image requests use a small, fixed vocabulary. Never forward arbitrary
+// user wording to a public search engine, and never substitute a character portrait
+// when the requested subject cannot be safely mapped.
+const EXPLICIT_SUBJECTS: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /\b(cat|kitten)\b|قطة|قط|قطة صغيرة|قطط/i, label: 'cat' },
+  { pattern: /\b(dog|puppy)\b|كلب|كلبة|جرو|كلاب/i, label: 'dog' },
+  { pattern: /\b(horse)\b|حصان|خيول/i, label: 'horse' },
+  { pattern: /\b(bird|parrot)\b|طائر|عصفور|ببغاء|طيور/i, label: 'bird' },
+  { pattern: /\b(butterfly)\b|فراشة|فراشات/i, label: 'butterfly' },
+  { pattern: /\b(car|sports car)\b|عربية|سيارة|سيارات/i, label: 'car' },
+  { pattern: /\b(food|pizza|cake)\b|أكل|طعام|بيتزا|كيكة|كعكة/i, label: 'food' },
+  { pattern: /\b(mountain|mountains)\b|جبل|جبال/i, label: 'mountain landscape' },
+  { pattern: /\b(forest|woods)\b|غابة|غابات/i, label: 'forest' },
+  { pattern: /\b(city|cityscape)\b|مدينة|مدن/i, label: 'cityscape' },
+  { pattern: /\b(flower|flowers|rose|roses)\b|ورد|زهور|وردة/i, label: 'flowers' },
+];
+
 const hasExplicitMediaIntent = (value: string): boolean =>
   /\b(image|picture|photo|gif|show me|send me a picture)\b|صورة|صور|صوره|صورلي|وريني|ابعتيلي|ابعتلي|GIF/i.test(value);
 
@@ -39,18 +56,24 @@ export const buildCharacterMediaQuery = (
   botGender: 'female' | 'male'
 ): string | null => {
   const context = `${userText.slice(0, 500)} ${assistantText.slice(0, 500)}`;
+  const explicitIntent = hasExplicitMediaIntent(userText);
+
+  if (explicitIntent) {
+    const requestedSubject = EXPLICIT_SUBJECTS.find(item => item.pattern.test(userText));
+    if (!requestedSubject) return null;
+    return `${requestedSubject.label} photo, high quality, natural lighting`.slice(0, 180);
+  }
+
   const matched = VISUAL_CONTEXTS
     .filter(item => item.pattern.test(context))
     .map(item => item.label);
-  const explicitIntent = hasExplicitMediaIntent(userText);
 
-  if (!matched.length && !explicitIntent) return null;
+  if (!matched.length) return null;
 
   // Keep the search semantic and generic: never forward the chat transcript,
   // names, contact details, or the user's intimate wording to the image search.
   const scene = [...new Set(matched)].slice(0, 3).join(', ');
   const character = botGender === 'female' ? 'adult woman character' : 'adult man character';
   const personality = style === 'bold' ? 'confident expressive' : 'shy gentle';
-  const subject = scene || 'character portrait';
-  return `${character}, ${personality}, ${subject}, cinematic natural lighting`.slice(0, 180);
+  return `${character}, ${personality}, ${scene}, cinematic natural lighting`.slice(0, 180);
 };
