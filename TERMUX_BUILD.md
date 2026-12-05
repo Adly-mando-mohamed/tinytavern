@@ -33,6 +33,11 @@ If preflight stops, follow the first [STOP] message. Do not bypass missing SDK/N
 
 ## Validation boundaries
 
-GitHub Actions validates TypeScript and exports the Android JavaScript bundle. It does not produce an APK. The native Gradle build and final installation must be verified on the target Android phone.
+The integration branch now has two GitHub Actions workflows:
 
-The target phone's previously inspected SDK did not contain platform 35, NDK 26.1.10909125, or an SDK CMake installation. Therefore the preflight may correctly stop until those components are installed; platform 36/37 alone is not treated as a substitute for compile SDK 35.
+- JavaScript validation checks the Termux shell-script syntax, runs `git diff --check`, installs the locked npm dependencies, runs TypeScript validation, and exports the Android JavaScript bundle.
+- Android debug APK builds an ARM64-only debug APK in GitHub Actions. It verifies that the APK contains the embedded JavaScript bundle and ARM64 native libraries, calculates a SHA-256 checksum, and uploads the APK artifact.
+
+The GitHub Actions APK build is separate from the experimental on-device Termux build path described above. A successful CI build does not prove that the APK installs or behaves correctly on the target phone. Physical-device checks—including installation, navigation, RTL, permissions, storage, chat behavior, and animated-media playback—remain pending and are tracked in `docs/frog-device-test-matrix.md`.
+
+The Termux preflight still checks for its specifically documented SDK platform 35, build-tools 35.0.0, NDK 26.1.10909125, and CMake installation. Do not assume that a successful GitHub Actions build means those components are installed locally on the phone.
