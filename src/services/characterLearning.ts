@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { MessageAttachment } from '../types';
+import { FileReferenceStorage } from './fileReferenceStorage';
 
 export interface CharacterLearnedReply {
   id: string;
@@ -100,16 +101,16 @@ export class CharacterLearningService {
     } catch (error) {
       await Promise.all(saved.map(async attachment => {
         try {
-          await FileSystem.deleteAsync(attachment.uri, { idempotent: true });
+          await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, directory);
         } catch {
-          // Preserve the original copy error; cleanup is best-effort.
+          // Preserve the original copy error and retain uncertain files.
         }
       }));
       throw error;
     }
   }
 
-  static async copyAttachmentsToShared(attachments: MessageAttachment[]): Promise<MessageAttachment[]> {
+  static async copyAttachmentsToShared(attachments: MessageAttachment[], newlyCreatedOutput: MessageAttachment[] = []): Promise<MessageAttachment[]> {
     if (attachments.length === 0) return [];
     const documentDirectory = FileSystem.documentDirectory;
     if (!documentDirectory) throw new Error('App document storage is unavailable.');
@@ -131,16 +132,37 @@ export class CharacterLearningService {
         copied.push(saved);
         newlyCreated.push(saved);
       }
+      newlyCreatedOutput.push(...newlyCreated);
       return copied;
     } catch (error) {
       await Promise.all(newlyCreated.map(async attachment => {
         try {
-          await FileSystem.deleteAsync(attachment.uri, { idempotent: true });
+          await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, sharedDirectory);
         } catch {
-          // Preserve the original copy error; cleanup is best-effort.
+          // Preserve the original copy error and retain uncertain files.
         }
       }));
       throw error;
+    }
+  }
+
+  static async discardAttachmentsIfUnreferenced(attachments: MessageAttachment[]): Promise<void> {
+    const documentDirectory = FileSystem.documentDirectory;
+    if (!documentDirectory || attachments.length === 0) return;
+    const root = documentDirectory + 'character_learning/';
+
+    for (const attachment of attachments) {
+      if (!attachment.uri.startsWith(root)) continue;
+      const relative = attachment.uri.slice(root.length);
+      const parts = relative.split('/');
+      if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
+      const directory = root + parts[0] + '/';
+      try {
+        await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, directory);
+      } catch (error) {
+        // Uncertain references always mean preserve the file.
+        console.warn('Learning attachment cleanup was skipped:', error);
+      }
     }
   }
 
