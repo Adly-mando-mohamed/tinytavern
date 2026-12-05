@@ -809,3 +809,20 @@ Automatic page reading is a separate milestone. It remains blocked until the bri
 - No `ConversationSearchBrowser` component/service or `react-native-webview` dependency exists on this integration branch.
 - The private-review WebView implementation and its lockfile are not being transplanted.
 - No build, tests, APK, or GitHub Actions workflow was run for this review.
+
+
+## 16. First local-only query-composer milestone — implemented 2026-12-05
+
+This milestone implements only local query preparation and review UI. It does **not** implement search, browsing, network transmission, page extraction, or answer generation.
+
+- `AppSettings.onlineConversationSearch.enabled` is a separate opt-in preference and defaults to off when absent. Saving it preserves the existing `providerSettings.characterCardsBrowser.baseUrl` and other settings.
+- When enabled, the query panel appears with the existing unanswered/teaching prompt. The user must type a new general-purpose search phrase manually. The app does not derive it from the unanswered message, recent chat turns, character card, profile, or memory.
+- `prepareManualSearchQuery` performs local formatting and basic validation: collapse whitespace, require at least 3 characters, cap at 120 characters, and reject obvious URLs, email addresses, and long phone/identifier-like digit sequences.
+- These checks are convenience filters only. They cannot reliably identify names, private facts, or every identifier. The UI tells the user to remove identifying and private details and shows the exact local preview.
+- The user can acknowledge the preview for that in-memory request. This is explicitly a **local-only acknowledgement**, not consent to an actual transmission. No network request or external browser action is connected.
+- The query and acknowledgement remain in component state only; they are not written to AsyncStorage, chat history, character learning, or shared knowledge. Changing characters resets the draft and acknowledgement.
+- If the opt-in setting is off, the query panel is not shown. No query is prepared or sent.
+
+### Remaining gate
+
+Before any future network connection, add a distinct per-request confirmation that explicitly names the destination and states what exact query will be transmitted. Revalidate the final query at the network boundary. The current local acknowledgement must not be reused as transmission consent. Automatic WebView/page reading remains blocked by Section 15.
