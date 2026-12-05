@@ -811,7 +811,9 @@ Automatic page reading is a separate milestone. It remains blocked until the bri
 - No build, tests, APK, or GitHub Actions workflow was run for this review.
 
 
-## 16. First local-only query-composer milestone — implemented 2026-12-05
+## 16. Historical local-only query-composer milestone — removed 2026-12-05
+
+> Historical record only. This temporary UI and helper were removed by Section 17 and are not part of the current product scope.
 
 This milestone implements only local query preparation and review UI. It does **not** implement search, browsing, network transmission, page extraction, or answer generation.
 
