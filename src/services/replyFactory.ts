@@ -358,6 +358,55 @@ export class ReplyFactoryService {
     await AsyncStorage.setItem(this.DELETED_STARTERS_KEY, JSON.stringify(Array.from(deleted)));
   }
 
+  // Call only while the shared FileReferenceStorage lock is already held.
+  // This removes only the selected character's private learning data and keeps
+  // media files that remain referenced by another character or saved message.
+  static async deleteCharacterDataWhileLocked(characterId: string): Promise<void> {
+    if (!characterId.trim()) return;
+
+    const privateKey = this.PRIVATE_PREFIX + characterId;
+    const mediaKey = this.CHARACTER_MEDIA_PREFIX + characterId;
+    const legacyKey = 'character_learned_replies_' + characterId;
+    const keys = [
+      privateKey,
+      mediaKey,
+      this.PENDING_PREFIX + characterId,
+      legacyKey,
+      privateKey + '_legacy_migration_v1',
+    ];
+    const values = await AsyncStorage.multiGet(keys);
+    const attachments: MessageAttachment[] = [];
+
+    for (const [key, raw] of values) {
+      if (!raw || key === this.PENDING_PREFIX + characterId ||
+          key === privateKey + '_legacy_migration_v1') continue;
+      const parsed: unknown = JSON.parse(raw);
+      if (key === privateKey) {
+        if (!Array.isArray(parsed)) throw new Error('بيانات ردود الشخصية غير صالحة؛ لم يتم حذفها.');
+        for (const entry of parsed as FactoryEntry[]) {
+          for (const reply of Array.isArray(entry?.replies) ? entry.replies : []) {
+            if (Array.isArray(reply?.attachments)) attachments.push(...reply.attachments);
+          }
+        }
+      } else if (key === mediaKey) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('تخصيصات صور الشخصية غير صالحة؛ لم يتم حذفها.');
+        }
+        for (const value of Object.values(parsed as Record<string, { attachments?: MessageAttachment[] }>)) {
+          if (Array.isArray(value?.attachments)) attachments.push(...value.attachments);
+        }
+      } else if (key === legacyKey) {
+        if (!Array.isArray(parsed)) throw new Error('ذاكرة التعلم القديمة غير صالحة؛ لم يتم حذفها.');
+        for (const reply of parsed as Array<{ attachments?: MessageAttachment[] }>) {
+          if (Array.isArray(reply?.attachments)) attachments.push(...reply.attachments);
+        }
+      }
+    }
+
+    await AsyncStorage.multiRemove(keys);
+    await CharacterLearningService.discardAttachmentsIfUnreferenced(attachments, true);
+  }
+
   static async getEntries(): Promise<FactoryEntry[]> {
     return this.enqueue(() => this.readEntries());
   }
