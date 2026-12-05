@@ -11,7 +11,8 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 |---|---|---|---|
 | Contextual chat image search | `src/components/WebImageSearchBridge.tsx`, `src/utils/characterMediaContext.ts`, `src/screens/ChatScreen.tsx` | Integrated statically; explicit opt-in required | Search is disabled by default, uses a separate setting from public-information search, sends only a bounded generic visual query, rejects non-public/local URL targets, and keeps remote media transient. |
 | In-chat image/GIF rendering | `src/screens/ChatScreen.tsx`, `package.json`, `package-lock.json` | Integrated statically | Uses `expo-image`, autoplay, and `cachePolicy="none"`; media is not stored as message attachments. |
-| Stale media request invalidation | `src/screens/ChatScreen.tsx` | Integrated statically | Generation guard invalidates pending results on character switch, new turn, clear, delete, or edit; permission is rechecked through a ref before starting a delayed request. |
+| Stale media request invalidation | `src/screens/ChatScreen.tsx` | Integrated statically | Generation guard invalidates pending results on character switch, new turn, clear, delete, or edit; permission is rechecked through a ref before starting a delayed request. Image load failures remove only the failed transient item. |
+| Paired message deletion | `src/screens/ChatScreen.tsx` | Integrated statically | Deleting a user message now removes its immediately following assistant reply as one exchange and releases both messages' attachments only after the updated transcript is saved. Deleting an assistant message remains individual. |
 | Character deletion tombstone and recoverable snapshot | `src/services/entityDeletionStorage.ts`, `src/services/characterStorage.ts`, `src/utils/storage.ts` | Integrated statically | Character reads hide tombstoned IDs; stale transcript writes are blocked. A serialized character snapshot is preserved before deletion and a restore service can reinstate the character without touching its chat, learning, or avatar data. No restore UI is exposed yet. |
 | Book deletion protection | Existing `StorageService` and `BookStorageService` in development branch | Already present | The development branch already has a book-message deletion marker coordinated with the shared reference lock. No second book tombstone system was added. |
 | Image-search consent | `src/types/index.ts`, `src/utils/storage.ts`, `src/screens/SettingsScreen.tsx`, `src/screens/ChatScreen.tsx` | Integrated statically | Added `characterMediaSearchEnabled`; missing/invalid values default to false. It is separate from `onlineSearchEnabled`. |
@@ -42,6 +43,7 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Do not modify `main`.
 - Preserve existing conversations, character learning, books/stories, saved images, gallery items, and legacy media references.
 - Do not run builds, tests, type checks, APK builds, or GitHub Actions until explicitly authorized.
+- Image URL parsing rejects non-public/local URL targets, but redirect-chain and final network destination enforcement remain deferred; do not claim complete SSRF/network hardening.
 - All statuses above describe static source integration only; no runtime verification has been performed.
 
 ## Recorded source commits
@@ -52,6 +54,7 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Bridge source cleanup: `f5023bfdcfb6a6d93758acfea3d5a08bb673319c`
 - Character deletion tombstone and stale-write protection: `c01038c7f5f5afdf5be596b929af2621d27d2ec7`, `6ca3a46c88adfab9fdc3f5c11943e0bb517dec20`, `7188d3761984f3e35116554adabc9b7fb7bb2778`, `a6181e041e1da3f6891ae52a75007e8889c4b28e`, `bceb6c0c8cae42c92c0dd6782626321101d6e108`
 - Recoverable character snapshot and restore service: `d4db0b48f94fc3268d1dbd5de51414c944897fa6`, `a6fcc7872acce5e78fb7a7a03322ab2ebb149e6a`
+- Paired user/assistant message deletion: `e2de07c18edb71a64e61eaba67db4147ad0ac00f`
 - Ledger creation: `f63e4157298ef91897bb03b9b4629c5d57278752`
 
 
