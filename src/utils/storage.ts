@@ -6,6 +6,18 @@ const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
 const DELETED_BOOK_MESSAGES_KEY_PREFIX = 'deleted_book_messages_';
 const USER_PROFILE_KEY = 'user_profile';
+const BOOKS_STORAGE_KEY = 'stored_books';
+
+const validateSelectedBook = async (settings: AppSettings): Promise<AppSettings> => {
+  if (!settings.selectedBook) return settings;
+  const booksJson = await AsyncStorage.getItem(BOOKS_STORAGE_KEY);
+  if (!booksJson) return { ...settings, selectedBook: undefined };
+  const books: unknown = JSON.parse(booksJson);
+  if (!Array.isArray(books) || !books.some((book: any) => book?.id === settings.selectedBook)) {
+    return { ...settings, selectedBook: undefined };
+  }
+  return settings;
+};
 
 let messageWriteQueue: Promise<void> = Promise.resolve();
 let settingsWriteQueue: Promise<void> = Promise.resolve();
@@ -47,10 +59,10 @@ export const StorageService = {
         // selection changed. Preserve the latest selection unless the caller
         // explicitly supplies another non-empty ID; clearing uses the guarded
         // clearSelectedBookIfMatches method.
-        const next = {
+        const next = await validateSelectedBook({
           ...settings,
           selectedBook: settings.selectedBook || current?.selectedBook,
-        };
+        });
         await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       } catch (error) {
         console.error('Error saving settings:', error);
@@ -72,7 +84,7 @@ export const StorageService = {
         await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(initial));
         return initial;
       }
-      const next = { ...current, ...updates };
+      const next = await validateSelectedBook({ ...current, ...updates });
       await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
     });
@@ -82,7 +94,7 @@ export const StorageService = {
   async updateSettingsWhileLocked(updates: Partial<AppSettings>): Promise<AppSettings | null> {
     const current = await readSettingsValue();
     if (!current) return null;
-    const next = { ...current, ...updates };
+    const next = await validateSelectedBook({ ...current, ...updates });
     await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     return next;
   },
