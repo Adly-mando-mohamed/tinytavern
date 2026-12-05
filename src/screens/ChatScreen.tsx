@@ -48,6 +48,7 @@ import {
   makeTransientReferenceExcerpt,
 } from '../services/conversationSearchEvaluation';
 import { classifyConversationSearchIntent } from '../services/conversationSearchIntent';
+import { composeConversationSearchReply } from '../services/conversationSearchReply';
 import { classifyConversationSupportIntent, containsRelevantConversationSupportGuidance, ConversationSupportCategory } from '../services/conversationSupportIntent';
 
 type ChatConversationSearchState = {
@@ -504,34 +505,35 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!candidate || parsedPageUrl.hostname.toLowerCase() !== candidate.hostname.toLowerCase()) return;
 
       const supportCategory = searchSupportCategoryRef.current;
+      const excerpt = makeTransientReferenceExcerpt(message.text) || candidate.snippet;
       if (supportCategory) {
-        const safePageText = makeTransientReferenceExcerpt(message.text);
-        const hasGuidanceSignal = Boolean(safePageText) &&
-          containsRelevantConversationSupportGuidance(supportCategory, safePageText);
-        void (async () => {
-          if (hasGuidanceSignal) {
-            await appendSupportCategoryReply(
-              requestId,
-              characterId,
-              supportCategory,
-              'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟',
-              candidate.hostname
-            );
-          } else {
-            await appendConversationSearchMessage(
-              requestId,
-              characterId,
-              'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟'
-            );
-          }
-        })();
-        return;
+        const hasGuidanceSignal = Boolean(excerpt) &&
+          containsRelevantConversationSupportGuidance(supportCategory, excerpt);
+        if (!hasGuidanceSignal) {
+          void appendSupportCategoryReply(
+            requestId,
+            characterId,
+            supportCategory,
+            'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟'
+          );
+          return;
+        }
       }
 
-      const excerpt = makeTransientReferenceExcerpt(message.text) || candidate.snippet;
-      const content = excerpt
-        ? `لقيت المعلومة دي في صفحة بعنوان: ${candidate.title}\n\n${excerpt}\n\nالمصدر: ${candidate.hostname}`
-        : `وصلت لصفحة ${candidate.title}، لكن ملقتش نص واضح أقدر أستخرجه منها.\nالمصدر: ${candidate.hostname}`;
+      const character = selectedCharacter;
+      if (!character || character.id !== characterId) return;
+      const latestUserMessage = [...messagesRef.current].reverse().find(item => item.role === 'user');
+      const content = composeConversationSearchReply({
+        userMessage: latestUserMessage?.content || searchQueryRef.current,
+        recentMessages: messagesRef.current.slice(-8),
+        characterName: character.name,
+        style: character.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+        botGender: character.card.data.botGender || 'female',
+        title: candidate.title,
+        hostname: candidate.hostname,
+        excerpt,
+        supportCategory,
+      });
       void appendConversationSearchMessage(requestId, characterId, content);
     }
   };
