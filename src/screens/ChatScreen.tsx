@@ -825,9 +825,19 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل حذف رسالة.');
               return;
             }
-            const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
+            const targetIndex = messageSnapshot.findIndex(msg => msg.id === messageId);
+            if (targetIndex < 0) return;
+            const targetMessage = messageSnapshot[targetIndex];
+            const pairedAssistant = targetMessage.role === 'user'
+              ? messageSnapshot[targetIndex + 1]
+              : undefined;
+            const removedMessageIds = new Set([
+              messageId,
+              ...(pairedAssistant?.role === 'assistant' ? [pairedAssistant.id] : []),
+            ]);
+            const updatedMessages = messageSnapshot.filter(msg => !removedMessageIds.has(msg.id));
             const removedAttachments = messageSnapshot
-              .filter(msg => msg.id === messageId)
+              .filter(msg => removedMessageIds.has(msg.id))
               .flatMap(msg => msg.attachments || []);
             try {
               await saveMessages(updatedMessages, targetCharacterId);
