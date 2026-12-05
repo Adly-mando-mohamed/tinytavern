@@ -188,8 +188,13 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         if (!safeResults.length) setErrorText('تقدر تكمل بالمحتوى المحلي بدل البحث.');
       } else if (data.type === 'article_content') {
         const text = String(data.text || '').slice(0, 6000);
-        const hints = StoryResearchService.extractHints(text);
-        const hasHints = !!hints.setting || !!hints.motifs?.length;
+        const sourceHints = StoryResearchService.extractHints(text);
+        const intentionHints = StoryResearchService.extractHints(book?.story?.intention || '');
+        const hints: StoryResearchHints = {
+          setting: sourceHints.setting || intentionHints.setting,
+          motifs: [...(sourceHints.motifs || []), ...(intentionHints.motifs || [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 3),
+        };
+        const hasHints = !!sourceHints.setting || !!sourceHints.motifs?.length;
         finishPreparation(hints, hasHints ? 'browser' : 'local');
       }
     } catch {
@@ -226,7 +231,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     webViewRef.current?.injectJavaScript(`window.location.href = ${JSON.stringify(parsed.toString())}; true;`);
   };
 
-  const continueLocally = () => finishPreparation({}, 'local');
+  const continueLocally = () => finishPreparation(StoryResearchService.extractHints(book?.story?.intention || ''), 'local');
 
   const cancelPreparation = async () => {
     if (!book?.story || finishing) return;
