@@ -114,11 +114,6 @@ export class CharacterStorageService {
         if (previousAvatar && previousAvatar !== characters[characterIndex].avatar) {
           await this.deleteAvatarIfUnreferenced(previousAvatar, characters);
         }
-        try {
-          await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
-        } catch (cleanupError) {
-          console.warn('Character avatar sweep was skipped:', cleanupError);
-        }
         return characters[characterIndex];
       } catch (error) {
         console.error('Error updating character:', error);
@@ -140,11 +135,6 @@ export class CharacterStorageService {
 
         if (character.avatar) {
           await this.deleteAvatarIfUnreferenced(character.avatar, updatedCharacters);
-        }
-        try {
-          await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
-        } catch (cleanupError) {
-          console.warn('Character avatar sweep was skipped:', cleanupError);
         }
         return true;
       } catch (error) {
@@ -291,13 +281,16 @@ export class CharacterStorageService {
   static async clearAllCharacters(): Promise<void> {
     return this.enqueue(async () => {
       try {
-        // Clear character metadata first, then preserve any avatar still referenced
-        // by chats, learning records, profiles, or legacy storage keys.
+        // Capture only avatars owned by the current character records. Remove the
+        // metadata first, then clean those known paths individually; never sweep the
+        // directory because it may contain an avatar staged by an active editor.
+        const characters = await this.readCharacters();
         await AsyncStorage.removeItem(CHARACTERS_KEY);
-        const dirInfo = await FileSystem.getInfoAsync(CHARACTER_IMAGES_DIR);
-        if (!dirInfo.exists) return;
-
-        await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
+        for (const character of characters) {
+          if (character.avatar) {
+            await this.deleteAvatarIfUnreferenced(character.avatar, []);
+          }
+        }
       } catch (error) {
         console.error('Error clearing characters:', error);
         throw error;
