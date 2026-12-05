@@ -50,6 +50,11 @@ If the setting is off, the feature stays local-only.
    libraries automatically. Any future learning proposal must be explicitly
    reviewed and approved.
 
+All support-category fallback paths use one reply-formatting helper, so
+character and user variables are replaced consistently. A source hostname is
+shown only when a page guidance signal was found and an approved local reply
+was actually selected.
+
 ## Safety and quality boundaries
 
 - Search is not a substitute for local conversation context; it must not read
