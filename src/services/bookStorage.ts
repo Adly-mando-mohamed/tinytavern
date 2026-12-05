@@ -124,6 +124,10 @@ export class BookStorageService {
 
   static async saveStorySeedImage(storyId: string, imageUri: string): Promise<string> {
     await this.initializeStorage();
+    const sourceInfo = await FileSystem.getInfoAsync(imageUri);
+    if ('size' in sourceInfo && typeof sourceInfo.size === 'number' && sourceInfo.size > 10 * 1024 * 1024) {
+      throw new Error('Starting image must be 10 MB or smaller.');
+    }
     const sourcePath = imageUri.split(/[?#]/)[0];
     const sourceName = sourcePath.split('/').pop() || '';
     const extension = sourceName.includes('.') ? sourceName.split('.').pop()!.toLowerCase() : 'jpg';
@@ -157,6 +161,7 @@ export class BookStorageService {
   static async createStory(intention: string, imageUri: string): Promise<StoredBook> {
     const normalizedIntention = intention.trim();
     if (!normalizedIntention) throw new Error('A short story intention is required.');
+    if (normalizedIntention.length > 240) throw new Error('Story intention must be 240 characters or fewer.');
     if (!imageUri.trim()) throw new Error('A starting image is required.');
 
     const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -167,7 +172,7 @@ export class BookStorageService {
         spec: 'interactive_book_v1',
         spec_version: '1.0',
         data: {
-          title: 'قصة جديدة',
+          title: (normalizedIntention.split(/[.!؟?،,]/)[0].trim().slice(0, 36) || 'قصة جديدة'),
           description: normalizedIntention,
           author: 'Frog',
           scenario: normalizedIntention,
