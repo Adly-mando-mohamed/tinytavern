@@ -111,3 +111,49 @@ content can become durable knowledge.
 
 This stage does not wire the evaluator into the browser component, ChatScreen,
 or story flow. No builds, tests, workflow runs, or merges were performed.
+
+## Stage 5: chat fallback integration
+
+The current chat integration keeps local replies first. Only when no local reply
+is found, the message is not ambiguous, the conservative public-information
+classifier accepts it, and `onlineSearchEnabled` is explicitly true does Frog
+open the isolated search browser.
+
+- The browser receives only the sanitized current-message query. It receives no
+  chat transcript, character name/card, profile, or memory.
+- DuckDuckGo result titles, URLs, and snippets are extracted with a bounded
+  page script. DuckDuckGo redirect links are resolved as data and validated
+  again before navigation.
+- The local evaluator chooses the highest-scoring candidate. Its score is only
+  a relevance heuristic; the chosen source is not certified or fact-checked.
+- The selected HTTPS source is opened in the same restricted WebView. Extracted
+  article text is bounded and passed through the transient-excerpt filter.
+- The chat displays the excerpt and source hostname as ordinary text. A
+  fallback uses the search snippet if the article cannot be read.
+- The resulting assistant message is saved only as part of that character's
+  ordinary conversation transcript. It is not added to the learning library,
+  approved knowledge, shared replies, or story memory.
+- A request ID and character ID guard every page message. New messages,
+  character changes, confirmed chat clearing, cancellation, and screen
+  unmount invalidate pending work. A bounded timeout prevents an indefinitely
+  active search.
+- Search remains a fallback after local lookup; it does not replace or precede
+  a locally learned reply. Story mode is not connected.
+
+### Remaining limitations
+
+- Search result extraction depends on DuckDuckGo's current HTML selectors and
+  may stop working if its page structure changes.
+- The browser's `onMessage` channel does not prove page origin. The wrapper
+  checks the currently expected hostname and request state, but page messages
+  remain untrusted.
+- Relevance scoring and instruction-like phrase filtering are heuristics. They
+  cannot verify factual accuracy or reliably detect semantic prompt injection.
+- URL-level filtering cannot prevent DNS rebinding or all private-network
+  subresource requests; network-layer egress controls would be needed for that.
+- The chosen result is opened automatically based on local relevance scoring;
+  the hostname is shown, but the source is not independently endorsed.
+- Search content is persisted in the conversation transcript when the response
+  is saved, but is not promoted into durable Frog knowledge or learning memory.
+
+No builds, tests, workflow runs, APK generation, or merges were performed.
