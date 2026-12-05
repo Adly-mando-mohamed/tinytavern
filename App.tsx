@@ -26,6 +26,7 @@ import { BookDetailScreen } from './src/screens/BookDetailScreen';
 import { BookChatScreen } from './src/screens/BookChatScreen';
 import { BookEditScreen } from './src/screens/BookEditScreen';
 import { StoryPreparationScreen } from './src/screens/StoryPreparationScreen';
+import { StoryCreateScreen } from './src/screens/StoryCreateScreen';
 
 // Import gallery screens
 import { GalleryScreen } from './src/screens/GalleryScreen';
@@ -118,6 +119,7 @@ export default function App() {
                   <Stack.Screen name="BookChat" component={BookChatScreen} />
                   <Stack.Screen name="BookEdit" component={BookEditScreen as React.ComponentType<any>} />
                   <Stack.Screen name="StoryPreparation" component={StoryPreparationScreen as React.ComponentType<any>} />
+                  <Stack.Screen name="StoryCreate" component={StoryCreateScreen as React.ComponentType<any>} />
                   
                   {/* Gallery Screens */}
                   <Stack.Screen name="Gallery" component={GalleryScreen} />
