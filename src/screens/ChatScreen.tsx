@@ -494,6 +494,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const removeEditAttachment = (attachmentId: string) => {
+    const removed = editingMessage?.attachments.find(item => item.id === attachmentId);
+    if (removed) {
+      void ReplyFactoryService.discardAttachmentsIfUnreferenced([removed]);
+    }
     setEditingMessage(current => current
       ? { ...current, attachments: current.attachments.filter(item => item.id !== attachmentId) }
       : current);
@@ -510,6 +514,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const messageIndex = messages.findIndex(msg => msg.id === editingMessage.id);
     const originalMessage = messages[messageIndex];
     if (messageIndex < 0 || !originalMessage) return;
+    const previousMessageAttachments = [
+      ...(originalMessage.attachments || []),
+      ...(messages[messageIndex + 1]?.role === 'assistant' ? (messages[messageIndex + 1].attachments || []) : []),
+    ];
 
     let updatedMessages = messages.map(msg =>
       msg.id === editingMessage.id
@@ -592,6 +600,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
       if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
       await saveMessages(updatedMessages, targetCharacterId);
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(previousMessageAttachments);
       if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
         setMessages(updatedMessages);
       }
@@ -654,6 +663,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const cancelEditMessage = () => {
+    if (editingMessage) {
+      void ReplyFactoryService.discardAttachmentsIfUnreferenced(editingMessage.attachments);
+    }
     setEditingMessage(null);
   };
 
