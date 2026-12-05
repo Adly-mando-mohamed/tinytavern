@@ -118,9 +118,13 @@ On the integration branch, the following source changes have been added:
 
 Static review only so far. No runtime or compile verification has been performed.
 
-Items to review before calling the feature ready:
-- Result extraction reliability on the actual search page and empty/error/timeout handling.
-- Correct invalidation and regeneration after editing a user/assistant turn.
+Completed during static review:
+- Search-result extraction now retries briefly for delayed result-card rendering and still has a bounded timeout/error fallback.
+- Editing either the user message or its paired assistant response invalidates the previous transient image and queues a fresh optional lookup for the updated turn.
+
+Items still to review before calling the feature ready:
+- Verify result extraction against the live search page during the later authorized device-test phase.
+- Confirm cancellation and stale-result behavior across rapid character switches, chat clear, message deletion, and topic changes.
 - Correct lifecycle when another message is sent, a topic changes, or a character/chat is switched.
 - Image/GIF rendering behavior and memory use on the target Android phone.
 - The deferred network URL/redirect protection work, in its own later phase.
