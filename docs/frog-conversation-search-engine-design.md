@@ -996,7 +996,7 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Added a deterministic local story engine for opening scenes and subsequent user-directed turns. The starting image is displayed as a visual reference in the opening message; no image understanding is claimed.
 - Added per-book preparation state, attempt IDs, an idempotent opening-message ID, and conditional completion updates so stale preparation attempts cannot mark a newer attempt ready.
 - Added preparation status and retry entry points on the book detail screen.
-- Added story status chips and seed-image fallback artwork to story cards without changing the stored cover field.
+- Added seed-image fallback artwork to Home and Books cards, with preparation status kept inline so card height and layout remain stable; the stored cover field is unchanged.
 - Updated BookChat to load a prepared opening for new stories, preserve legacy imported-book `first_page` behavior, and continue turns using the local deterministic engine.
 - Preserved the existing per-book message-history key and existing image rendering/deletion paths.
 
