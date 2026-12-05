@@ -12,7 +12,7 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 | Contextual chat image search | `src/components/WebImageSearchBridge.tsx`, `src/utils/characterMediaContext.ts`, `src/screens/ChatScreen.tsx` | Integrated statically; explicit opt-in required | Search is disabled by default, uses a separate setting from public-information search, sends only a bounded generic visual query, rejects non-public/local URL targets, and keeps remote media transient. |
 | In-chat image/GIF rendering | `src/screens/ChatScreen.tsx`, `package.json`, `package-lock.json` | Integrated statically | Uses `expo-image`, autoplay, and `cachePolicy="none"`; media is not stored as message attachments. |
 | Stale media request invalidation | `src/screens/ChatScreen.tsx` | Integrated statically | Generation guard invalidates pending results on character switch, new turn, clear, delete, or edit; permission is rechecked through a ref before starting a delayed request. |
-| Character deletion tombstone | `src/services/entityDeletionStorage.ts`, `src/services/characterStorage.ts`, `src/utils/storage.ts` | Integrated statically | Character reads hide tombstoned IDs; stale transcript writes are blocked. Existing transcript, private learning, and avatar files are retained rather than permanently erased. |
+| Character deletion tombstone and recoverable snapshot | `src/services/entityDeletionStorage.ts`, `src/services/characterStorage.ts`, `src/utils/storage.ts` | Integrated statically | Character reads hide tombstoned IDs; stale transcript writes are blocked. A serialized character snapshot is preserved before deletion and a restore service can reinstate the character without touching its chat, learning, or avatar data. No restore UI is exposed yet. |
 | Book deletion protection | Existing `StorageService` and `BookStorageService` in development branch | Already present | The development branch already has a book-message deletion marker coordinated with the shared reference lock. No second book tombstone system was added. |
 | Image-search consent | `src/types/index.ts`, `src/utils/storage.ts`, `src/screens/SettingsScreen.tsx`, `src/screens/ChatScreen.tsx` | Integrated statically | Added `characterMediaSearchEnabled`; missing/invalid values default to false. It is separate from `onlineSearchEnabled`. |
 
@@ -27,7 +27,6 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 ## Pending static review
 
 - Review all media-result lifecycle paths and message-pair editing/deletion behavior.
-- Review character deletion recovery/restore policy before exposing any restore UI.
 - Reconcile remaining branch-only changes in settings, gallery, and story screens only when a concrete missing behavior is identified.
 
 ## Additional branch comparison findings
@@ -52,6 +51,7 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Chat media integration and stale-result generation guard: `92cce00324f5399a7860dda1870dcc45cf6c3964`, `78d70afa710859ebc53a16d422811fd27cc6bbe6`, `5bde7c35a13fdafa4e58e93c864471305871aef6`
 - Bridge source cleanup: `f5023bfdcfb6a6d93758acfea3d5a08bb673319c`
 - Character deletion tombstone and stale-write protection: `c01038c7f5f5afdf5be596b929af2621d27d2ec7`, `6ca3a46c88adfab9fdc3f5c11943e0bb517dec20`, `7188d3761984f3e35116554adabc9b7fb7bb2778`, `a6181e041e1da3f6891ae52a75007e8889c4b28e`, `bceb6c0c8cae42c92c0dd6782626321101d6e108`
+- Recoverable character snapshot and restore service: `d4db0b48f94fc3268d1dbd5de51414c944897fa6`, `a6fcc7872acce5e78fb7a7a03322ab2ebb149e6a`
 - Ledger creation: `f63e4157298ef91897bb03b9b4629c5d57278752`
 
 
