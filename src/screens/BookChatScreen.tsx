@@ -556,18 +556,29 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
             try {
               // Match the actual alt text instead of assuming every illustration
-              // uses the same caption. Escape the URI because it is device data.
-              const escapedUri = imageUri.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
-              const imageMarkdownRegex = new RegExp(`!\\[[^\\]]*\\]\\(${escapedUri}\\)`, 'g');
+              // uses the same caption. Keep the URI comparison exact.
               const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
-              if (!targetMessage || !imageMarkdownRegex.test(targetMessage.content)) {
+              let removedReference = false;
+              if (!targetMessage) {
+                throw new Error('The illustration message no longer exists.');
+              }
+              const updatedContent = targetMessage.content.replace(
+                /!\[([^\]]*)\]\(([^)]+)\)/g,
+                (markdown, _alt, uri) => {
+                  if (uri === imageUri) {
+                    removedReference = true;
+                    return '';
+                  }
+                  return markdown;
+                }
+              );
+              if (!removedReference) {
                 throw new Error('The illustration reference is no longer present in this message.');
               }
-              imageMarkdownRegex.lastIndex = 0;
               const updatedMessages = messageSnapshot.map(msg => msg.id === messageId
                 ? {
                     ...msg,
-                    content: msg.content.replace(imageMarkdownRegex, '').replace(/\\n\\n+/g, '\\n\\n').trim(),
+                    content: updatedContent.replace(/\n\n+/g, '\n\n').trim(),
                   }
                 : msg
               );
