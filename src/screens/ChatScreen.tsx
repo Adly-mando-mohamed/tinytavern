@@ -50,9 +50,9 @@ const buildResearchReply = (
 ): string => {
   const cleaned = result.text
     .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
-  const sentences = cleaned.split(/(?<=[.!؟?])\\s+/)
+  const sentences = cleaned.split(/(?<=[.!؟?])\s+/)
     .map(part => part.trim())
     .filter(part => part.length > 35 && !/(cookie|subscribe|sign in|privacy policy|skip to content|menu)/i.test(part));
   const summary = (sentences.slice(0, 2).join(' ') || result.snippet || cleaned).slice(0, 650);
