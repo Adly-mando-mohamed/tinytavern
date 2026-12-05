@@ -44,6 +44,7 @@ import {
   makeTransientReferenceExcerpt,
 } from '../services/conversationSearchEvaluation';
 import { classifyConversationSearchIntent } from '../services/conversationSearchIntent';
+import { classifyConversationSupportIntent, ConversationSupportCategory } from '../services/conversationSupportIntent';
 
 type ChatConversationSearchState = {
   requestId: number;
@@ -89,6 +90,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const searchRequestRef = useRef(0);
   const searchCharacterRef = useRef<string | null>(null);
   const searchQueryRef = useRef('');
+  const searchSupportCategoryRef = useRef<ConversationSupportCategory | null>(null);
   const searchStageRef = useRef<'idle' | 'searching' | 'reading' | 'done'>('idle');
   const searchCandidateRef = useRef<{ title: string; url: string; hostname: string; snippet: string } | null>(null);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -313,6 +315,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     searchRequestRef.current += 1;
     searchStageRef.current = 'idle';
     searchCandidateRef.current = null;
+    searchSupportCategoryRef.current = null;
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = null;
     searchCharacterRef.current = null;
@@ -406,6 +409,43 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     if (message.type === 'article_content' && searchStageRef.current === 'reading') {
       const candidate = searchCandidateRef.current;
       if (!candidate || parsedPageUrl.hostname.toLowerCase() !== candidate.hostname.toLowerCase()) return;
+
+      const supportCategory = searchSupportCategoryRef.current;
+      if (supportCategory) {
+        void (async () => {
+          const triggerByCategory: Record<ConversationSupportCategory, string> = {
+            stress: 'قلقان',
+            sadness: 'متضايق',
+            anger: 'متضايق',
+            confusion: 'مش عارف',
+            loneliness: 'حاسس بالوحدة',
+            encouragement: 'محتاج تشجيع',
+          };
+          const style = selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy';
+          const match = await ReplyFactoryService.findReply(
+            characterId,
+            triggerByCategory[supportCategory],
+            style
+          );
+          if (requestId !== searchRequestRef.current || selectedCharacter?.id !== characterId) return;
+          const response = match
+            ? replaceCharacterVariables(
+                match.reply.text,
+                selectedCharacter?.name || '',
+                userProfileRef.current?.name || 'User',
+                selectedCharacter?.card.data.botGender || 'female',
+                selectedCharacter?.card.data.userAddressGender || 'neutral'
+              )
+            : 'فهمت إن الموقف ممكن يكون محتاج دعم، بس مش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟';
+          await appendConversationSearchMessage(
+            requestId,
+            characterId,
+            response + `\n\n<المصدر العام: ${candidate.hostname}>`
+          );
+        })();
+        return;
+      }
+
       const excerpt = makeTransientReferenceExcerpt(message.text) || candidate.snippet;
       const content = excerpt
         ? `لقيت المعلومة دي في صفحة بعنوان: ${candidate.title}\n\n${excerpt}\n\nالمصدر: ${candidate.hostname}`
@@ -417,9 +457,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const startConversationSearch = async (
     rawMessage: string,
     characterId: string,
-    chatRequestId: number
+    chatRequestId: number,
+    safeQueryOverride?: string
   ): Promise<boolean> => {
-    const intent = classifyConversationSearchIntent(rawMessage);
+    const intent = safeQueryOverride
+      ? { eligible: true as const, query: safeQueryOverride }
+      : classifyConversationSearchIntent(rawMessage);
     if (!intent.eligible) return false;
     const settings = await StorageService.getSettings();
     if (
@@ -517,11 +560,16 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
           responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
+          const supportIntent = classifyConversationSupportIntent(userMessage.content);
           const searchStarted = await startConversationSearch(
             userMessage.content,
             characterId,
-            requestId
+            requestId,
+            supportIntent?.query
           );
+          if (searchStarted) {
+            searchSupportCategoryRef.current = supportIntent?.category || null;
+          }
           if (searchStarted) {
             responseContent = 'مش لاقية الإجابة في معلوماتي المحلية، فبدورلك على معلومة عامة من صفحة ويب. لحظة بس.';
             if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
@@ -1319,55 +1367,45 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       )}
 
       {conversationSearch && selectedCharacter?.id === searchCharacterRef.current && (
-        <View style={styles.conversationSearchContainer}>
-          <View style={styles.conversationSearchHeader}>
-            <Paragraph style={styles.conversationSearchLabel}>
-              {conversationSearch.status === 'searching'
-                ? 'جاري البحث عن معلومة عامة...'
-                : conversationSearch.status === 'reading'
-                  ? 'لقيت نتيجة، جاري قراءة المصدر...'
-                  : conversationSearch.status === 'complete'
-                    ? `المصدر: ${conversationSearch.hostname || 'موقع عام'}`
-                    : 'البحث لم يعثر على محتوى مناسب.'}
-            </Paragraph>
-            {conversationSearch.status !== 'complete' && <Button compact onPress={cancelConversationSearch}>إلغاء</Button>}
-          </View>
-          {conversationSearch.title ? (
-            <Paragraph style={styles.conversationSearchSource}>{conversationSearch.title}</Paragraph>
-          ) : null}
-          {!loading && (conversationSearch.status === 'searching' || conversationSearch.status === 'reading') && (
-            <View style={styles.conversationSearchBrowser}>
-              <ConversationSearchBrowser
-                key={`${conversationSearch.requestId}:${conversationSearch.status}`}
-                initialUrl={conversationSearch.initialUrl}
-                selectedResultUrl={conversationSearch.selectedResultUrl}
-                onPageMessage={(message, pageUrl) => handleConversationSearchPageMessage(
+        <View style={styles.conversationSearchBrowser}>
+          <ConversationSearchBrowser
+            key={`${conversationSearch.requestId}:${conversationSearch.status}`}
+            initialUrl={conversationSearch.initialUrl}
+            selectedResultUrl={conversationSearch.selectedResultUrl}
+            onPageMessage={(message, pageUrl) => handleConversationSearchPageMessage(
+              conversationSearch.requestId,
+              searchCharacterRef.current || '',
+              message,
+              pageUrl
+            )}
+            onError={() => {
+              const supportCategory = searchSupportCategoryRef.current;
+              if (supportCategory) {
+                const triggerByCategory: Record<ConversationSupportCategory, string> = {
+                  stress: 'قلقان', sadness: 'متضايق', anger: 'متضايق',
+                  confusion: 'مش عارف', loneliness: 'حاسس بالوحدة',
+                  encouragement: 'محتاج تشجيع',
+                };
+                void ReplyFactoryService.findReply(
+                  searchCharacterRef.current || '',
+                  triggerByCategory[supportCategory],
+                  selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
+                ).then(match => appendConversationSearchMessage(
                   conversationSearch.requestId,
                   searchCharacterRef.current || '',
-                  message,
-                  pageUrl
-                )}
-                onError={() => {
-                  const candidate = searchCandidateRef.current;
-                  if (candidate && conversationSearch.status === 'reading') {
-                    void appendConversationSearchMessage(
-                      conversationSearch.requestId,
-                      searchCharacterRef.current || '',
-                      candidate.snippet
-                        ? `ملخص النتيجة المتاحة: ${candidate.snippet}\n\nالمصدر: ${candidate.hostname}`
-                        : `تعذر تحميل محتوى المصدر: ${candidate.hostname}`
-                    );
-                  } else {
-                    void appendConversationSearchMessage(
-                      conversationSearch.requestId,
-                      searchCharacterRef.current || '',
-                      'تعذر إكمال البحث عبر المتصفح. تقدر تعيد المحاولة أو تسألني بصياغة مختلفة.'
-                    );
-                  }
-                }}
-              />
-            </View>
-          )}
+                  match
+                    ? match.reply.text
+                    : 'مش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟'
+                ));
+              } else {
+                void appendConversationSearchMessage(
+                  conversationSearch.requestId,
+                  searchCharacterRef.current || '',
+                  'تعذر إكمال البحث. ممكن تعيد المحاولة أو تسألني بصياغة مختلفة؟'
+                );
+              }
+            }}
+          />
         </View>
       )}
 
