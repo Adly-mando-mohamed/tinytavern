@@ -8,6 +8,7 @@ interface Props {
   host: string;
   port?: number;
   onModelsRefresh: () => Promise<void>;
+  disabled?: boolean;
 }
 
 const isLocalHost = (host: string) => {
@@ -15,12 +16,13 @@ const isLocalHost = (host: string) => {
   return normalized === 'localhost' || normalized.startsWith('127.0.0.1') || normalized === '::1' || normalized.startsWith('[::1]');
 };
 
-export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefresh }) => {
+export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefresh, disabled = false }) => {
   const [status, setStatus] = useState<TermuxOllamaStatus | null>(null);
   const [serverRunning, setServerRunning] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refreshStatus = useCallback(async () => {
+    if (disabled) return;
     try {
       const [termuxStatus, connected] = await Promise.all([
         TermuxOllamaService.getStatus(),
@@ -32,13 +34,24 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
       setStatus({ installed: false, permissionGranted: false });
       setServerRunning(false);
     }
-  }, [host, port]);
+  }, [host, port, disabled]);
 
   useEffect(() => {
-    if (Platform.OS === 'android' && isLocalHost(host) && (!port || port === 11434)) {
+    if (!disabled && Platform.OS === 'android' && isLocalHost(host) && (!port || port === 11434)) {
       refreshStatus();
     }
-  }, [host, port, refreshStatus]);
+  }, [host, port, refreshStatus, disabled]);
+
+  if (disabled) {
+    return (
+      <Card style={{ marginTop: 12, marginBottom: 8 }}>
+        <Card.Content>
+          <Title>Ollama on this phone</Title>
+          <Paragraph>Ollama controls are paused in this Frog version. No server status checks, model requests, or Termux start/stop commands will be sent. Your Termux installation and models are left untouched.</Paragraph>
+        </Card.Content>
+      </Card>
+    );
+  }
 
   if (!TermuxOllamaService.isSupported || !isLocalHost(host) || (port && port !== 11434)) {
     return null;
@@ -56,6 +69,7 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
   };
 
   const startServer = async () => {
+    if (disabled) return;
     setBusy(true);
     try {
       const termuxStatus = await TermuxOllamaService.getStatus();
@@ -100,6 +114,7 @@ export const TermuxOllamaControls: React.FC<Props> = ({ host, port, onModelsRefr
   };
 
   const stopServer = async () => {
+    if (disabled) return;
     setBusy(true);
     try {
       const termuxStatus = await TermuxOllamaService.getStatus();
