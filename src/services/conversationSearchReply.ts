@@ -18,6 +18,48 @@ const clean = (value: string, limit: number): string =>
     .trim()
     .slice(0, limit);
 
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'when', 'where',
+  'which', 'who', 'how', 'why', 'are', 'was', 'were', 'does', 'did', 'can',
+  'could', 'will', 'about', 'into', 'على', 'في', 'من', 'الى', 'إلى', 'عن',
+  'ما', 'ماذا', 'متى', 'اين', 'أين', 'كيف', 'ليه', 'لماذا', 'هل', 'هو', 'هي',
+  'ده', 'دي', 'ذلك', 'هذه', 'هذا', 'مع', 'انا', 'أنا', 'انت', 'أنت',
+]);
+
+const terms = (value: string): string[] => value
+  .toLowerCase()
+  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/[^\\p{L}\\p{N}\\s]/gu, ' ')
+  .split(/\\s+/)
+  .filter(term => term.length > 2 && !STOP_WORDS.has(term));
+
+const selectRelevantSummary = (question: string, excerpt: string): string => {
+  const sentences = excerpt
+    .split(/[.!؟?]+/)
+    .map(sentence => clean(sentence, 360))
+    .filter(sentence => sentence.length >= 35);
+  if (sentences.length <= 2) return sentences.join('، ') || clean(excerpt, 480);
+
+  const queryTerms = new Set(terms(question));
+  const ranked = sentences.map((sentence, index) => {
+    const sentenceTerms = new Set(terms(sentence));
+    let score = 0;
+    queryTerms.forEach(term => {
+      if (sentenceTerms.has(term)) score += 1;
+    });
+    return { sentence, index, score };
+  });
+  const matched = ranked.filter(item => item.score > 0);
+  const selected = (matched.length ? matched : ranked)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 3)
+    .sort((a, b) => a.index - b.index)
+    .map(item => item.sentence);
+  return clean(selected.join('. '), 700);
+};
+
 const SUPPORT_OPENINGS: Record<ConversationSupportCategory, { female: string; male: string }> = {
   stress: {
     female: 'حاسّة إن الضغط اللي بتتكلم عنه محتاج ناخده بهدوء، مش نزوّد الحمل عليك.',
@@ -57,7 +99,7 @@ const SUPPORT_FOLLOW_UP: Record<ConversationSupportCategory, string> = {
 export const composeConversationSearchReply = (input: ConversationSearchReplyInput): string => {
   const title = clean(input.title, 180);
   const hostname = clean(input.hostname, 120);
-  const excerpt = clean(input.excerpt, 900);
+  const excerpt = selectRelevantSummary(input.userMessage, clean(input.excerpt, 1200));
   const question = clean(input.userMessage, 240);
   const source = hostname ? `\n\nالمصدر: ${hostname}` : '';
   const reference = excerpt
