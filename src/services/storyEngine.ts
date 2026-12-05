@@ -101,7 +101,7 @@ const normalize = (value: string): string =>
 const stableIndex = (seed: string, length: number): number => {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  return Math.abs(hash) % length;
+  return ((hash % length) + length) % length;
 };
 
 const safeHint = (value: string | undefined, maxLength: number): string | undefined => {
@@ -188,10 +188,10 @@ export class StoryEngineService {
     const text = normalize(value);
     if (/(اقرب|اقترب|قرب|ادخل|اتقدم)/.test(text)) return 'approach';
     if (/(اسال|سؤال|ليه|ازاي|مين|فين|امتي)/.test(text)) return 'ask';
-    if (/(لا|مش|ارفض|رفض|مش عايز|مش موافق)/.test(text)) return 'refuse';
+    if (/(^|\\s)(لا|مش|ارفض|رفض)(\\s|$)/.test(text) || /(مش عايز|مش موافق)/.test(text)) return 'refuse';
     if (/(استني|استنى|انتظر|اصبر)/.test(text)) return 'wait';
     if (/(ساعد|اساعد|مساعده|عاون)/.test(text)) return 'help';
-    if (/(امشي|امشي|اهرب|ابتعد|انسحب)/.test(text)) return 'leave';
+    if (/(امشي|اهرب|ابتعد|انسحب)/.test(text)) return 'leave';
     return 'observe';
   }
 }
