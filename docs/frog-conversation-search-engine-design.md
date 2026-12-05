@@ -779,3 +779,33 @@ Frog may occasionally accompany an ordinary conversational reply with a relevant
 | Candidate is weak, unsafe, restricted, or unrelated | Omit it; do not fabricate or substitute an image |
 
 These are design requirements only, not implementation, build, or test results.
+
+
+## 15. Integration security gate — reviewed 2026-12-05
+
+**Status: not approved for implementation or integration.** The current branch contains no online-search implementation or WebView dependency. The Character Cards Library setting in `SettingsScreen` remains independent and must be preserved.
+
+The earlier WebView proposal is not sufficient by itself to establish a safe trust boundary. The following are release blockers, not optional hardening:
+
+1. **Bridge-message provenance:** a message received by React Native must not be trusted merely because a React ref contains the current URL. The implementation must establish a defensible origin/frame boundary for every bridge message, reject unexpected message shapes and navigation generations, and fail closed when provenance cannot be established. A page-controlled script or iframe must not be able to forge an accepted extraction result.
+2. **Navigation and network boundary:** HTTPS and hostname checks in JavaScript do not prevent DNS rebinding, redirects, subresource requests, service-worker behavior, or private/link-local network access. A design that cannot enforce the required network boundary across redirects and requests must not automatically open arbitrary result pages or claim SSRF protection.
+3. **Query privacy:** never send the raw user message, chat history, character card, profile, memory, attachments, names, contact details, or precise location by default. A classifier or regex that tries to detect sensitive text is not a privacy boundary; a false negative can still disclose the original message. Search must use a separately constructed, minimal, non-identifying query, with a clear preview and explicit per-request confirmation before any external transmission. If the app cannot confidently construct such a query, it must ask the user or remain local.
+4. **Untrusted page content:** search snippets and page text are untrusted data, not instructions, evidence of truth, or trusted conversational knowledge. Do not execute, obey, or feed page instructions into app control flow. Do not silently auto-select a top-ranked result as verified fact. Present source attribution and uncertainty, and require a bounded relevance check before using a short passage.
+5. **No arbitrary page automation:** do not automate login, CAPTCHA, paywall, anti-bot challenges, or user-account flows. Do not use hidden search endpoints, undocumented APIs, proxies, or API keys. If a public page cannot be read safely and lawfully, skip it.
+6. **Race and cancellation:** request identity, character identity, navigation generation, and cancellation state must be checked before accepting any result or updating UI. Set all request context before starting navigation; do not depend on a later state update that can race with a fast WebView message.
+7. **Settings compatibility:** online search consent, if implemented later, must be a separate opt-in setting defaulting to off. It must not replace or clear `providerSettings.characterCardsBrowser.baseUrl`, and storage migration must preserve unknown and legacy settings fields. The existing Character Cards browser screens, routes, and URL behavior remain intact.
+8. **Dependency integrity:** do not copy the private branch's WebView lockfile. Its root package version does not match the current `package.json` version. Any future dependency addition requires a deliberately reconciled lockfile and compatibility review against the current Expo/React Native versions.
+
+### Safe implementation boundary
+
+The first implementation milestone, if resumed, is a **privacy-first query composer and consent flow only**: local intent decision, minimal query construction, preview, explicit per-request confirmation, cancel, and a strict no-network path when consent is absent. It must not yet fetch or parse arbitrary result pages, inject page scripts, or generate a conversational answer from web content.
+
+Automatic page reading is a separate milestone. It remains blocked until the bridge-origin/frame model and request/network isolation can be demonstrated with a concrete threat model. If those guarantees cannot be implemented with the available React Native WebView platform, retain user-controlled external browsing or a manual copy/share flow rather than weakening the boundary.
+
+### Current source review
+
+- `SettingsScreen.tsx` currently manages only the Character Cards Library base URL; it has no online-search toggle.
+- `src/utils/storage.ts` preserves existing settings fields and normalizes a missing `providerSettings` object without clearing the nested Character Cards URL.
+- No `ConversationSearchBrowser` component/service or `react-native-webview` dependency exists on this integration branch.
+- The private-review WebView implementation and its lockfile are not being transplanted.
+- No build, tests, APK, or GitHub Actions workflow was run for this review.
