@@ -202,7 +202,7 @@ export interface StoredBook {
   updatedAt: Date;
 }
 
-// Image Generation Interfaces
+// Legacy gallery metadata (kept to read existing saved images).
 export type ImageOrientation = 'vertical' | 'horizontal';
 
 export interface GeneratedImage {
