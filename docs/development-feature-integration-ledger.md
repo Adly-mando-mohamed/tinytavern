@@ -9,11 +9,12 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 
 | Feature | Files | Status | Notes |
 |---|---|---|---|
-| Contextual chat image search | `src/components/WebImageSearchBridge.tsx`, `src/utils/characterMediaContext.ts`, `src/screens/ChatScreen.tsx` | Integrated statically | Search requests are bounded and do not send the transcript. Remote media is transient and keyed by assistant message ID. |
+| Contextual chat image search | `src/components/WebImageSearchBridge.tsx`, `src/utils/characterMediaContext.ts`, `src/screens/ChatScreen.tsx` | Integrated statically; explicit opt-in required | Search is disabled by default, uses a separate setting from public-information search, sends only a bounded generic visual query, rejects non-public/local URL targets, and keeps remote media transient. |
 | In-chat image/GIF rendering | `src/screens/ChatScreen.tsx`, `package.json`, `package-lock.json` | Integrated statically | Uses `expo-image`, autoplay, and `cachePolicy="none"`; media is not stored as message attachments. |
-| Stale media request invalidation | `src/screens/ChatScreen.tsx` | Integrated statically | Generation guard invalidates pending results on character switch, new turn, clear, delete, or edit. |
+| Stale media request invalidation | `src/screens/ChatScreen.tsx` | Integrated statically | Generation guard invalidates pending results on character switch, new turn, clear, delete, or edit; permission is rechecked through a ref before starting a delayed request. |
 | Character deletion tombstone | `src/services/entityDeletionStorage.ts`, `src/services/characterStorage.ts`, `src/utils/storage.ts` | Integrated statically | Character reads hide tombstoned IDs; stale transcript writes are blocked. Existing transcript, private learning, and avatar files are retained rather than permanently erased. |
 | Book deletion protection | Existing `StorageService` and `BookStorageService` in development branch | Already present | The development branch already has a book-message deletion marker coordinated with the shared reference lock. No second book tombstone system was added. |
+| Image-search consent | `src/types/index.ts`, `src/utils/storage.ts`, `src/screens/SettingsScreen.tsx`, `src/screens/ChatScreen.tsx` | Integrated statically | Added `characterMediaSearchEnabled`; missing/invalid values default to false. It is separate from `onlineSearchEnabled`. |
 
 ## Reviewed; intentionally not copied
 
@@ -29,6 +30,14 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Review all media-result lifecycle paths and message-pair editing/deletion behavior.
 - Review character deletion recovery/restore policy before exposing any restore UI.
 - Reconcile remaining branch-only changes in settings, gallery, and story screens only when a concrete missing behavior is identified.
+
+## Additional branch comparison findings
+
+- `StoryPreparationScreen.tsx` and `storyResearch.ts` are identical between the two branches.
+- Development's `BookChatScreen.tsx` has additional stale-load/selection safeguards; do not replace it with the integration version.
+- Development's `BookEditScreen.tsx` includes the existing `storyMode` flow and related story setup behavior; preserve it rather than importing the older integration screen.
+- Development's `GalleryScreen.tsx`, `imageStorage.ts`, and `fileReferenceStorage.ts` contain stronger reference-aware storage/deletion protections than integration. Do not downgrade them or copy integration cleanup logic.
+- Integration's `SettingsScreen.tsx` is structurally different and contains unrelated configuration paths; only the approved opt-in media behavior was added to development's existing settings screen.
 
 ## Safety and verification constraints
 
@@ -46,4 +55,8 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Bridge source cleanup: `f5023bfdcfb6a6d93758acfea3d5a08bb673319c`
 - Character deletion tombstone and stale-write protection: `c01038c7f5f5afdf5be596b929af2621d27d2ec7`, `6ca3a46c88adfab9fdc3f5c11943e0bb517dec20`, `7188d3761984f3e35116554adabc9b7fb7bb2778`, `a6181e041e1da3f6891ae52a75007e8889c4b28e`, `bceb6c0c8cae42c92c0dd6782626321101d6e108`
 - Ledger creation: `f63e4157298ef91897bb03b9b4629c5d57278752`
+
+
+- Separate image-search consent and settings UI: `2477ae74d7b82f4a5161cdea49db7e1fe14509c7`, `ca3634a96af58e2b3e7a5b7535ad723e0c74bb61`, `0c7bb8947faf990c8166348b05018df822237e5e`, `5a895a386f5d6cb3458452205c4464353bf276be`
+- Public image URL filtering and late-permission guard: `e7f9ce09b8f276cd18d255d1a7f9aea500b6b9fc`, `55c0c460725ba4fc2766af08e195b09abc802330`
 
