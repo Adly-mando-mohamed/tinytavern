@@ -32,6 +32,9 @@ import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
 import { WebResearchBridge, WebResearchRequest, WebResearchResult } from '../components/WebResearchBridge';
+import { Image as ExpoImage } from 'expo-image';
+import { WebImageSearchBridge } from '../components/WebImageSearchBridge';
+import { buildCharacterMediaQuery, CharacterMediaRequest, RemoteCharacterMedia } from '../utils/characterMediaContext';
 
 const isLikelyResearchQuestion = (value: string): boolean => {
   const text = value.trim();
@@ -130,6 +133,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const characterSelectionRequestRef = useRef(0);
   const sendInProgressRef = useRef(false);
   const [researchRequest, setResearchRequest] = useState<WebResearchRequest | null>(null);
+  const [imageSearchRequests, setImageSearchRequests] = useState<CharacterMediaRequest[]>([]);
+  const [remoteCharacterMedia, setRemoteCharacterMedia] = useState<Record<string, RemoteCharacterMedia>>({});
   const researchResolverRef = useRef<((result: WebResearchResult | null) => void) | null>(null);
 
 
@@ -159,6 +164,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   useEffect(() => {
     const requestId = ++characterLoadRequestRef.current;
     setLoading(false);
+    setImageSearchRequests([]);
+    setRemoteCharacterMedia({});
     setMessages([]);
     setInputText('');
     setImageViewerVisible(false);
@@ -368,6 +375,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     resolve?.(result);
   };
 
+  const handleCharacterMediaResult = (requestId: string, result: RemoteCharacterMedia | null) => {
+    const request = imageSearchRequests.find(item => item.id === requestId);
+    setImageSearchRequests(current => current.filter(item => item.id !== requestId));
+    if (!request || !result || selectedCharacter?.id !== request.characterId) return;
+    if (!messages.some(message => message.id === request.messageId && message.role === 'assistant')) return;
+    setRemoteCharacterMedia(current => ({ ...current, [request.messageId]: result }));
+  };
+
   const sendMessage = async () => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
     sendInProgressRef.current = true;
@@ -468,6 +483,25 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const finalMessages = [...newMessages, assistantMessage];
       if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
       await saveMessages(finalMessages, characterId);
+
+      // Media is an optional companion task: the text reply is already saved and visible.
+      if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === characterId) {
+        const mediaQuery = buildCharacterMediaQuery(
+          userMessage.content,
+          responseContent,
+          selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+          selectedCharacter.card.data.botGender || 'female'
+        );
+        if (mediaQuery) {
+          const mediaRequest: CharacterMediaRequest = {
+            id: `character_media_${assistantMessage.id}`,
+            messageId: assistantMessage.id,
+            characterId,
+            query: mediaQuery,
+          };
+          setImageSearchRequests(current => [...current, mediaRequest]);
+        }
+      }
     } catch (error) {
       console.error('Error handling local reply:', error);
       const fallbackMessage: Message = {
@@ -519,6 +553,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachmentsBeingCleared);
               if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
+              setImageSearchRequests([]);
+              setRemoteCharacterMedia({});
               setEditingMessage(null);
             } catch (error) {
               Alert.alert('تعذر مسح المحادثة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء مسح المحادثة.');
@@ -561,6 +597,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(removedAttachments);
               if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
                 setMessages(updatedMessages);
+                setRemoteCharacterMedia(current => {
+                  const next = { ...current };
+                  delete next[messageId];
+                  return next;
+                });
+                setImageSearchRequests(current => current.filter(item => item.messageId !== messageId));
               }
             } catch (error) {
               Alert.alert('تعذر حذف الرسالة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ التعديل.');
@@ -714,6 +756,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       await ReplyFactoryService.discardAttachmentsIfUnreferenced(previousMessageAttachments);
       if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
         setMessages(updatedMessages);
+        const invalidatedMediaIds = [editingMessage.id, ...(pairedAssistantSnapshot?.role === 'assistant' ? [pairedAssistantSnapshot.id] : [])];
+        setRemoteCharacterMedia(current => {
+          const next = { ...current };
+          invalidatedMediaIds.forEach(id => delete next[id]);
+          return next;
+        });
+        setImageSearchRequests(current => current.filter(item => !invalidatedMediaIds.includes(item.messageId)));
       }
 
       if (targetCharacter && originalMessage.role === 'assistant') {
@@ -925,6 +974,21 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     />
                   </TouchableOpacity>
                 ))}
+                {!isUser && remoteCharacterMedia[item.id] && (
+                  <ExpoImage
+                    source={{ uri: remoteCharacterMedia[item.id].uri }}
+                    style={styles.remoteCharacterMedia}
+                    contentFit="contain"
+                    cachePolicy="none"
+                    transition={150}
+                    accessibilityLabel={remoteCharacterMedia[item.id].title || 'Character image'}
+                    onError={() => setRemoteCharacterMedia(current => {
+                      const next = { ...current };
+                      delete next[item.id];
+                      return next;
+                    })}
+                  />
+                )}
                 {!!item.content && (
                   <Paragraph style={[
                     styles.messageText,
@@ -1156,6 +1220,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         onClose={closeAvatarViewer}
       />
       <WebResearchBridge request={researchRequest} onResult={handleWebResearchResult} />
+      {imageSearchRequests.map(request => (
+        <WebImageSearchBridge key={request.id} request={request} onResult={handleCharacterMediaResult} />
+      ))}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1337,6 +1404,13 @@ const styles = StyleSheet.create({
     right: -10,
     margin: 0,
     backgroundColor: '#fff',
+  },
+  remoteCharacterMedia: {
+    width: 220,
+    height: 190,
+    borderRadius: 10,
+    marginBottom: 8,
+    backgroundColor: '#eee',
   },
   messageAttachment: {
     width: 220,
