@@ -36,6 +36,11 @@ import { ConversationLibraryService } from '../services/conversationLibrary';
 
 interface Props {
   navigation: any;
+  route?: {
+    params?: {
+      characterId?: string | null;
+    };
+  };
 }
 
 export const ChatScreen: React.FC<Props> = ({ navigation }) => {
@@ -58,10 +63,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const characterLoadRequestRef = useRef(0);
+  const characterSelectionRequestRef = useRef(0);
   const sendInProgressRef = useRef(false);
 
   useEffect(() => {
-    loadSettings();
+    loadSettings(route?.params?.characterId || undefined);
+  }, [route?.params?.characterId]);
+
+  useEffect(() => {
     loadUserProfile();
   }, []);
 
@@ -182,25 +191,50 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const loadSettings = async () => {
+  const loadSettings = async (requestedCharacterId?: string) => {
+    const selectionRequestId = ++characterSelectionRequestRef.current;
     try {
+      // A character explicitly opened from the character list takes priority over
+      // the last globally selected character stored in settings.
+      if (requestedCharacterId) {
+        setSelectedCharacter(null);
+        const requestedCharacter = await CharacterStorageService.getCharacterById(requestedCharacterId);
+        if (selectionRequestId !== characterSelectionRequestRef.current) return;
+        if (!requestedCharacter) {
+          setSelectedCharacter(null);
+          Alert.alert('الشخصية غير موجودة', 'الشخصية المطلوبة لم تعد محفوظة. ارجع لقائمة الشخصيات وحدد شخصية موجودة.');
+          return;
+        }
+
+        setSelectedCharacter(requestedCharacter);
+        const savedSettings = await StorageService.getSettings();
+        if (savedSettings && selectionRequestId === characterSelectionRequestRef.current) {
+          await StorageService.saveSettings({
+            ...savedSettings,
+            selectedCharacter: requestedCharacter.id,
+          });
+        }
+        return;
+      }
+
       const savedSettings = await StorageService.getSettings();
+      if (selectionRequestId !== characterSelectionRequestRef.current) return;
       if (!savedSettings) {
         const allCharacters = await CharacterStorageService.getAllCharacters();
+        if (selectionRequestId !== characterSelectionRequestRef.current) return;
         if (allCharacters.length > 0) setSelectedCharacter(allCharacters[0]);
         return;
       }
-      
-      // Load selected character if any
+
       if (savedSettings.selectedCharacter) {
         const character = await CharacterStorageService.getCharacterById(savedSettings.selectedCharacter);
+        if (selectionRequestId !== characterSelectionRequestRef.current) return;
         setSelectedCharacter(character);
       } else {
-        // If no character is selected, try to select the first available character (likely the default one)
         const allCharacters = await CharacterStorageService.getAllCharacters();
+        if (selectionRequestId !== characterSelectionRequestRef.current) return;
         if (allCharacters.length > 0) {
           setSelectedCharacter(allCharacters[0]);
-          // Update settings to remember this selection
           await StorageService.saveSettings({
             ...savedSettings,
             selectedCharacter: allCharacters[0].id,
@@ -208,7 +242,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation }) => {
         }
       }
     } catch (error) {
-      console.error('Error loading settings:', error);
+      console.error('Error loading settings or requested character:', error);
+      if (selectionRequestId === characterSelectionRequestRef.current) {
+        Alert.alert('تعذر فتح المحادثة', 'حصلت مشكلة أثناء تحميل الشخصية. حاول تفتحها مرة تانية.');
+      }
     }
   };
 
