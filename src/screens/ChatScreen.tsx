@@ -546,6 +546,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       let responseAttachments: MessageAttachment[] = [];
       let replyScope: 'shared' | 'character' | undefined;
       let needsTeaching = false;
+      let waitingForConversationSearch = false;
 
       const normalizedUserMessage = ReplyFactoryService.normalize(userMessage.content);
       if (['اسالني سؤال', 'اسال سؤال', 'اسالني'].includes(normalizedUserMessage)) {
@@ -597,7 +598,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             searchSupportCategoryRef.current = supportIntent?.category || null;
           }
           if (searchStarted) {
-            responseContent = 'مش لاقية الإجابة في معلوماتي المحلية، فبدورلك على معلومة عامة من صفحة ويب. لحظة بس.';
+            waitingForConversationSearch = true;
+            responseContent = '';
             if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
             if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
             if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
@@ -614,19 +616,24 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       // A short pause gives the other side a natural typing moment without any model call.
       await new Promise(resolve => setTimeout(resolve, 550));
 
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: responseContent,
-        timestamp: new Date(),
-        ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
-        ...(replyScope ? { replyScope } : {}),
-      };
+      if (waitingForConversationSearch) {
+        if (requestId === characterLoadRequestRef.current) setMessages(newMessages);
+        await saveMessages(newMessages, characterId);
+      } else {
+        const assistantMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: responseContent,
+          timestamp: new Date(),
+          ...(responseAttachments.length > 0 ? { attachments: responseAttachments } : {}),
+          ...(replyScope ? { replyScope } : {}),
+        };
 
-      if (needsTeaching) if (requestId === characterLoadRequestRef.current) setTeachingMessageId(assistantMessage.id);
-      const finalMessages = [...newMessages, assistantMessage];
-      if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
-      await saveMessages(finalMessages, characterId);
+        if (needsTeaching) if (requestId === characterLoadRequestRef.current) setTeachingMessageId(assistantMessage.id);
+        const finalMessages = [...newMessages, assistantMessage];
+        if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
+        await saveMessages(finalMessages, characterId);
+      }
     } catch (error) {
       console.error('Error handling local reply:', error);
       const fallbackMessage: Message = {
