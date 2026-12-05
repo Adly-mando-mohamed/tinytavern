@@ -1038,7 +1038,7 @@ export class ReplyFactoryService {
     });
   }
 
-  static async updateReply(entryId: string, replyId: string, text: string): Promise<void> {
+  static async updateReply(entryId: string, replyId: string, text: string, attachments?: MessageAttachment[]): Promise<void> {
     const cleanText = text.trim();
     if (this.isCharacterSpecificReply(cleanText)) {
       throw new Error('الرد يبدو أنه يحتوي على معلومة شخصية؛ احتفظ به في ذاكرة الشخصية.');
@@ -1048,7 +1048,7 @@ export class ReplyFactoryService {
       const updated = entries.map(entry => entry.id !== entryId ? entry : {
         ...entry,
         updatedAt: new Date().toISOString(),
-        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: cleanText } : reply),
+        replies: entry.replies.map(reply => reply.id === replyId ? { ...reply, text: cleanText, ...(attachments ? { attachments: attachments.slice(0, 5) } : {}) } : reply),
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
     });
