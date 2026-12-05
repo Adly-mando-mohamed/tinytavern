@@ -36,11 +36,12 @@ If the setting is off, the feature stays local-only.
 3. If a safe category is identified and online search is enabled, use only its
    fixed generic query. Never send the original message or conversation data.
 4. Read a bounded public result as untrusted, temporary reference material.
-5. The current implementation uses successful retrieval of a relevant public
-   topic page as a temporary reference signal, then maps the locally detected
-   category to an existing approved reply trigger. The page text itself is not
-   semantically understood or used to author/adapt the reply. Do not quote or
-   paste raw page text as Frog's personal response.
+5. The current implementation checks a bounded, sanitized page excerpt for a
+   small set of category-specific support-guidance keywords. Only when such a
+   signal is present does it map the locally detected category to an existing
+   approved reply trigger. This is a shallow keyword check, not semantic
+   understanding or fact verification. Do not quote or paste raw page text as
+   Frog's personal response.
 6. If no suitable approved reply/pattern exists, ask the user to clarify or
    teach Frog a response through the existing review workflow.
 7. Do not save search results into permanent knowledge, memory, or reply
@@ -59,9 +60,9 @@ If the setting is off, the feature stays local-only.
 - Treat all page content as untrusted. Existing URL validation, bounded
   extraction, relevance heuristics, and transient handling still apply.
 - A failed or unavailable search must not block the normal local chat flow.
-- A generic web reference cannot create a new reply or semantically change the
-  reply choice. The current deterministic category mapping selects only an
-  already approved local reply; the fetched page is not interpreted by a model.
+- A generic web reference cannot create a new reply. A shallow category-specific
+  keyword check may allow selection of an already approved local reply; the
+  fetched page is not interpreted by a model and cannot alter Frog's rules.
 - No LLM, hosted AI service, Search API, or generated content is introduced.
 
 ## Known limitation
