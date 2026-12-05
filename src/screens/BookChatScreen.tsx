@@ -305,6 +305,23 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
     try {
       await saveMessages(updatedMessages, bookId);
+      if (selectedBook?.story && messageId === selectedBook.story.openingMessageId) {
+        try {
+          const editedOpening = editingMessage.content.trim();
+          const updatedBook = await BookStorageService.updateBook(selectedBook.id, {
+            story: { ...selectedBook.story, openingScene: editedOpening },
+            storyState: selectedBook.storyState
+              ? { ...selectedBook.storyState, unresolvedHook: editedOpening.slice(-240) }
+              : undefined,
+          });
+          if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+            setSelectedBook(updatedBook);
+          }
+        } catch (stateError) {
+          await saveMessages(messageSnapshot, bookId);
+          throw stateError;
+        }
+      }
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
         setMessages(updatedMessages);
         setEditingMessage(null);
