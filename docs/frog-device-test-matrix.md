@@ -43,7 +43,7 @@ Current integration scope: built-in character conversation systems, local data, 
 | RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Not proven; verify on device | Pending |
 | Android packaging | Android 16, ARM64-only APK, embedded JS bundle, localhost network policy | CI workflow defines these checks; no current verification run | Pending |
 | Privacy | No model API traffic, no Termux commands, character-memory separation | Source paths removed; runtime network behavior still needs device verification | Pending |
-| Deletion integrity | Character/book record deletion, private history retention, retry-safe cleanup, shared-media references | Current code removes primary records but does not cascade-delete private histories; safer cleanup design is pending | Pending |
+| Deletion integrity | Character/book logical deletion, stale-write barrier, private-data retention, shared-media references | Persistent per-ID markers hide deleted records; book-list and chat-history stale writes are blocked. Private reply/history data is retained, not erased. Runtime failure paths remain untested | Pending |
 
 ## Data-integrity findings to resolve deliberately
 
@@ -51,7 +51,10 @@ Current integration scope: built-in character conversation systems, local data, 
 - `BookStorageService.deleteBook` currently removes the book record and attempts cover cleanup, but does not currently clear the book's `chat_messages_<bookId>` history.
 - The private-review branch's character-deletion sequence removes private replies/learning and transcript data before writing the updated character list. If the final character-list write fails, private data may already be lost while the character record remains. Do not transplant this sequence.
 - The private-review branch's book-deletion implementation includes story-specific tombstone and preparation behavior. Do not copy the whole service into the current scope; story continuation remains paused.
-- Deletion policy remains conservative: do not silently cascade-delete conversations or learned knowledge. Preserve associated data until a separately reviewed, retry-safe retention policy is implemented.
+- Deletion policy remains conservative: persistent character/book tombstones provide logical deletion and block stale chat-history writes. Do not silently cascade-delete conversations or learned knowledge; associated private data is retained under the deleted ID.
+- Tombstones are written before primary-list updates and remain authoritative if a later list write fails. They are intentionally retained; no marker compaction or ID reuse is implemented.
+- Book-list writes filter tombstoned IDs to prevent stale full-list writes from restoring deleted books. Character/book reads also filter tombstoned IDs.
+- Marker coverage does not yet guard every private reply-factory mutation or every stale screen action. Such paths may leave orphaned private data; do not claim full cleanup or erasure.
 - Any future cleanup must be idempotent, scoped to the exact character/book ID, protected against stale writes, and must preserve shared media still referenced elsewhere.
 - Import rollback is best-effort. Exercise failures after file creation and before metadata persistence.
 - Do not merge character-specific knowledge into the shared reply library automatically.
