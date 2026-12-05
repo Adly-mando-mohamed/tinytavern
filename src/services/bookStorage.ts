@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { StoredBook, BookCard, CharacterCard } from '../types';
+import { FileReferenceStorage } from './fileReferenceStorage';
 
 const BOOKS_KEY = 'stored_books';
 const BOOK_IMAGES_DIR = `${FileSystem.documentDirectory}book_images/`;
@@ -120,9 +121,10 @@ export class BookStorageService {
   private static async deleteCoverIfUnreferenced(uri: string, books: StoredBook[]): Promise<void> {
     if (!this.ownsCover(uri) || books.some(book => book.cover === uri)) return;
     try {
-      await FileSystem.deleteAsync(uri, { idempotent: true });
+      await FileReferenceStorage.deleteIfUnreferenced(uri, BOOK_IMAGES_DIR);
     } catch (error) {
-      console.warn('Book cover cleanup failed:', error);
+      // Keep the cover if cross-feature reference scanning fails.
+      console.warn('Book cover cleanup was skipped:', error);
     }
   }
 
