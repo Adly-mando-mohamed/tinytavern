@@ -24,6 +24,8 @@ Both styles should retain variety, context relevance, and the character's indepe
 
 The first chat integration passes the selected character's style into reply selection. It gives a modest preference to already-approved reply variants whose Egyptian-Arabic wording contains a small set of style-associated cues; when no matching cue exists, the existing reply pool remains eligible. This is a lightweight heuristic, not semantic understanding or a guarantee that every response will sound different. The same rule applies to private character replies, and pending/unapproved learning content remains excluded.
 
+Reply variety also avoids selecting the immediately previous reply from the same matched entry when another approved alternative exists. This last-reply marker is stored within the shared entry or that character's private entry, so private character histories remain separate. It does not generate new lines or insert unsolicited follow-up questions. More proactive, context-aware conversation requires additional approved content and a separately designed local dialogue policy; the current rules must not fabricate it.
+
 ## Two separate image systems
 
 1. **Expressive conversation images:** Frog may select an already available, context-matching image to complement a message and the character's temperament. The text reply must remain complete and understandable if no image is available.
