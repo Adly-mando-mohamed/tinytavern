@@ -814,7 +814,10 @@ export class ReplyFactoryService {
     });
   }
 
-  private static async findSharedReply(prompt: string): Promise<{ entry: FactoryEntry; reply: FactoryReply } | null> {
+  private static async findSharedReply(
+    prompt: string,
+    conversationStyle: 'shy' | 'bold' = 'shy'
+  ): Promise<{ entry: FactoryEntry; reply: FactoryReply } | null> {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
 
@@ -881,7 +884,12 @@ export class ReplyFactoryService {
     const alternatives = enabledReplies.length > 1
       ? enabledReplies.filter(item => item.id !== match!.lastReplyId)
       : enabledReplies;
-    const selected = alternatives[Math.floor(Math.random() * alternatives.length)];
+    const styleSignals = conversationStyle === 'bold'
+      ? /\b(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)\b/i
+      : /\b(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)\b/i;
+    const styleMatched = alternatives.filter(item => styleSignals.test(item.text));
+    const preferred = styleMatched.length > 0 ? styleMatched : alternatives;
+    const selected = preferred[Math.floor(Math.random() * preferred.length)];
     const usedAt = new Date().toISOString();
 
     await this.enqueue(async () => {
@@ -1052,7 +1060,8 @@ export class ReplyFactoryService {
 
   static async findReply(
     characterId: string,
-    prompt: string
+    prompt: string,
+    conversationStyle: 'shy' | 'bold' = 'shy'
   ): Promise<{ entry: FactoryEntry; reply: FactoryReply; scope: 'shared' | 'character' } | null> {
     const normalized = this.normalize(prompt);
     if (!normalized) return null;
@@ -1064,14 +1073,22 @@ export class ReplyFactoryService {
         ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
           !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger)))
     );
-    const privateReply = privateEntry?.replies.filter(reply =>
+    const privateReplies = privateEntry?.replies.filter(reply =>
       (reply.status === undefined || reply.status === 'approved') && reply.isEnabled !== false
-    ).slice(-1)[0];
+    ) || [];
+    const privateStyleSignals = conversationStyle === 'bold'
+      ? /\b(يلا|بصراحة|جرأة|جريئة|تحدي|مغامرة|هههه|هزار|جامد|متحمس|متحمسة|نفسي|تعالى|تعالي)\b/i
+      : /\b(براحتك|بهدوء|على مهلك|لو تحب|لو حابب|لو حابة|مش لازم|شوية|يمكن|ممكن|متقلقش|متقلقيش|خجل|اتكسف|مكسوف|مكسوفة)\b/i;
+    const privateStyleMatches = privateReplies.filter(reply => privateStyleSignals.test(reply.text));
+    const privateCandidates = privateStyleMatches.length ? privateStyleMatches : privateReplies;
+    const privateReply = privateCandidates.length > 1
+      ? privateCandidates[Math.floor(Math.random() * privateCandidates.length)]
+      : privateCandidates[0];
     if (privateEntry && privateReply) {
       return { entry: privateEntry, reply: privateReply, scope: 'character' };
     }
 
-    const shared = await this.findSharedReply(prompt);
+    const shared = await this.findSharedReply(prompt, conversationStyle);
     return shared ? { ...shared, scope: 'shared' } : null;
   }
 
