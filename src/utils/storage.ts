@@ -97,9 +97,13 @@ export const StorageService = {
     if (!raw) return;
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) throw new Error('بيانات محادثة الشخصية غير صالحة؛ لم يتم حذفها.');
-    const attachments: Message['attachments'] = [];
+    const attachments: NonNullable<Message['attachments']> = [];
     for (const message of parsed as Message[]) {
-      if (Array.isArray(message?.attachments)) attachments.push(...message.attachments);
+      if (Array.isArray(message?.attachments)) {
+        for (const attachment of message.attachments) {
+          if (attachment && typeof attachment.uri === 'string') attachments.push(attachment);
+        }
+      }
     }
     await AsyncStorage.removeItem(key);
     await CharacterLearningService.discardAttachmentsIfUnreferenced(attachments, true);
