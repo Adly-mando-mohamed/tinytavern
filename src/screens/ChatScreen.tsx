@@ -386,6 +386,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const sendMessage = async () => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
     sendInProgressRef.current = true;
+    setImageSearchRequests([]);
     const requestId = characterLoadRequestRef.current;
     const characterId = selectedCharacter.id;
 
@@ -588,6 +589,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل حذف رسالة.');
               return;
             }
+            const deletedIndex = messageSnapshot.findIndex(msg => msg.id === messageId);
+            const relatedAssistantId = messageSnapshot[deletedIndex + 1]?.role === 'assistant'
+              ? messageSnapshot[deletedIndex + 1].id
+              : null;
+            const invalidatedMediaIds = [messageId, ...(relatedAssistantId ? [relatedAssistantId] : [])];
             const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
             const removedAttachments = messageSnapshot
               .filter(msg => msg.id === messageId)
@@ -599,10 +605,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 setMessages(updatedMessages);
                 setRemoteCharacterMedia(current => {
                   const next = { ...current };
-                  delete next[messageId];
+                  invalidatedMediaIds.forEach(id => delete next[id]);
                   return next;
                 });
-                setImageSearchRequests(current => current.filter(item => item.messageId !== messageId));
+                setImageSearchRequests(current => current.filter(item => !invalidatedMediaIds.includes(item.messageId)));
               }
             } catch (error) {
               Alert.alert('تعذر حذف الرسالة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ التعديل.');
