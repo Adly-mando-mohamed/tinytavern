@@ -84,7 +84,7 @@ export const WebImageSearchBridge: React.FC<Props> = ({ request, onResult }) => 
       finish(null);
       return;
     }
-    setSearchUrl(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&adlt=off`);
+    setSearchUrl(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&adlt=strict`);
     const timeout = setTimeout(() => finish(null), 18000);
     return () => clearTimeout(timeout);
   }, [request.id, request.query]);
