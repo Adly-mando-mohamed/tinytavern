@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GeneratedImage, ImageOrientation } from '../types';
+import { FileReferenceStorage } from './fileReferenceStorage';
 
 export class ImageStorageService {
   private static readonly STORAGE_KEY = 'generated_images';
@@ -121,10 +122,10 @@ export class ImageStorageService {
           // deleted file referenced by the gallery index.
           await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
           try {
-            const fileInfo = await FileSystem.getInfoAsync(imageToDelete.uri);
-            if (fileInfo.exists) await FileSystem.deleteAsync(imageToDelete.uri);
+            await FileReferenceStorage.deleteIfUnreferenced(imageToDelete.uri, this.IMAGES_DIR);
           } catch (fileError) {
-            console.warn('Image metadata was removed, but file cleanup failed:', fileError);
+            // Keep the file if reference scanning or filesystem cleanup fails.
+            console.warn('Image metadata was removed, but safe file cleanup was skipped:', fileError);
           }
         }
       } catch (error) {
@@ -138,18 +139,18 @@ export class ImageStorageService {
     return this.enqueueMetadata(async () => {
       try {
         const images = await this.getAllImages();
-        const image = images.find(item => item.uri === uri);
-        if (image) {
-          const updatedImages = images.filter(item => item.id !== image.id);
+        if (!FileReferenceStorage.ownsDirectChild(uri, this.IMAGES_DIR)) return;
+
+        const updatedImages = images.filter(item => item.uri !== uri);
+        if (updatedImages.length !== images.length) {
           await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
         }
-        const fileInfo = await FileSystem.getInfoAsync(uri);
-        if (fileInfo.exists) {
-          try {
-            await FileSystem.deleteAsync(uri);
-          } catch (fileError) {
-            console.warn('Image metadata was updated, but file cleanup failed:', fileError);
-          }
+
+        try {
+          await FileReferenceStorage.deleteIfUnreferenced(uri, this.IMAGES_DIR);
+        } catch (fileError) {
+          // A failed scan is treated as "possibly referenced": never force deletion.
+          console.warn('Image metadata was updated, but safe file cleanup was skipped:', fileError);
         }
       } catch (error) {
         console.error('Error deleting image by URI:', error);
@@ -171,13 +172,21 @@ export class ImageStorageService {
   static async clearAllImages(): Promise<void> {
     return this.enqueueMetadata(async () => {
       try {
-        // Clear the index first; a filesystem cleanup failure then leaves only
-        // unreferenced files instead of metadata pointing to missing images.
+        // Remove the gallery index first, then delete only files that no other
+        // persisted feature (books, chats, learning, legacy data) still references.
         await AsyncStorage.removeItem(this.STORAGE_KEY);
         const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
-        if (dirInfo.exists) {
-          await FileSystem.deleteAsync(this.IMAGES_DIR);
-          await FileSystem.makeDirectoryAsync(this.IMAGES_DIR, { intermediates: true });
+        if (!dirInfo.exists) return;
+
+        const filenames = await FileSystem.readDirectoryAsync(this.IMAGES_DIR);
+        for (const filename of filenames) {
+          const uri = `${this.IMAGES_DIR}${filename}`;
+          try {
+            await FileReferenceStorage.deleteIfUnreferenced(uri, this.IMAGES_DIR);
+          } catch (fileError) {
+            // Preserve uncertain files; cleanup can be retried later.
+            console.warn('Generated image was retained because safe cleanup failed:', fileError);
+          }
         }
       } catch (error) {
         console.error('Error clearing all images:', error);
