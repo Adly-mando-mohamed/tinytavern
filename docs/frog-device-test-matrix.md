@@ -28,6 +28,10 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Character management | List, create, edit, detail, delete, search/filter, PNG import/export | Present | Pending |
 | Character cards browser | Browse, pagination, detail, import as character/book | Present; server URL is now configurable | Pending; requires a valid user-provided server |
 | Books | List, create, edit, detail, delete, import/export, cover handling | Present | Pending |
+| Story creation | Local starting image, short intention, separate story record, manual-book path preserved | Implemented in source; no device verification | Pending |
+| Story preparation | Visible WebView, HTTPS allowlist, first safe candidate, 20-second bound, local fallback, cancel/resume | Implemented in source; no runtime verification | Pending |
+| Story cards | Home/Books seed-image fallback, inline preparation state, stable card height | Implemented in source; no screenshot verification | Pending |
+| Story continuity | Unique saved opening, user-directed local turns, opening-scene protection, per-book history | Implemented in source; no behavioral verification | Pending |
 | Book chat/reader | Prepared opening, local deterministic continuation, per-book history, message edit/delete, restart, page state | Implemented in source; not built or device-tested | Pending |
 | Book illustrations | Preserve and render already saved illustrations; safe deletion | Existing saved illustrations remain; new remote generation controls removed | Pending |
 | Gallery | Local saved-image list, preview, share/delete, save to device media library | Local viewer/manager only; no generation entry point | Pending; Android media permission behavior must be checked |
