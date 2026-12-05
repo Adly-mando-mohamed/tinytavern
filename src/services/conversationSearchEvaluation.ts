@@ -26,7 +26,6 @@ export interface ConversationSearchEvaluation {
 }
 
 const MAX_QUERY_LENGTH = 240;
-const MAX_CANDIDATE_TEXT = 520;
 const MAX_CANDIDATES = 5;
 const MIN_RELEVANCE = 2;
 
