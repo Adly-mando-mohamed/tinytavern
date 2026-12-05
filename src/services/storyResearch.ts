@@ -25,6 +25,14 @@ const queryTerms = [
   { terms: ['قرية', 'ريف', 'village'], query: 'small village secrets short story' },
   { terms: ['مكتبة', 'كتاب', 'library'], query: 'old library hidden story fiction' },
   { terms: ['سوق', 'بازار', 'market'], query: 'marketplace encounter short fiction' },
+  { terms: ['فضاء', 'رائد فضاء', 'كوكب', 'مركبة فضائية', 'astronaut', 'planet', 'space'], query: 'space exploration speculative short fiction' },
+  { terms: ['حرب', 'معركة', 'جندي', 'war', 'battle', 'soldier'], query: 'war choices human conflict short fiction' },
+  { terms: ['نجاة', 'بقاء', 'عالق', 'survival', 'stranded'], query: 'survival against the odds short fiction' },
+  { terms: ['انتقام', 'ثأر', 'revenge'], query: 'revenge moral dilemma short story' },
+  { terms: ['موسيقى', 'أغنية', 'عازف', 'music', 'song'], query: 'music and memory short fiction' },
+  { terms: ['ثلج', 'جليد', 'عاصفة ثلجية', 'snow', 'ice'], query: 'winter snowbound mystery short story' },
+  { terms: ['ذئب', 'حصان', 'حيوان', 'wolf', 'horse', 'animal'], query: 'human animal bond short fiction' },
+  { terms: ['محقق', 'تحقيق', 'مشتبه', 'detective', 'investigation'], query: 'detective investigation mystery fiction' },
 ];
 
 const motifRules = [
@@ -47,6 +55,14 @@ const motifRules = [
   { pattern: /village|قرية|ريف/i, motif: 'حكاية قديمة يعرفها أهل المكان', setting: 'قرية هادئة عند الغروب' },
   { pattern: /library|مكتبة|كتاب/i, motif: 'ملاحظة مخفية داخل كتاب قديم', setting: 'مكتبة هادئة بين الرفوف' },
   { pattern: /market|بازار|سوق/i, motif: 'لقاء غير متوقع وسط الزحام', setting: 'سوق قديم مزدحم' },
+  { pattern: /astronaut|planet|space|فضاء|كوكب|مركبة فضائية/i, motif: 'اكتشاف يغيّر فهم الرحلة', setting: 'محطة بعيدة في الفضاء' },
+  { pattern: /war|battle|soldier|حرب|معركة|جندي/i, motif: 'اختيار صعب وسط صراع أكبر', setting: 'مكان متأثر بصراع قديم' },
+  { pattern: /survival|stranded|نجاة|بقاء|عالق/i, motif: 'محاولة النجاة بإمكانات محدودة', setting: 'مكان معزول بعيد عن المساعدة' },
+  { pattern: /revenge|انتقام|ثأر/i, motif: 'مواجهة بين الرغبة في الانتقام ونتيجتها', setting: 'مكان يحمل أثر خلاف قديم' },
+  { pattern: /music|song|موسيقى|أغنية|عازف/i, motif: 'لحن يفتح باب ذكرى منسية', setting: 'مسرح صغير بعد انتهاء العرض' },
+  { pattern: /snow|ice|ثلج|جليد/i, motif: 'أثر يظهر وسط الطقس القاسي', setting: 'بلدة هادئة تغطيها الثلوج' },
+  { pattern: /wolf|horse|animal|ذئب|حصان|حيوان/i, motif: 'رابطة غير متوقعة بين إنسان وحيوان', setting: 'طريق ريفي قريب من البرية' },
+  { pattern: /detective|investigation|محقق|تحقيق|مشتبه/i, motif: 'تفصيلة صغيرة تكشف تناقضًا في الأدلة', setting: 'غرفة تحقيق هادئة' },
   { pattern: /reunion|meeting|لقاء|مقابلة/i, motif: 'لقاء بعد غياب', setting: 'مكان مألوف بعد وقت طويل' },
   { pattern: /mystery|secret|لغز|سر/i, motif: 'تفصيلة تكشف سرًا', setting: 'مكان هادئ يخفي دليلًا' },
 ];
