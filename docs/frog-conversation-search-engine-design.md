@@ -29,8 +29,8 @@ These findings support adding a separate retrieval layer rather than replacing t
 ## 3. Required message pipeline
 
 1. **Receive message:** keep the current message and recent chat turns in the active request.
-2. **Resolve local knowledge first:** preserve the existing private-character then shared-factory priority and existing safety/negation behavior.
-3. **Resolve context:** if the current text is elliptical (for example, “طب أعمل إيه؟”), interpret it against the immediately relevant preceding turns. Do not search the fragment in isolation.
+2. **Resolve context before accepting a local match:** interpret elliptical messages against the immediately relevant preceding turns. A lexical trigger match is not sufficient by itself; verify that the matched entry and selected reply fit the current topic, polarity, and conversational function.
+3. **Resolve local knowledge first:** preserve the existing private-character then shared-factory priority and existing safety/negation behavior, but select a reply using context rather than random choice alone. Only declare a local miss after no suitable local candidate remains.
 4. **Detect the gap:** classify what is missing:
    - lexical usage / word;
    - natural phrase or sentence;
@@ -127,6 +127,7 @@ Use a bounded per-message retrieval budget to avoid hanging the chat, draining b
 
 - `ConversationContextResolver`: prepares a minimal context snapshot from recent messages.
 - `ConversationalGapDetector`: identifies the missing conversational unit and whether online retrieval is justified.
+- `ContextAwareReplyResolver`: ranks existing private/shared factory candidates against the current dialogue before deciding that the factory lacks a suitable continuation.
 - `EgyptianQueryComposer`: generates colloquial Egyptian search queries without converting them to formal Arabic.
 - `WebSearchProvider`: provider interface for ranked result metadata.
 - `WebPageReader`: safe HTTPS fetch and readable-text extraction.
