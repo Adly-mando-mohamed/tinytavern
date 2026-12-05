@@ -123,13 +123,46 @@ export class BookStorageService {
         const bookIndex = books.findIndex(book => book.id === bookId);
         if (bookIndex === -1) throw new Error('Book not found');
 
-        books[bookIndex] = {
+        const previousCover = books[bookIndex].cover;
+        const nextBook: StoredBook = {
           ...books[bookIndex],
           ...updates,
           updatedAt: new Date(),
         };
-        await this.writeBooks(books);
-        return books[bookIndex];
+
+        books[bookIndex] = nextBook;
+        try {
+          await this.writeBooks(books);
+        } catch (writeError) {
+          // Roll back only a newly copied cover owned by this storage directory.
+          if (
+            updates.cover &&
+            updates.cover !== previousCover &&
+            updates.cover.startsWith(BOOK_IMAGES_DIR)
+          ) {
+            try {
+              await FileSystem.deleteAsync(updates.cover, { idempotent: true });
+            } catch {
+              // Best-effort cleanup; preserve the original storage error.
+            }
+          }
+          throw writeError;
+        }
+
+        // Delete the previous local cover only after metadata points to the new one.
+        if (
+          previousCover &&
+          previousCover !== nextBook.cover &&
+          previousCover.startsWith(BOOK_IMAGES_DIR)
+        ) {
+          try {
+            await FileSystem.deleteAsync(previousCover, { idempotent: true });
+          } catch (cleanupError) {
+            console.warn('Book was updated, but previous cover cleanup failed:', cleanupError);
+          }
+        }
+
+        return nextBook;
       } catch (error) {
         console.error('Error updating book:', error);
         throw error;
@@ -164,7 +197,8 @@ export class BookStorageService {
   static async saveBookCover(bookId: string, imageUri: string): Promise<string> {
     try {
       await this.initializeStorage();
-      const fileName = `book_${bookId}_cover.jpg`;
+      // Always copy to a fresh path; never overwrite a cover still referenced by a saved book.
+      const fileName = `book_${bookId}_cover_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
       const destinationUri = `${BOOK_IMAGES_DIR}${fileName}`;
       
       await FileSystem.copyAsync({
