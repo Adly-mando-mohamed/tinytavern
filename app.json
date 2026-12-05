@@ -15,8 +15,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to save AI-generated images.",
-        "NSPhotoLibraryAddUsageDescription": "This app needs permission to save AI-generated images to your photo library."
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library so you can choose character and story images.",
+        "NSPhotoLibraryAddUsageDescription": "This app needs permission to save images you choose in the app."
       }
     },
     "android": {
@@ -38,8 +38,5 @@
         "projectId": "80f8a564-5586-47e1-afaf-e4cf977cc6c5"
       }
     },
-    "plugins": [
-      "./plugins/with-localhost-network-security"
-    ]
   }
 }
