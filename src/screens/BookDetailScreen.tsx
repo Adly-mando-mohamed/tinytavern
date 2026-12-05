@@ -313,7 +313,7 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                   ابدأ القصة
                 </Button>
               ) : (
-                <Button mode="outlined" onPress={retryStoryPreparation} disabled={book.story.status === 'researching'} icon="refresh">
+                <Button mode="outlined" onPress={retryStoryPreparation} icon="refresh">
                   إعادة تجهيز القصة
                 </Button>
               )}
