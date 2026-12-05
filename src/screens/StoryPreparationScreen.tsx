@@ -22,19 +22,42 @@ interface SearchCandidate {
 }
 
 const SEARCH_HOSTS = ['html.duckduckgo.com', 'duckduckgo.com'];
+const ALLOWED_SOURCE_HOSTS = [
+  'gutenberg.org',
+  'www.gutenberg.org',
+  'americanliterature.com',
+  'www.americanliterature.com',
+  'shortstoryproject.com',
+  'www.shortstoryproject.com',
+  'en.wikipedia.org',
+  'ar.wikipedia.org',
+  'britannica.com',
+  'www.britannica.com',
+];
 
 const safePublicHttpsUrl = (value: string): URL | null => {
   try {
     const parsed = new URL(value);
     const host = parsed.hostname.toLowerCase();
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
-    if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return null;
-    if (/^[0-9.]+$/.test(host) || host.includes(':')) return null;
-    if (host === '0.0.0.0' || host === 'metadata.google.internal') return null;
-    return parsed;
+    if (SEARCH_HOSTS.includes(host) || ALLOWED_SOURCE_HOSTS.includes(host)) return parsed;
+    return null;
   } catch {
     return null;
   }
+};
+
+const resolveSearchResultUrl = (value: string): string => {
+  try {
+    const parsed = new URL(value);
+    if (SEARCH_HOSTS.includes(parsed.hostname.toLowerCase())) {
+      const destination = parsed.searchParams.get('uddg');
+      if (destination) return destination;
+    }
+  } catch {
+    return '';
+  }
+  return value;
 };
 
 const searchExtractionScript = `
@@ -155,7 +178,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         const safeResults = (Array.isArray(data.results) ? data.results : [])
           .map((item: any) => ({
             title: String(item.title || '').trim().slice(0, 180),
-            url: String(item.url || ''),
+            url: resolveSearchResultUrl(String(item.url || '')),
             snippet: String(item.snippet || '').trim().slice(0, 320),
           }))
           .filter((item: SearchCandidate) => item.title && safePublicHttpsUrl(item.url))
