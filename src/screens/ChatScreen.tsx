@@ -88,6 +88,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const [imageSearchRequests, setImageSearchRequests] = useState<CharacterMediaRequest[]>([]);
   const [remoteCharacterMedia, setRemoteCharacterMedia] = useState<Record<string, RemoteCharacterMedia>>({});
+  const [characterMediaSearchEnabled, setCharacterMediaSearchEnabled] = useState(false);
   const mediaGenerationRef = useRef(0);
   const mediaRequestGenerationRef = useRef<Record<string, number>>({});
   const flatListRef = useRef<FlatList>(null);
@@ -103,6 +104,33 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+
+  useEffect(() => {
+    let active = true;
+    const refreshMediaPermission = () => {
+      StorageService.getSettings()
+        .then(settings => {
+          if (active) setCharacterMediaSearchEnabled(settings?.characterMediaSearchEnabled === true);
+        })
+        .catch(() => {
+          if (active) setCharacterMediaSearchEnabled(false);
+        });
+    };
+    refreshMediaPermission();
+    const unsubscribe = navigation.addListener('focus', refreshMediaPermission);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [navigation]);
+
+  useEffect(() => {
+    if (characterMediaSearchEnabled) return;
+    mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
+    setImageSearchRequests([]);
+    setRemoteCharacterMedia({});
+  }, [characterMediaSearchEnabled]);
 
   useEffect(() => {
     loadSettings(route?.params?.characterId || undefined);
@@ -683,7 +711,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         const finalMessages = [...newMessages, assistantMessage];
         if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
         await saveMessages(finalMessages, characterId);
-        if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === characterId) {
+        if (characterMediaSearchEnabled && requestId === characterLoadRequestRef.current && selectedCharacter?.id === characterId) {
           const mediaQuery = buildCharacterMediaQuery(
             userMessage.content,
             responseContent,
