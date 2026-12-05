@@ -999,6 +999,7 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Added seed-image fallback artwork to Home and Books cards, with preparation status kept inline so card height and layout remain stable; the stored cover field is unchanged.
 - Updated BookChat to load a prepared opening for new stories, preserve legacy imported-book `first_page` behavior, and continue turns using the local deterministic engine.
 - Preserved the existing per-book message-history key and existing image rendering/deletion paths.
+- Deleting a book now clears only that book's isolated conversation history before rechecking seed/cover references for safe cleanup.
 
 ### Remaining implementation and review gates
 
