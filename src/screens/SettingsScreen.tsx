@@ -283,7 +283,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     try {
-      const providerSettings = { ...(settings?.providerSettings || {}) };
+      const providerSettings = { ...(settings?.providerSettings || {}) } as AppSettings['providerSettings'] & { imageGenerator?: unknown };
       delete providerSettings.imageGenerator;
 
       const newSettings: AppSettings = {
