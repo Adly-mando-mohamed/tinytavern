@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GeneratedImage, ImageOrientation } from '../types';
+import { GeneratedImage } from '../types';
 import { FileReferenceStorage } from './fileReferenceStorage';
 
 export class ImageStorageService {
@@ -24,49 +24,6 @@ export class ImageStorageService {
       console.error('Error initializing image directory:', error);
       throw new Error('Failed to initialize image directory');
     }
-  }
-
-  static async saveImage(
-    base64Image: string,
-    prompt: string,
-    orientation: ImageOrientation
-  ): Promise<GeneratedImage> {
-    return this.enqueueMetadata(async () => {
-      let createdFilePath: string | null = null;
-      try {
-        await this.initializeImageDirectory();
-
-        // Include a random suffix so simultaneous saves cannot overwrite each other.
-        const timestamp = Date.now();
-        const id = `${timestamp}_${Math.random().toString(36).slice(2, 8)}`;
-        const filename = `img_${id}.png`;
-        const filePath = `${this.IMAGES_DIR}${filename}`;
-        createdFilePath = filePath;
-
-        await FileSystem.writeAsStringAsync(filePath, base64Image, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-
-        const imageData: GeneratedImage = {
-          id,
-          filename,
-          prompt,
-          orientation,
-          uri: filePath,
-          createdAt: new Date(),
-        };
-
-        const existingImages = await this.getAllImages();
-        await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify([imageData, ...existingImages]));
-        return imageData;
-      } catch (error) {
-        if (createdFilePath) {
-          try { await FileReferenceStorage.deleteIfUnreferencedLocked(createdFilePath, this.IMAGES_DIR); } catch { /* preserve uncertain files */ }
-        }
-        console.error('Error saving image:', error);
-        throw new Error('Failed to save image');
-      }
-    });
   }
 
   static async saveImageMetadata(imageData: GeneratedImage): Promise<void> {
