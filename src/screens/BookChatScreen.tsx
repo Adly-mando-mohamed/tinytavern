@@ -70,6 +70,19 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
     loadUserProfile();
   }, []);
 
+  // A book can be deleted from another screen while this route remains mounted.
+  // Revalidate its route/settings selection whenever BookChat regains focus.
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      const requestId = ++selectionLoadRequestRef.current;
+      setSelectedBook(null);
+      setMessages([]);
+      setCurrentPage(1);
+      loadSettings(requestId);
+    });
+    return unsubscribe;
+  }, [navigation, route?.params?.bookId]);
+
   // Load a book's history once per book selection; profile hydration must not reload it.
   useEffect(() => {
     const requestId = ++bookLoadRequestRef.current;
