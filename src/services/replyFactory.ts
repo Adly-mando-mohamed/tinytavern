@@ -42,6 +42,67 @@ export class ReplyFactoryService {
   private static readonly ENTRIES_KEY = 'shared_reply_factory_v1';
   private static readonly PENDING_PREFIX = 'reply_factory_pending_';
   private static readonly PRIVATE_PREFIX = 'character_private_replies_v1_';
+  private static readonly CHARACTER_MEDIA_PREFIX = 'character_reply_media_v1_';
+
+  static async setCharacterReplyMediaOverride(
+    characterId: string,
+    replyId: string,
+    mode: 'custom' | 'none',
+    attachments: MessageAttachment[] = []
+  ): Promise<void> {
+    if (!characterId.trim() || !replyId.trim()) throw new Error('معرّف الشخصية أو الرد غير صالح.');
+    if (mode === 'custom' && (!Array.isArray(attachments) || attachments.length > 5 || attachments.length === 0)) {
+      throw new Error('اختار صورة واحدة على الأقل وبحد أقصى خمس صور.');
+    }
+    await this.enqueue(async () => {
+      const key = this.CHARACTER_MEDIA_PREFIX + characterId;
+      const raw = await AsyncStorage.getItem(key);
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('بيانات صور ردود الشخصية غير صالحة؛ لم يتم تغييرها.');
+      }
+      const map = parsed as Record<string, { mode?: string; attachments?: MessageAttachment[] }>;
+      map[replyId] = mode === 'none'
+        ? { mode: 'none' }
+        : { mode: 'custom', attachments: attachments.map(item => ({ ...item })) };
+      await AsyncStorage.setItem(key, JSON.stringify(map));
+    });
+  }
+
+  static async clearCharacterReplyMediaOverride(characterId: string, replyId: string): Promise<void> {
+    if (!characterId.trim() || !replyId.trim()) return;
+    await this.enqueue(async () => {
+      const key = this.CHARACTER_MEDIA_PREFIX + characterId;
+      const raw = await AsyncStorage.getItem(key);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('بيانات صور ردود الشخصية غير صالحة؛ لم يتم تغييرها.');
+      }
+      const map = parsed as Record<string, unknown>;
+      if (!Object.prototype.hasOwnProperty.call(map, replyId)) return;
+      delete map[replyId];
+      await AsyncStorage.setItem(key, JSON.stringify(map));
+    });
+  }
+
+  static async resolveReplyAttachments(reply: FactoryReply, characterId: string): Promise<MessageAttachment[]> {
+    const shared = Array.isArray(reply.attachments) ? reply.attachments : [];
+    const raw = await AsyncStorage.getItem(this.CHARACTER_MEDIA_PREFIX + characterId);
+    if (!raw) return shared;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('تعذر قراءة تخصيص صور ردود الشخصية.');
+    }
+    const override = (parsed as Record<string, { mode?: string; attachments?: MessageAttachment[] }>)[reply.id];
+    if (!override) return shared;
+    if (override.mode === 'none') return [];
+    if (override.mode === 'custom' && Array.isArray(override.attachments)) {
+      return override.attachments.slice(0, 5);
+    }
+    return shared;
+  }
+
   private static readonly STARTER_VERSION_KEY = 'shared_reply_factory_starter_version';
   private static readonly DELETED_STARTERS_KEY = 'shared_reply_factory_deleted_starters_v1';
   private static readonly STARTER_VERSION = '6';
