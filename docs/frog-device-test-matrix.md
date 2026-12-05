@@ -95,3 +95,13 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Test image URIs with encoded characters and Markdown captions; document unsupported Markdown destination forms rather than altering legacy message content.
 - Test very long Arabic, English, and mixed-direction paragraphs with multiple images; verify wrapping, full content visibility, FlatList scrolling, image-load scroll behavior, and keyboard open/close on a narrow Android device.
 - Static source changes do not constitute runtime or device verification; all checks above remain pending.
+
+
+### BookChat rapid book-switch and history-isolation checks
+
+- Open BookChat for book A, then navigate to book B while the same BookChat route instance can be reused; confirm the header, messages, input, and story state all belong to B.
+- Rapidly switch A → B → A while settings and message reads are pending; confirm stale lookup results never replace the latest selected book or its visible history.
+- Open BookChat from the Books list and Book Details (explicit route bookId), then from the Home shortcut (saved selected-book setting); confirm each path selects the intended book.
+- Confirm each history persists under its own `chat_messages_<bookId>` key, including legacy first-page restoration and prepared-story opening restoration.
+- Navigate away while a story turn is saving, then open another book; confirm the completed write remains associated only with the original book and does not appear in the newly selected book.
+- These are pending manual/device checks; source review does not prove runtime race behavior.
