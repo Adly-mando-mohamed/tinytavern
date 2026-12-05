@@ -1,8 +1,8 @@
 /**
- * Conservative, rule-based gate for possible public-information lookups.
- *
- * This module receives only the current user message. It never accepts or reads
- * character cards, profile data, chat history, or memory.
+ * Rule-based classifier for public-information lookups.
+ * Personal wording alone does not make a question ineligible: private context
+ * can still be handled by the local conversation engine. Only direct identifiers
+ * and non-searchable messages are excluded from external lookup.
  */
 export type ConversationSearchIntent =
   | { eligible: true; kind: 'public_information'; query: string; reason: 'public_question' | 'time_sensitive' }
@@ -27,12 +27,10 @@ export const classifyConversationSearchIntent = (message: string): ConversationS
   const raw = typeof message === 'string' ? message.trim() : '';
   if (!raw) return { eligible: false, kind: 'local_only', reason: 'empty' };
 
-  // Never send a message that appears to contain personal context or direct identifiers.
-  if (
-    PERSONAL_CONTEXT_PATTERN.test(raw) ||
-    ARABIC_PERSONAL_CONTEXT_PATTERN.test(raw) ||
-    PRIVATE_DATA_PATTERN.test(raw)
-  ) {
+  // Personal pronouns and relationship language are not a reason to block
+  // the app from recognizing a genuine public-information question. Keep only
+  // direct identifiers out of external search queries.
+  if (PRIVATE_DATA_PATTERN.test(raw)) {
     return { eligible: false, kind: 'local_only', reason: 'personal_or_sensitive' };
   }
 
