@@ -4,6 +4,7 @@ import { FileReferenceStorage } from '../services/fileReferenceStorage';
 
 const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
+const DELETED_BOOK_MESSAGES_KEY_PREFIX = 'deleted_book_messages_';
 const USER_PROFILE_KEY = 'user_profile';
 
 let messageWriteQueue: Promise<void> = Promise.resolve();
@@ -58,9 +59,24 @@ export const StorageService = {
     }
   },
 
+  // Call only while FileReferenceStorage.withReferenceLock is already held.
+  // The persistent marker prevents delayed BookChat/story-preparation writes
+  // from recreating history after a book has been deleted.
+  async markBookDeletedWhileLocked(bookId: string): Promise<void> {
+    await AsyncStorage.setItem(`${DELETED_BOOK_MESSAGES_KEY_PREFIX}${bookId}`, '1');
+  },
+
+  // Used only to roll back a failed book-record deletion in the same lock.
+  async clearBookDeletionMarkerWhileLocked(bookId: string): Promise<void> {
+    await AsyncStorage.removeItem(`${DELETED_BOOK_MESSAGES_KEY_PREFIX}${bookId}`);
+  },
+
   async saveMessages(messages: Message[], characterId?: string): Promise<void> {
     return enqueueMessageWrite(async () => {
       try {
+        if (characterId && await AsyncStorage.getItem(`${DELETED_BOOK_MESSAGES_KEY_PREFIX}${characterId}`) === '1') {
+          throw new Error('Cannot save chat history for a deleted book.');
+        }
         const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
         await AsyncStorage.setItem(key, JSON.stringify(messages));
       } catch (error) {
