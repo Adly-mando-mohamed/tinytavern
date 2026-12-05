@@ -2,6 +2,9 @@ name: JavaScript validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - integration/frog-device-test
 
 permissions:
   contents: read
