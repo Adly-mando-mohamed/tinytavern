@@ -1038,3 +1038,12 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Story-creation input already declares RTL text direction. The preparation screen's Arabic status, error, and candidate text now explicitly declare RTL direction, and its back/cancel icon controls have accessible labels. The story status on Book Details also explicitly declares RTL direction.
 - Remaining accessibility/layout follow-up: add meaningful labels to all tappable book/character cards and message action icons; verify 48dp touch targets, long titles and Arabic paragraphs, keyboard resizing, safe areas, loading/error/empty states, and icon direction on a narrow Android device. Existing English labels in BookChat and Book Details remain legacy UI text and were not translated in this review.
 - This is source review only. No screenshot, screen-reader, build, test, or device result is implied.
+
+
+### BookChat RTL and accessibility follow-up
+
+- Static review of message edit/delete menus, story input, navigation, and message actions found icon-only controls without accessible labels and compact 32–40 dp action styles.
+- Added Arabic accessibility labels to message options, edit cancel/save, return-to-books, conversation menu, story input, and story-send controls; increased message-menu and edit-action touch areas to 44 dp.
+- Applied explicit RTL text direction only to the input when the selected book is a new story. Legacy imported-book and non-story BookChat input/content styling is left unchanged.
+- Message body alignment is intentionally not globally forced to RTL because BookChat also renders imported legacy books that may contain English or mixed-direction text. Validate mixed Arabic/English punctuation and long content on-device.
+- Screen-reader traversal, actual touch-target measurements, keyboard behavior, and narrow-screen layout remain unverified until device testing.
