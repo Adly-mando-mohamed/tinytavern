@@ -153,3 +153,53 @@ The service should return a typed result such as `matched`, `no_match`, `timeout
 ## 11. Work deliberately not performed
 
 This document records design only. No application source code, storage schema, or user data was changed. No build, test, or runtime verification was run. Provider quality, Android connectivity, parser compatibility, and performance remain unverified and require separate explicit approval before any execution.
+
+
+## 12. Implementation sequence (when implementation is explicitly authorized)
+
+Keep the change incremental and preserve all current factory data.
+
+### Step A — context-aware local resolution
+- Add a small context snapshot built from recent `Message[]` turns.
+- Evaluate local private/shared candidates against topic, polarity, dialogue function, and the previous turn before accepting a match.
+- Preserve the current public `findReply` behavior for existing callers until all call sites are migrated.
+- Do not change existing normalization or negation rules as part of the first search change.
+
+### Step B — online retrieval without persistence
+- Add a provider interface and first evaluate the Mwmbl anonymous endpoint as a candidate; no API key is embedded.
+- Generate a small set of Egyptian colloquial queries from the current message plus the minimum relevant context.
+- Fetch candidate pages directly from the phone over HTTPS.
+- Add page-size/time limits and a lightweight HTML text extractor only after confirming Expo compatibility.
+- Keep all search/page/candidate objects in request-local memory.
+
+### Step C — candidate selection and fallback
+- Rank candidates for conversational function and context fit, not keyword overlap alone.
+- Use the first passing candidate and stop.
+- If a candidate fails, try another result/query within the bounded request budget.
+- If no candidate passes, return to the current teaching prompt; never fabricate a result.
+
+### Step D — correction review for both scopes
+- Extend the private reply schema with optional status/review metadata.
+- Preserve old private replies with absent status as approved legacy content.
+- Save every new correction as `pending_review`, whether shared or character-private.
+- Add a private review view scoped to the selected character; shared review remains shared.
+- Store a compact context classification (topic key, dialogue function, and relation to prior turn), not the raw fetched page or full private conversation.
+
+### Step E — ChatScreen integration
+- Run local context-aware resolution first, then online continuation, then the existing teaching fallback.
+- Retain request IDs and character IDs around every await. Ignore stale results after character switching, chat clearing, or a newer send.
+- Let the user disable online search. Do not send identifying details in search queries.
+- Keep the online source attribution transient and do not write it into the factory.
+
+### Acceptance criteria before any release
+- A known local reply wins without any network request.
+- A local keyword match that is contextually wrong is rejected rather than sent.
+- Elliptical messages are interpreted using recent turns; unresolved ambiguity asks the user.
+- Search queries remain Egyptian colloquial Arabic.
+- The first contextually suitable page passage is used; unsuitable, blocked, or unreadable pages are skipped.
+- No result/page cache is written to persistent storage.
+- Search failure, offline state, and timeout return to the existing teaching flow without losing the user message.
+- A shared correction and a character-private correction both remain unavailable until separately approved.
+- A late search response cannot appear in another character's conversation.
+- Existing factory entries, replies, and legacy private memories remain readable.
+
