@@ -36,6 +36,7 @@ interface Props {
   route: {
     params: {
       bookId: string | null;
+      storyMode?: boolean;
     };
   };
 }
@@ -52,6 +53,7 @@ const cleanupGeneratedBookCover = async (uri?: string | null): Promise<void> => 
 export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const { bookId } = route.params;
   const isEditing = bookId !== null;
+  const isStoryCreation = bookId === null && route.params.storyMode === true;
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -404,7 +406,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
-  if (!isEditing) {
+  if (isStoryCreation) {
     return (
       <SafeAreaView style={styles.storyCreateContainer} edges={['top']}>
         <View style={styles.header}>
