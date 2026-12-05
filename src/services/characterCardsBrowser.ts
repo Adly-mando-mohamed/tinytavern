@@ -10,7 +10,7 @@ export class CharacterCardsBrowserService {
       const settings = await StorageService.getSettings();
       const configuredUrl = settings?.providerSettings?.characterCardsBrowser?.baseUrl?.trim();
       if (!configuredUrl) {
-        throw new Error('Character Cards Library is not configured. Add its server URL in Settings → Image Provider.');
+        throw new Error('Character Cards Library is not configured. Add its server URL in Settings → Libraries.');
       }
       const parsedUrl = new URL(configuredUrl);
       if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
