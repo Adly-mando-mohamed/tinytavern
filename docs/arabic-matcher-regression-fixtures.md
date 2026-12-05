@@ -104,7 +104,10 @@ These are source-review findings, not executed test results:
 
 - `ReplyFactoryService.normalize` currently maps `ة` to `ه` globally. The collision-review requirement above is important; this mapping must not silently merge distinct words.
 - The negation vocabulary is curated, not full Egyptian Arabic morphology. The current prefix check is local, so long-distance negation and clause-scope cases need explicit coverage.
-- The fuzzy matcher uses a fixed score threshold and does not require a confidence margin over the second-best candidate. Equal-score ambiguity needs an abstention rule.
-- The personal-content heuristic is not a complete privacy classifier. Manual review remains necessary.
-- The factory-panel edit path calls `updateReply`; the current implementation updates the existing reply in place and does not itself move an approved reply to `pending_review`. This conflicts with the correction-review requirement and needs a code fix before that behavior can be considered satisfied.
+- The shared and private fuzzy matchers now track the second-best score and abstain when the top two candidates are within a 0.08 score margin. The threshold and margin still require execution against the fixture set before calibration can be considered validated.
+- Editing an approved shared reply now preserves the approved record and appends a separate `pending_review` correction. Editing draft/pending/disabled/archived records retains their existing lifecycle state. This source change has not been executed.
+- The shared-reply correction path copies edited attachments into shared media storage and safely handles legacy replies with no attachment array. File cleanup for removed/orphaned attachments remains a separate unresolved lifecycle task.
+- The normalizer still maps `ة` to `ه` globally for backward compatibility with existing stored normalized triggers. This can merge distinct words; removing that mapping safely requires a versioned, collision-aware migration that preserves existing user data. Do not change this normalization in isolation.
+- Negation handling remains a curated local heuristic, not a complete Egyptian Arabic grammar. Long-distance scope, attached negative morphology, dialect variation, and clause ambiguity need broader design and fixture coverage.
+- The personal-content heuristic is not a complete privacy classifier. Approval-time checks and manual review remain necessary.
 - No row in this document has been executed. Build and test execution remain behind the user's explicit approval gate.
