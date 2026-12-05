@@ -9,7 +9,10 @@ export type ConversationSearchIntent =
   | { eligible: false; kind: 'local_only'; reason: 'empty' | 'personal_or_sensitive' | 'not_a_public_question' | 'too_long' };
 
 const PERSONAL_CONTEXT_PATTERN =
-  /(?:\b(?:i|me|my|mine|you|your|yours|we|our|us)\b|\b(?:about me|about you|remember me|know me|love me|like me)\b|(?:انا|أنا|انت|أنت|انتي|أنتي|إنت|إنتي|عندي|معايا|لي|ليا|بتاعي|بتاعتي|فاكرني|فاكر|عارفني|عارفني|بتحبني|بيحبني|بحبني|حياتي|اسمي|شخصيتي|علاقتي|مشاعري|مشاعرها|مشاعره|بيننا|بينى|بيني))/i;
+  /(?:\b(?:i|me|my|mine|you|your|yours|we|our|us)\b|\b(?:about me|about you|remember me|know me|love me|like me)\b)/i;
+
+const ARABIC_PERSONAL_CONTEXT_PATTERN =
+  /(?:^|[\s،,.!?؟])(?:أنا|انا|أنت|انت|أنتِ|انتي|إنت|إنتي|عندي|معايا|ليا|لي|بتاعي|بتاعتي|فاكرني|فاكر|عارفني|بتحبني|بيحبني|بحبني|حياتي|اسمي|شخصيتي|علاقتي|مشاعري|مشاعرها|مشاعره|بيننا|بيني)(?=$|[\s،,.!?؟])/i;
 
 const PRIVATE_DATA_PATTERN =
   /(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|https?:\/\/\S+|(?:\+?\d[\d\s().-]{7,}\d)|\b\d{9,}\b)/i;
@@ -25,7 +28,11 @@ export const classifyConversationSearchIntent = (message: string): ConversationS
   if (!raw) return { eligible: false, kind: 'local_only', reason: 'empty' };
 
   // Never send a message that appears to contain personal context or direct identifiers.
-  if (PERSONAL_CONTEXT_PATTERN.test(raw) || PRIVATE_DATA_PATTERN.test(raw)) {
+  if (
+    PERSONAL_CONTEXT_PATTERN.test(raw) ||
+    ARABIC_PERSONAL_CONTEXT_PATTERN.test(raw) ||
+    PRIVATE_DATA_PATTERN.test(raw)
+  ) {
     return { eligible: false, kind: 'local_only', reason: 'personal_or_sensitive' };
   }
 
