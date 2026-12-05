@@ -769,6 +769,42 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           return next;
         });
         setImageSearchRequests(current => current.filter(item => !invalidatedMediaIds.includes(item.messageId)));
+
+        // Editing either side of a turn invalidates its old remote media.
+        // Recreate an optional request from the updated turn without persisting the result.
+        if (targetCharacter && requestId === characterLoadRequestRef.current) {
+          const assistantMessage = originalMessage.role === 'assistant'
+            ? updatedMessages[messageIndex]
+            : updatedMessages[messageIndex + 1]?.role === 'assistant'
+              ? updatedMessages[messageIndex + 1]
+              : null;
+          let userPrompt = originalMessage.role === 'user' ? content : '';
+          if (originalMessage.role === 'assistant') {
+            for (let index = messageIndex - 1; index >= 0; index -= 1) {
+              if (messages[index].role === 'user') {
+                userPrompt = messages[index].content;
+                break;
+              }
+            }
+          }
+          if (assistantMessage?.role === 'assistant' && userPrompt.trim()) {
+            const mediaQuery = buildCharacterMediaQuery(
+              userPrompt,
+              assistantMessage.content,
+              targetCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+              targetCharacter.card.data.botGender || 'female'
+            );
+            if (mediaQuery) {
+              const mediaRequest: CharacterMediaRequest = {
+                id: `character_media_${assistantMessage.id}_edit_${Date.now()}`,
+                messageId: assistantMessage.id,
+                characterId: targetCharacter.id,
+                query: mediaQuery,
+              };
+              setImageSearchRequests(current => [...current, mediaRequest]);
+            }
+          }
+        }
       }
 
       if (targetCharacter && originalMessage.role === 'assistant') {
