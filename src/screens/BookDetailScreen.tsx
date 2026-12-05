@@ -206,6 +206,27 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.titleSection}>
                 <Title style={styles.bookTitle}>{book.title}</Title>
                 <Paragraph style={styles.author}>by {book.card.data.author}</Paragraph>
+                {book.story ? (
+                  <View>
+                    <Paragraph style={styles.genre}>
+                      {book.story.status === 'ready' ? 'القصة جاهزة للقراءة' :
+                        book.story.status === 'researching' ? 'القصة قيد التجهيز' :
+                          book.story.status === 'needs_help' ? 'القصة محتاجة إعادة تجهيز' : 'القصة مسودة'}
+                    </Paragraph>
+                    <Button
+                      mode="outlined"
+                      onPress={() => navigation.navigate(
+                        book.story?.status === 'ready' ? 'BookChat' : 'StoryPreparation',
+                        { bookId: book.id }
+                      )}
+                      style={styles.readButtonInline}
+                      icon={book.story.status === 'ready' ? 'book-open' : 'refresh'}
+                      compact
+                    >
+                      {book.story.status === 'ready' ? 'متابعة القراءة' : 'إعادة تجهيز القصة'}
+                    </Button>
+                  </View>
+                ) : null}
                 {book.card.data.genre && (
                   <View>
                     <Paragraph style={styles.genre}>Genre: {book.card.data.genre}</Paragraph>
