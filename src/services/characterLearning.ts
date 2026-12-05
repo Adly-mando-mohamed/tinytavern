@@ -13,6 +13,7 @@ export interface CharacterLearnedReply {
   updatedAt: string;
   useCount: number;
   lastUsedAt?: string;
+  status?: 'pending_review' | 'approved' | 'archived' | 'disabled' | 'draft';
 }
 
 export class CharacterLearningService {
@@ -209,6 +210,7 @@ export class CharacterLearningService {
         updatedAt: now,
         useCount: existing?.useCount || 0,
         lastUsedAt: existing?.lastUsedAt,
+        status: 'pending_review',
       };
 
       if (existingIndex >= 0) replies[existingIndex] = corrected;
@@ -227,7 +229,9 @@ export class CharacterLearningService {
       const normalized = this.normalize(prompt);
       if (!normalized) return null;
 
-      const replies = await this.getReplies(characterId);
+      const replies = (await this.getReplies(characterId)).filter(item =>
+        item.status === undefined || item.status === 'approved'
+      );
       let match = replies.find(item => item.normalizedPrompt === normalized);
 
       if (!match) {

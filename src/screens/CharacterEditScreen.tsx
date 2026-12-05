@@ -54,6 +54,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [tags, setTags] = useState('');
   const [botGender, setBotGender] = useState<'female' | 'male'>('female');
   const [userAddressGender, setUserAddressGender] = useState<'masculine' | 'feminine' | 'neutral'>('neutral');
+  const [conversationStyle, setConversationStyle] = useState<'shy' | 'bold'>('shy');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,6 +81,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         setTags(char.card.data.tags?.join(', ') || '');
         setBotGender(char.card.data.botGender || 'female');
         setUserAddressGender(char.card.data.userAddressGender || 'neutral');
+        setConversationStyle(char.card.data.conversationStyle === 'bold' ? 'bold' : 'shy');
         setAvatarUri(char.avatar || null);
       } else {
         Alert.alert('Error', 'Character not found');
@@ -164,6 +166,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         tags: tagArray,
         botGender,
         userAddressGender,
+        conversationStyle,
       });
 
       if (isEditing && characterId) {
@@ -339,6 +342,24 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 style={styles.input}
                 placeholder="Describe the character's personality traits"
               />
+
+              <Title style={{ marginTop: 4, marginBottom: 8 }}>طبيعة الشخصية</Title>
+              <Paragraph style={{ marginBottom: 8 }}>
+                اختاري أسلوب الشخصية في التفاعل؛ ويمكن تغيير الاختيار لاحقًا لكل شخصية بشكل مستقل.
+              </Paragraph>
+              <SegmentedButtons
+                value={conversationStyle}
+                onValueChange={value => setConversationStyle(value as 'shy' | 'bold')}
+                buttons={[
+                  { value: 'shy', label: 'خجولة' },
+                  { value: 'bold', label: 'جريئة' },
+                ]}
+                style={{ marginBottom: 8 }}
+              />
+              <Paragraph style={{ marginBottom: 16 }}>
+                الخجولة: رقيقة ومتدرجة في التعبير. الجريئة: واثقة ومرحة وأكثر مبادرة في الحوار.
+                الاختيار يحدد تفضيل الشخصية، ولا يفعّل صورًا صريحة تلقائيًا.
+              </Paragraph>
 
               <Title style={{ marginTop: 4, marginBottom: 8 }}>طريقة الكلام والمخاطبة</Title>
               <Paragraph style={{ marginBottom: 8 }}>جنس الشخصية في كلامها عن نفسها</Paragraph>

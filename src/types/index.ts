@@ -44,6 +44,7 @@ export interface CharacterCardV2Data {
   talkativeness?: number;
   botGender?: 'female' | 'male';
   userAddressGender?: 'masculine' | 'feminine' | 'neutral';
+  conversationStyle?: 'shy' | 'bold';
 }
 
 export interface CharacterCardV2 {
