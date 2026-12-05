@@ -2,11 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Paragraph, Title } from 'react-native-paper';
 import { FactoryEntry, FactoryReply, ReplyFactoryService } from '../services/replyFactory';
+import { CharacterStorageService } from '../services/characterStorage';
 import { BookColors, BookTypography } from '../styles/theme';
 
 interface PendingSuggestion {
   entry: FactoryEntry;
   reply: FactoryReply;
+  scope: 'shared' | 'character';
+  characterId?: string;
+  characterName?: string;
   duplicateWarning: boolean;
 }
 
@@ -16,17 +20,34 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
 
   const load = useCallback(async () => {
     try {
-      const entries = await ReplyFactoryService.getEntries();
-      const pending = entries.flatMap(entry => entry.replies
+      const [sharedEntries, characters] = await Promise.all([
+        ReplyFactoryService.getEntries(),
+        CharacterStorageService.getAllCharacters(),
+      ]);
+      const shared = sharedEntries.flatMap(entry => entry.replies
         .filter(reply => reply.status === 'pending_review')
-        .map(reply => ({ entry, reply })));
-      setItems(pending.map(item => ({
+        .map(reply => ({ entry, reply, scope: 'shared' as const })));
+      const privateGroups = await Promise.all(characters.map(async character => ({
+        character,
+        suggestions: await ReplyFactoryService.getPendingCharacterReplies(character.id),
+      })));
+      const privateItems = privateGroups.flatMap(({ character, suggestions }) => suggestions.map(item => ({
         ...item,
-        duplicateWarning: entries.some(entry => entry.replies.some(reply =>
-          !(entry.id === item.entry.id && reply.id === item.reply.id) &&
-          entry.normalizedTrigger === item.entry.normalizedTrigger &&
-          ReplyFactoryService.normalize(reply.text) === ReplyFactoryService.normalize(item.reply.text)
-        )),
+        scope: 'character' as const,
+        characterId: character.id,
+        characterName: character.name,
+      })));
+      const all = [...shared, ...privateItems];
+      setItems(all.map(item => ({
+        ...item,
+        duplicateWarning: all.some(other =>
+          !(other.entry.id === item.entry.id && other.reply.id === item.reply.id &&
+            other.characterId === item.characterId && other.scope === item.scope) &&
+          other.scope === item.scope &&
+          other.characterId === item.characterId &&
+          other.entry.normalizedTrigger === item.entry.normalizedTrigger &&
+          ReplyFactoryService.normalize(other.reply.text) === ReplyFactoryService.normalize(item.reply.text)
+        ),
       })));
     } catch (error) {
       Alert.alert('تعذر تحميل المقترحات', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.');
@@ -35,73 +56,64 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
 
-  const approve = (item: PendingSuggestion) => Alert.alert(
-    'اعتماد الاقتراح',
-    item.entry.status === 'disabled' || item.entry.status === 'archived'
-      ? 'الرد سيُعتمد، لكن المدخل نفسه معطّل أو مؤرشف؛ لن يظهر في المحادثات حتى تستعيد المدخل من المكتبة. هل راجعت أن الرد عام؟'
-      : 'بعد الاعتماد، قد تستخدم كل الشخصيات هذا الرد عند ورود العبارة نفسها. هل راجعت أنه عام ولا يحتوي على معلومات شخصية؟',
+  const updateStatus = async (item: PendingSuggestion, status: 'approved' | 'archived') => {
+    try {
+      if (item.scope === 'character' && item.characterId) {
+        await ReplyFactoryService.setCharacterReplyStatus(item.characterId, item.entry.id, item.reply.id, status);
+      } else {
+        await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, status);
+      }
+      await load();
+    } catch (error) {
+      Alert.alert(status === 'approved' ? 'تعذر الاعتماد' : 'تعذر الأرشفة',
+        error instanceof Error ? error.message : 'حصل خطأ غير متوقع.');
+    }
+  };
+
+  const confirm = (item: PendingSuggestion, status: 'approved' | 'archived') => Alert.alert(
+    status === 'approved' ? 'اعتماد الاقتراح' : 'رفض الاقتراح',
+    status === 'approved'
+      ? item.scope === 'character'
+        ? 'الرد هيصبح متاحًا للشخصية دي وحدها، ومش هيتشارك مع أي شخصية تانية. هل تريد اعتماده؟'
+        : 'بعد الاعتماد، قد تستخدم كل الشخصيات هذا الرد. تأكد أنه عام ولا يحتوي على معلومات شخصية.'
+      : 'هيتم أرشفة الاقتراح والاحتفاظ به خارج الردود المستخدمة. تقدر تستعيده لاحقًا.',
     [
       { text: 'رجوع', style: 'cancel' },
-      { text: 'اعتماد', onPress: async () => {
-        try {
-          // Review only this suggestion. Never approve the whole entry as a side effect.
-          await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'approved');
-          await load();
-        } catch (error) { Alert.alert('تعذر الاعتماد', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
-      } },
-    ]
-  );
-
-  const reject = (item: PendingSuggestion) => Alert.alert(
-    'رفض الاقتراح',
-    'هيتم أرشفته والاحتفاظ به خارج الردود المستخدمة. تقدر تستعيده لاحقًا من المكتبة.',
-    [
-      { text: 'إلغاء', style: 'cancel' },
-      { text: 'أرشفة الاقتراح', style: 'destructive', onPress: async () => {
-        try {
-          // Archive only this suggestion; sibling replies and entry status stay unchanged.
-          await ReplyFactoryService.setReplyStatus(item.entry.id, item.reply.id, 'archived');
-          await load();
-        } catch (error) { Alert.alert('تعذر أرشفة الاقتراح', error instanceof Error ? error.message : 'حصل خطأ غير متوقع.'); }
-      } },
+      { text: status === 'approved' ? 'اعتماد' : 'أرشفة', style: status === 'archived' ? 'destructive' : 'default',
+        onPress: () => { void updateStatus(item, status); } },
     ]
   );
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Title style={styles.title}>مقترحات تحتاج مراجعة</Title>
-      <Paragraph style={styles.note}>الردود هنا غير متاحة لأي شخصية حتى تعتمدها. راجع العبارة والرد معًا، وتأكد أن المحتوى عام ولا يكشف تفاصيل شخصية.</Paragraph>
+      <Paragraph style={styles.note}>كل اقتراح يظل غير مستخدم لحد ما تراجعه وتعتمده. اقتراحات الشخصيات تفضل خاصة بالشخصية، والمقترحات المشتركة فقط هي اللي تقدر كل الشخصيات تستخدمها.</Paragraph>
       <Paragraph style={styles.count}>المقترحات المعلّقة: {items.length}</Paragraph>
       {items.map(item => (
-        <Card key={item.reply.id} style={styles.card}><Card.Content>
-          <Paragraph style={styles.label}>العبارة التي أدت إلى الاقتراح</Paragraph>
-          <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
-          <Paragraph style={styles.label}>الرد المقترح</Paragraph>
-          <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
-          {item.reply.attachments?.length ? (
-            <View style={styles.attachments}>
-              {item.reply.attachments.map(attachment => (
-                <Image
-                  key={attachment.id}
-                  source={{ uri: attachment.uri }}
-                  style={styles.attachmentImage}
-                  resizeMode="cover"
-                  accessibilityLabel="وسيط مرفق بالاقتراح"
-                />
-              ))}
+        <Card key={item.scope + '_' + (item.characterId || 'shared') + '_' + item.reply.id} style={styles.card}>
+          <Card.Content>
+            <Paragraph style={styles.meta}>
+              {item.scope === 'character' ? 'ذاكرة شخصية: ' + (item.characterName || 'شخصية') : 'المكتبة المشتركة'}
+            </Paragraph>
+            <Paragraph style={styles.label}>العبارة التي أدت إلى الاقتراح</Paragraph>
+            <Paragraph style={styles.trigger}>{item.entry.trigger}</Paragraph>
+            <Paragraph style={styles.label}>الرد المقترح</Paragraph>
+            <Paragraph style={styles.reply}>{item.reply.text || 'رد مرفق بوسائط فقط'}</Paragraph>
+            {item.reply.attachments?.length ? (
+              <View style={styles.attachments}>
+                {item.reply.attachments.map(attachment => (
+                  <Image key={attachment.id} source={{ uri: attachment.uri }}
+                    style={styles.attachmentImage} resizeMode="cover" accessibilityLabel="وسيط مرفق بالاقتراح" />
+                ))}
+              </View>
+            ) : null}
+            {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد اقتراح مطابق في نفس نطاق المعرفة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
+            <View style={styles.actions}>
+              <Button mode="contained" onPress={() => confirm(item, 'approved')}>اعتماد</Button>
+              <Button textColor={BookColors.error} onPress={() => confirm(item, 'archived')}>رفض وأرشفة</Button>
             </View>
-          ) : null}
-          <Paragraph style={styles.meta}>{item.reply.sourceLabel || 'محتوى يحتاج مراجعة'} • النطاق: المكتبة المشتركة</Paragraph>
-          {item.duplicateWarning ? <Paragraph style={styles.warning}>تنبيه: يوجد رد مطابق أو بنفس العبارة في المكتبة؛ راجع التكرار قبل الاعتماد.</Paragraph> : null}
-          {item.entry.status === 'disabled' || item.entry.status === 'archived' ? <Paragraph style={styles.warning}>المدخل الأساسي {item.entry.status === 'archived' ? 'مؤرشف' : 'معطّل'}؛ اعتماد الرد وحده لن يفعّله.</Paragraph> : null}
-          {item.entry.status === 'pending_review' || item.entry.status === 'draft' ? <Paragraph style={styles.warning}>حالة المدخل نفسه «{item.entry.status === 'draft' ? 'مسودة' : 'قيد المراجعة'}»؛ مراجعة الرد هنا لا تعتمد المدخل تلقائيًا.</Paragraph> : null}
-          <View style={styles.actions}>
-            <Button mode="contained" onPress={() => approve(item)}>
-              {item.entry.status === 'approved' ? 'اعتماد الرد' : 'اعتماد الرد فقط'}
-            </Button>
-            <Button textColor={BookColors.error} onPress={() => reject(item)}>رفض وأرشفة</Button>
-          </View>
-        </Card.Content></Card>
+          </Card.Content>
+        </Card>
       ))}
       {!loading && items.length === 0 ? <Paragraph style={styles.note}>مفيش اقتراحات معلّقة حاليًا.</Paragraph> : null}
     </ScrollView>
