@@ -723,7 +723,7 @@ export class ReplyFactoryService {
       // Chat edits may originate in a character-private media directory.
       // Shared replies must own a copy in shared storage so they never depend on that character's files.
       const newlyCreatedAttachments: MessageAttachment[] = [];
-      reply.attachments = await CharacterLearningService.copyAttachmentsToShared(attachments, newlyCreatedAttachments);
+      reply.attachments = await CharacterLearningService.copyAttachmentsToShared(attachments, newlyCreatedAttachments, true);
 
       if (entry) {
         entry.replies.push(reply);
