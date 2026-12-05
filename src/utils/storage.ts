@@ -42,7 +42,16 @@ export const StorageService = {
   async saveSettings(settings: AppSettings): Promise<void> {
     return enqueueSettingsWrite(async () => {
       try {
-        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        const current = await readSettingsValue();
+        // Legacy full-object callers may have captured settings before a book
+        // selection changed. Preserve the latest selection unless the caller
+        // explicitly supplies another non-empty ID; clearing uses the guarded
+        // clearSelectedBookIfMatches method.
+        const next = {
+          ...settings,
+          selectedBook: settings.selectedBook || current?.selectedBook,
+        };
+        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       } catch (error) {
         console.error('Error saving settings:', error);
         throw error;
@@ -52,10 +61,17 @@ export const StorageService = {
 
   // Merge a small settings change into the latest stored value under the shared
   // lock so a delayed screen snapshot cannot overwrite a newer book selection.
-  async updateSettings(updates: Partial<AppSettings>): Promise<AppSettings> {
+  async updateSettings(updates: Partial<AppSettings>): Promise<AppSettings | null> {
     return enqueueSettingsWrite(async () => {
       const current = await readSettingsValue();
-      if (!current) throw new Error('Settings have not been initialized.');
+      if (!current) {
+        const hasCompleteSettings = !!updates.provider && !!updates.providerSettings &&
+          typeof updates.selectedModel === 'string' && typeof updates.systemPrompt === 'string';
+        if (!hasCompleteSettings) return null;
+        const initial = updates as AppSettings;
+        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(initial));
+        return initial;
+      }
       const next = { ...current, ...updates };
       await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
