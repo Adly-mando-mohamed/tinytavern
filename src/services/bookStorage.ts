@@ -10,7 +10,7 @@ export class BookStorageService {
   private static writeQueue: Promise<void> = Promise.resolve();
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.writeQueue.then(operation, operation);
+    const result = this.writeQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
     this.writeQueue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -121,7 +121,7 @@ export class BookStorageService {
   private static async deleteCoverIfUnreferenced(uri: string, books: StoredBook[]): Promise<void> {
     if (!this.ownsCover(uri) || books.some(book => book.cover === uri)) return;
     try {
-      await FileReferenceStorage.deleteIfUnreferenced(uri, BOOK_IMAGES_DIR);
+      await FileReferenceStorage.deleteIfUnreferencedLocked(uri, BOOK_IMAGES_DIR);
     } catch (error) {
       // Keep the cover if cross-feature reference scanning fails.
       console.warn('Book cover cleanup was skipped:', error);
