@@ -383,7 +383,23 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Title style={{ fontSize: 16 }}>محتوى محادثات البالغين</Title>
                   <Paragraph>فعّل الاختيار فقط بعد التأكد أن الشخصية خيالية وبالغة 18 سنة أو أكثر. يظل المحتوى الحميمي معتمدًا على الرضا والحدود الواضحة.</Paragraph>
                 </View>
-                <Switch value={adultContentEnabled} onValueChange={setAdultContentEnabled} />
+                <Switch
+                  value={adultContentEnabled}
+                  onValueChange={enabled => {
+                    if (!enabled) {
+                      setAdultContentEnabled(false);
+                      return;
+                    }
+                    Alert.alert(
+                      'تأكيد أن الشخصية بالغة',
+                      'هل تؤكد أن هذه الشخصية خيالية وبالغة 18 سنة أو أكثر، وأن أي تفاعل حميمي سيكون بين بالغين وبالتراضي؟',
+                      [
+                        { text: 'إلغاء', style: 'cancel' },
+                        { text: 'أؤكد', onPress: () => setAdultContentEnabled(true) },
+                      ]
+                    );
+                  }}
+                />
               </View>
 
               <Title style={{ marginTop: 4, marginBottom: 8 }}>طريقة الكلام والمخاطبة</Title>
