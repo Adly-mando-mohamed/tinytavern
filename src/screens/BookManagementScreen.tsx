@@ -200,18 +200,14 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
     try {
-      // Save selected book to settings
-      const { StorageService } = require('../utils/storage');
-      const settings = await StorageService.getSettings();
-      if (settings) {
-        await StorageService.saveSettings({
-          ...settings,
-          selectedBook: book.id,
-        });
+      const selectedBook = await BookStorageService.selectBook(book.id);
+      if (!selectedBook) {
+        Alert.alert('Book Unavailable', 'The book was deleted or is no longer available.');
+        return;
       }
-      
-      Alert.alert('Book Selected', `"${book.title}" is now active for reading!`, [
-        { text: 'OK', onPress: () => navigation.navigate('BookChat', { bookId: book.id }) }
+
+      Alert.alert('Book Selected', `"${selectedBook.title}" is now active for reading!`, [
+        { text: 'OK', onPress: () => navigation.navigate('BookChat', { bookId: selectedBook.id }) }
       ]);
     } catch (error) {
       Alert.alert('Error', 'Failed to select book');
