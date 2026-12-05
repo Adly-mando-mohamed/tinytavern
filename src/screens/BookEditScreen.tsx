@@ -29,6 +29,8 @@ import { BookStorageService } from '../services/bookStorage';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import ImageGenerationService from '../services/imageGeneration';
 import { StoredBook, BookCard } from '../types';
+import { StoryPreparationService } from '../services/storyPreparation';
+import { BookColors } from '../styles/theme';
 
 interface Props {
   navigation: any;
@@ -71,6 +73,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [generatingImage, setGeneratingImage] = useState(false);
   const [promptDialogVisible, setPromptDialogVisible] = useState(false);
   const [generatedPrompt, setGeneratedPrompt] = useState('');
+  const [storyIntention, setStoryIntention] = useState('');
+  const [storyImageUri, setStoryImageUri] = useState<string | null>(null);
 
   useEffect(() => {
     if (isEditing && bookId) {
@@ -228,6 +232,49 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  const pickStoryImage = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (permission.status !== 'granted') {
+        Alert.alert('محتاجين إذن الصور', 'اسمح للتطبيق بالوصول للصور علشان تختار صورة بداية القصة.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.85,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) setStoryImageUri(result.assets[0].uri);
+    } catch (error) {
+      Alert.alert('تعذر اختيار الصورة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء اختيار الصورة.');
+    }
+  };
+
+  const saveStory = async () => {
+    if (!storyImageUri) {
+      Alert.alert('اختار صورة البداية', 'القصة الجديدة محتاجة صورة تكون مرجع بصري لبدايتها.');
+      return;
+    }
+    if (!storyIntention.trim()) {
+      Alert.alert('اكتب فكرة قصيرة', 'اكتب جملة بسيطة توضّح اتجاه القصة أو إحساسها.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const createdStory = await BookStorageService.createStory(storyIntention, storyImageUri);
+      try {
+        await StoryPreparationService.prepare(createdStory.id);
+      } catch (preparationError) {
+        console.warn('Story saved but preparation needs attention:', preparationError);
+      }
+      navigation.replace('BookDetail', { bookId: createdStory.id });
+    } catch (error) {
+      Alert.alert('تعذر حفظ القصة', error instanceof Error ? error.message : 'القصة ما اتحفظتش. حاول مرة تانية.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const addTag = () => {
     if (newTag.trim() && !tags.includes(newTag.trim())) {
       setTags([...tags, newTag.trim()]);
@@ -359,6 +406,71 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
           <ActivityIndicator size="large" />
           <Paragraph style={styles.loadingText}>Loading book...</Paragraph>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isEditing) {
+    return (
+      <SafeAreaView style={styles.storyCreateContainer} edges={['top']}>
+        <View style={styles.header}>
+          <IconButton icon="arrow-left" size={24} onPress={() => navigation.goBack()} />
+          <Title style={styles.headerTitle}>إنشاء قصة</Title>
+          <View style={styles.headerPlaceholder} />
+        </View>
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            <Card style={styles.storyCreateCard}>
+              <Card.Content>
+                <Title style={styles.sectionTitle}>صورة بداية الحكاية</Title>
+                <Paragraph style={styles.storyCreateHint}>
+                  اختار صورة تلهم اتجاه القصة. الصورة هتتحفظ كمرجع بصري مستقل، ومش هنتعامل معاها كأن التطبيق فهم تفاصيلها تلقائيًا.
+                </Paragraph>
+                <TouchableOpacity
+                  onPress={pickStoryImage}
+                  style={styles.storyImagePicker}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityLabel="اختيار صورة بداية القصة"
+                >
+                  {storyImageUri ? (
+                    <Image source={{ uri: storyImageUri }} style={styles.storyImagePreview} resizeMode="cover" />
+                  ) : (
+                    <View style={styles.storyImagePlaceholder}>
+                      <IconButton icon="image-plus" size={38} iconColor={BookColors.secondary} />
+                      <Paragraph style={styles.storyCreateHint}>اضغط لاختيار صورة من جهازك</Paragraph>
+                    </View>
+                  )}
+                </TouchableOpacity>
+                {storyImageUri && <Button mode="text" onPress={pickStoryImage} disabled={saving} icon="image-edit">تغيير الصورة</Button>}
+                <TextInput
+                  label="فكرة القصة في جملة قصيرة"
+                  value={storyIntention}
+                  onChangeText={setStoryIntention}
+                  mode="outlined"
+                  multiline
+                  numberOfLines={3}
+                  maxLength={240}
+                  style={styles.input}
+                  placeholder="مثلاً: حكاية فيها شوق ولقاء غير متوقع"
+                  disabled={saving}
+                />
+                <HelperText type="info">
+                  اكتب الاتجاه أو الجو العام بس؛ مش مطلوب منك تكتب أحداث أو حوار أو المشهد الأول.
+                </HelperText>
+              </Card.Content>
+            </Card>
+            <View style={styles.actionButtons}>
+              <Button mode="contained" onPress={saveStory} loading={saving}
+                disabled={saving || !storyImageUri || !storyIntention.trim()} style={styles.saveButton}>
+                حفظ وبدء تجهيز القصة
+              </Button>
+              <Button mode="outlined" onPress={() => navigation.goBack()} disabled={saving} style={styles.cancelButton}>
+                إلغاء
+              </Button>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
@@ -629,6 +741,12 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  storyCreateContainer: { flex: 1, backgroundColor: BookColors.background },
+  storyCreateCard: { marginBottom: 16, backgroundColor: BookColors.surface, borderRadius: 12, borderWidth: 1, borderColor: BookColors.primaryLight },
+  storyCreateHint: { color: BookColors.onSurfaceVariant, lineHeight: 22, marginBottom: 12 },
+  storyImagePicker: { width: '100%', minHeight: 190, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: BookColors.primaryLight, backgroundColor: BookColors.surfaceVariant, overflow: 'hidden', marginBottom: 16 },
+  storyImagePreview: { width: '100%', height: 220 },
+  storyImagePlaceholder: { minHeight: 190, justifyContent: 'center', alignItems: 'center', padding: 16 },
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
