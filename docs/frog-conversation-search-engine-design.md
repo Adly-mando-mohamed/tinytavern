@@ -1028,3 +1028,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Legacy image-generator settings may still exist in previously saved settings objects; the current UI no longer loads or exposes them, and the new story flow does not call them.
 - LLM provider settings and service source files are still retained for compatibility; the current settings screen keeps LLM calls gated off. Their eventual removal/retirement requires a separate complete caller and stored-credential review.
 - The Character Cards Library browser still uses its configured `/api/v1/cards` HTTP endpoint. This is outside the new story-preparation WebView flow and remains an explicit legacy API dependency to review before claiming that the entire app is API-free.
+
+
+### Static UI, RTL, and accessibility review
+
+- Reviewed `App.tsx`, `StoryPreparationScreen`, `BookDetailScreen`, `BookEditScreen`, `HomeScreen`, `BookManagementScreen`, `BookChatScreen`, and `src/styles/theme.ts` without running the app.
+- The app entry point does not explicitly configure `I18nManager` or a global RTL policy. Do not force RTL globally as part of this story-only change: that could reorder legacy character, book, and imported-card screens. Validate device-locale RTL behavior and all directional icons on-device before any app-wide change.
+- Several pre-existing screens use physical `marginLeft`, `marginRight`, `paddingRight`, or row ordering. These may not mirror consistently under RTL. They were not broadly rewritten because those layouts are shared with legacy books and character flows.
+- Story-creation input already declares RTL text direction. The preparation screen's Arabic status, error, and candidate text now explicitly declare RTL direction, and its back/cancel icon controls have accessible labels. The story status on Book Details also explicitly declares RTL direction.
+- Remaining accessibility/layout follow-up: add meaningful labels to all tappable book/character cards and message action icons; verify 48dp touch targets, long titles and Arabic paragraphs, keyboard resizing, safe areas, loading/error/empty states, and icon direction on a narrow Android device. Existing English labels in BookChat and Book Details remain legacy UI text and were not translated in this review.
+- This is source review only. No screenshot, screen-reader, build, test, or device result is implied.
