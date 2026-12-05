@@ -39,6 +39,14 @@ interface Props {
   };
 }
 
+const cleanupGeneratedAvatar = async (uri?: string | null): Promise<void> => {
+  const prefix = FileSystem.documentDirectory ? FileSystem.documentDirectory + 'generated_avatar_' : '';
+  if (!uri || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
+  try { await FileSystem.deleteAsync(uri, { idempotent: true }); } catch (error) {
+    console.warn('Generated avatar temporary cleanup failed:', error);
+  }
+};
+
 export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const { characterId } = route.params;
   const isEditing = characterId !== null;
@@ -138,7 +146,9 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!result.canceled && result.assets?.[0]) {
+        const previousUri = avatarUri;
         setAvatarUri(result.assets[0].uri);
+        if (previousUri !== result.assets[0].uri) await cleanupGeneratedAvatar(previousUri);
       }
     } catch (error) {
       console.error('Error picking avatar:', error);
@@ -210,7 +220,9 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         encoding: FileSystem.EncodingType.Base64,
       });
 
+      const previousUri = avatarUri;
       setAvatarUri(fileUri);
+      if (previousUri !== fileUri) await cleanupGeneratedAvatar(previousUri);
       Alert.alert('Success', 'Avatar generated successfully!');
     } catch (error) {
       console.error('Error generating avatar:', error);
@@ -243,6 +255,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
+    let newlySavedAvatarUri: string | undefined;
     try {
       setSaving(true);
 
@@ -276,13 +289,18 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
             throw new Error('تعذر حفظ الصورة الجديدة؛ احتفظنا بالصورة والبيانات القديمة بدون تغيير.');
           }
           finalAvatarUri = savedAvatarUri;
+          newlySavedAvatarUri = savedAvatarUri;
         }
 
-        await CharacterStorageService.updateCharacter(characterId, {
+        const updatedCharacter = await CharacterStorageService.updateCharacter(characterId, {
           name: name.trim(),
           card: characterCard,
           avatar: finalAvatarUri,
         });
+        if (!updatedCharacter) throw new Error('Character update could not be saved.');
+
+        await cleanupGeneratedAvatar(avatarUri);
+        newlySavedAvatarUri = undefined;
 
         Alert.alert('Success', 'Character updated successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
@@ -299,11 +317,16 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         if (avatarUri) {
           const savedAvatarPath = await CharacterStorageService.saveCharacterAvatar(newCharacter.id, avatarUri);
           if (savedAvatarPath) {
-            await CharacterStorageService.updateCharacter(newCharacter.id, {
+            newlySavedAvatarUri = savedAvatarPath;
+            const updatedCharacter = await CharacterStorageService.updateCharacter(newCharacter.id, {
               avatar: savedAvatarPath,
             });
+            if (!updatedCharacter) throw new Error('Character avatar could not be saved.');
+            newlySavedAvatarUri = undefined;
           }
         }
+
+        await cleanupGeneratedAvatar(avatarUri);
 
         // Make the newly created character the active selection without touching
         // any existing character's independent chat history.
@@ -320,8 +343,13 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         ]);
       }
     } catch (error) {
+      if (newlySavedAvatarUri) {
+        try { await CharacterStorageService.discardAvatarIfUnreferenced(newlySavedAvatarUri); } catch (cleanupError) {
+          console.warn('New character avatar rollback failed:', cleanupError);
+        }
+      }
       console.error('Error saving character:', error);
-      Alert.alert('Error', 'Failed to save character');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to save character');
     } finally {
       setSaving(false);
     }
