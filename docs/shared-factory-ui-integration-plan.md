@@ -7,7 +7,7 @@ This is a source review and design plan only. No tests or APK build were run.
 ## Current UI findings
 
 - `App.tsx` uses a native stack navigator and a custom bottom navigation bar. Settings is a separate route but is not part of the bottom navigation.
-- `SettingsScreen.tsx` now contains only Book AI provider and image-provider configuration. Shared reply management and the distinct opening-message library live under the dedicated Factory route.
+- `SettingsScreen.tsx` is now a small local-preferences page. Shared reply management and the distinct opening-message library live under the dedicated Factory route.
 - `ReplyFactoryPanel.tsx` now provides normalized search across triggers/replies, phrase/topic/fact and lifecycle filters, entry details, reply editing/deletion, lifecycle controls, favorites, enable/disable, ordering, attachment previews, and incremental 30-entry display. It still uses `ScrollView` rather than virtualization, has no alias/category/context fields, and keeps the new-entry editor above the list.
 - The panel already reuses React Native Paper components and the existing BookColors/BookTypography theme. Preserve that visual system rather than introducing a new design language.
 - `BottomNavBar.tsx` has four primary destinations (Home, Characters, Books, Explore). Do not add a fifth crowded bottom-nav item for the factory.
@@ -17,9 +17,9 @@ This is a source review and design plan only. No tests or APK build were run.
 ## Recommended navigation
 
 1. Keep the existing four-item bottom navigation unchanged.
-2. Use the dedicated Factory shortcut on Home as the clear entry point; do not add factory management to Provider Settings or add a crowded bottom-nav item.
+2. Use the dedicated Factory shortcut on Home as the clear entry point; do not add factory management to Settings or add a crowded bottom-nav item.
 3. Add a dedicated `Factory` stack route with a small factory dashboard.
-4. Keep `Settings` focused on provider configuration (Book AI and Image Provider). Factory and opening-message management are separate sections under the Factory route.
+4. Keep `Settings` focused on concise app preferences. Factory and opening-message management are separate sections under the Factory route.
 5. Keep `Chat` unchanged except for a subtle optional teaching affordance in the existing unknown-reply flow.
 
 ## Factory screen structure
@@ -76,7 +76,7 @@ This is a source review and design plan only. No tests or APK build were run.
 3. Split conversation questions from teaching prompts at the data/service layer.
 4. Add suggestion review and explicit shared/private scope selection.
 5. Add character usage view without exposing private memory.
-6. Complete: keep Provider Settings limited to Book AI and Image Provider; expose reply factory and opening messages from the dedicated Factory route.
+6. Complete: keep Settings limited to app preferences; expose reply factory and opening messages from the dedicated Factory route.
 7. Run tests/build and verify RTL, keyboard, scrolling, and performance only after explicit user approval.
 
 No tests, builds, APK installation, or branch merge are authorized by this plan.
