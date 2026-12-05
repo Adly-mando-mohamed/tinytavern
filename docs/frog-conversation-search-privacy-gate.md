@@ -73,7 +73,7 @@ inside a WebView in this stage.
 - No authentication, cookies, local files, app secrets, chat history, character
   data, or memory are supplied to the browser.
 
-The browser policy is not yet wired into a WebView, story preparation, or chat.
+The browser wrapper is not mounted by story preparation or any chat screen.
 No builds, tests, workflow runs, or merges were performed.
 
 
