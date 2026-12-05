@@ -110,9 +110,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!result.canceled && result.assets?.[0]) {
-        const previousUri = avatarUri;
         setAvatarUri(result.assets[0].uri);
-        
       }
     } catch (error) {
       console.error('Error picking avatar:', error);
@@ -121,6 +119,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
 
+  const saveCharacter = async () => {
     // Validation
     if (!name.trim()) {
       Alert.alert('Validation Error', 'Character name is required');
@@ -295,13 +294,14 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Image source={{ uri: avatarUri }} style={styles.avatar} />
                   ) : (
                     <View style={styles.avatarPlaceholder}>
-                      
+                      <IconButton icon="camera" size={32} />
+                      <Paragraph style={styles.avatarText}>Tap to add avatar</Paragraph>
                     </View>
                   )}
                 </TouchableOpacity>
                 {avatarUri && (
                   <TouchableOpacity 
-                    onPress={showImageSourceChoice}
+                    onPress={pickAvatarFromGallery}
                     style={styles.changeAvatarButton}
                   >
                     <Paragraph style={styles.changeAvatarText}>Change Avatar</Paragraph>
