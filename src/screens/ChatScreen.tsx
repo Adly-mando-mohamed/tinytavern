@@ -37,6 +37,7 @@ import { ConversationSearchBrowser } from '../components/ConversationSearchBrows
 import {
   buildConversationSearchUrl,
   ConversationSearchPageMessage,
+  parseSafePublicHttpsUrl,
 } from '../services/conversationSearchBrowser';
 import {
   evaluateConversationSearchCandidates,
@@ -90,6 +91,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const searchQueryRef = useRef('');
   const searchStageRef = useRef<'idle' | 'searching' | 'reading' | 'done'>('idle');
   const searchCandidateRef = useRef<{ title: string; url: string; hostname: string; snippet: string } | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
@@ -309,6 +311,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     searchRequestRef.current += 1;
     searchStageRef.current = 'idle';
     searchCandidateRef.current = null;
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = null;
     searchCharacterRef.current = null;
     setConversationSearch(null);
   };
@@ -322,10 +326,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       requestId !== searchRequestRef.current ||
       searchCharacterRef.current !== characterId ||
       searchStageRef.current === 'done' ||
-      characterLoadRequestRef.current < 0
+      selectedCharacter?.id !== characterId
     ) return;
 
     searchStageRef.current = 'done';
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = null;
     const message: Message = {
       id: `search_${requestId}_${Date.now()}`,
       role: 'assistant',
@@ -358,8 +364,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       searchCharacterRef.current !== characterId ||
       selectedCharacter?.id !== characterId
     ) return;
+    const parsedPageUrl = parseSafePublicHttpsUrl(pageUrl);
+    if (!parsedPageUrl) return;
 
     if (message.type === 'search_results') {
+      if (parsedPageUrl.hostname.toLowerCase() !== 'html.duckduckgo.com') return;
       if (searchStageRef.current !== 'searching') return;
       const evaluation = evaluateConversationSearchCandidates(searchQueryRef.current, message.results);
       const best = evaluation.results
@@ -371,9 +380,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           characterId,
           'دورت في نتائج البحث المتاحة، لكن ملقتش نتيجة واضحة أقدر أعتمد عليها. ممكن تعيد صياغة السؤال؟'
         );
-        setConversationSearch(current => current?.requestId === requestId
-          ? { ...current, status: 'failed' }
-          : current);
         return;
       }
 
@@ -397,7 +403,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
     if (message.type === 'article_content' && searchStageRef.current === 'reading') {
       const candidate = searchCandidateRef.current;
-      if (!candidate) return;
+      if (!candidate || parsedPageUrl.hostname.toLowerCase() !== candidate.hostname.toLowerCase()) return;
       const excerpt = makeTransientReferenceExcerpt(message.text) || candidate.snippet;
       const content = excerpt
         ? `لقيت المعلومة دي في صفحة بعنوان: ${candidate.title}\n\n${excerpt}\n\nالمصدر: ${candidate.hostname}`
@@ -428,6 +434,14 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     searchQueryRef.current = intent.query;
     searchStageRef.current = 'searching';
     searchCandidateRef.current = null;
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = setTimeout(() => {
+      const candidate = searchCandidateRef.current;
+      const fallback = candidate?.snippet
+        ? `ملخص النتيجة المتاحة: ${candidate.snippet}\n\nالمصدر: ${candidate.hostname}`
+        : 'البحث اتأخر ومقدرتش أستخرج نتيجة. تقدر تعيد المحاولة أو تسألني بصياغة مختلفة.';
+      void appendConversationSearchMessage(requestId, characterId, fallback);
+    }, 20000);
     setConversationSearch({
       requestId,
       initialUrl,
@@ -1310,7 +1324,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     ? `المصدر: ${conversationSearch.hostname || 'موقع عام'}`
                     : 'البحث لم يعثر على محتوى مناسب.'}
             </Paragraph>
-            <Button compact onPress={cancelConversationSearch}>إلغاء</Button>
+            {conversationSearch.status !== 'complete' && <Button compact onPress={cancelConversationSearch}>إلغاء</Button>}
           </View>
           {conversationSearch.title ? (
             <Paragraph style={styles.conversationSearchSource}>{conversationSearch.title}</Paragraph>
