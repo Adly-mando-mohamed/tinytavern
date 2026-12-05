@@ -633,6 +633,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   content,
                   editingMessage.attachments
                 );
+                Alert.alert('تم إرسال التصحيح للمراجعة', 'النسخة المعدلة هتفضل غير مستخدمة لحد ما تعتمدها من قسم «مقترحات تحتاج مراجعة».');
               } else {
                 await ReplyFactoryService.addReply(
                   originalPrompt,
