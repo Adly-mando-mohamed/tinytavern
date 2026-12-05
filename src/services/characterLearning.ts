@@ -184,27 +184,6 @@ export class CharacterLearningService {
     }
   }
 
-  static async cleanupUnreferencedAttachments(): Promise<void> {
-    const documentDirectory = FileSystem.documentDirectory;
-    if (!documentDirectory) return;
-    const root = documentDirectory + 'character_learning/';
-    try {
-      const rootInfo = await FileSystem.getInfoAsync(root);
-      if (!rootInfo.exists || !rootInfo.isDirectory) return;
-      const folders = await FileSystem.readDirectoryAsync(root);
-      for (const folder of folders) {
-        try {
-          await FileReferenceStorage.deleteUnreferencedDirectChildren(root + folder + '/');
-        } catch (error) {
-          // A failed scan or filesystem operation must not trigger forced deletion.
-          console.warn('Learning media sweep was skipped:', error);
-        }
-      }
-    } catch (error) {
-      console.warn('Learning media sweep could not inspect its root:', error);
-    }
-  }
-
   static async saveCorrection(
     characterId: string,
     prompt: string,
