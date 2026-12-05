@@ -296,10 +296,11 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
 
   useEffect(() => {
     if (!book?.story || !searchUrl) return;
+    const intention = book.story.intention;
     const timeout = setTimeout(() => {
       if (completedRef.current) return;
       setErrorText('البحث أخد وقت أطول من اللازم؛ بنكمّل بالمحتوى المحلي بدل ما نوقف القصة.');
-      finishPreparation(StoryResearchService.extractHints(book.story.intention), 'local');
+      finishPreparation(StoryResearchService.extractHints(intention), 'local');
     }, 20000);
     return () => clearTimeout(timeout);
   }, [book, searchUrl]);
