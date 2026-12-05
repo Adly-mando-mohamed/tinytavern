@@ -113,7 +113,6 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
-        const previousUri = coverUri;
         setCoverUri(result.assets[0].uri);
       }
     } catch (error) {
