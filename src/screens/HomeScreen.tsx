@@ -138,13 +138,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.bookCoverPortrait}
                 resizeMode="cover"
               />
-            ) : item.story?.seedImageUri ? (
-              <Image
-                source={{ uri: item.story.seedImageUri }}
-                style={styles.bookCoverPortrait}
-                resizeMode="cover"
-                accessibilityLabel={`الصورة المرجعية لقصة ${item.title}`}
-              />
             ) : item.cover === 'default_book_asset' ? (
               <Image
                 source={require('../../assets/default.png')}
