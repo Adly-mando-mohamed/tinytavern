@@ -136,3 +136,14 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Terminate the app after a successful media copy but before book metadata persistence; record any orphaned staged file. Automatic startup sweeping is intentionally not enabled until a durable staging journal can distinguish abandoned files from media belonging to an in-flight operation.
 - Confirm imports still preserve the original character-card `first_mes` as legacy `first_page`, and that imported books do not receive story-mode metadata implicitly.
 - These checks remain pending. The changes were reviewed statically only; no build, automated tests, runtime, or device verification was performed.
+
+### Concurrent edits, imports, and story-preparation attempt checks
+
+- While a cover is being copied for BookEdit, import another book and create a new story; confirm all book records survive and the edit applies only to its target book.
+- Open two preparation attempts for the same story from separate navigation flows; confirm only the first compare-and-swap claim succeeds and the stale screen cannot replace the winning attempt ID.
+- Leave the preparation screen while its start claim is queued; confirm the claim is retired as `needs_help` rather than remaining stuck in `researching`.
+- Trigger two retries close together; confirm only one expected-attempt transition succeeds and the losing retry does not overwrite the winner.
+- During preparation, edit title/card/cover; confirm story intention, attempt ID, preparation status, opening scene, and continuity state remain intact.
+- Delete the book while a cover copy is in flight; confirm the later metadata update fails and the copied cover is deleted only if unreferenced.
+- Save multiple generated illustrations concurrently; confirm each file has a unique path and every gallery metadata append preserves prior entries.
+- These checks remain pending. Changes were reviewed statically only; no build, automated tests, runtime, or device verification was performed.
