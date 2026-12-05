@@ -32,9 +32,10 @@ import { StoryPreparationService } from '../services/storyPreparation';
 
 interface Props {
   navigation: any;
+  route?: { params?: { bookId?: string } };
 }
 
-export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
+export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -110,20 +111,35 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const loadSelectedBook = async () => {
     try {
       const savedSettings = await StorageService.getSettings();
-      if (savedSettings?.selectedBook) {
-        const book = await BookStorageService.getBookById(savedSettings.selectedBook);
-        if (book) {
-          setSelectedBook(book);
-          return;
-        }
+      const explicitBookId = route?.params?.bookId;
+      const requestedBookId = explicitBookId || savedSettings?.selectedBook;
+      let book = requestedBookId ? await BookStorageService.getBookById(requestedBookId) : null;
+
+      // An explicit route target must never silently open a different book.
+      if (!book && explicitBookId) {
+        setSelectedBook(null);
+        return;
       }
-      const allBooks = await BookStorageService.getAllBooks();
-      if (allBooks.length > 0) {
-        setSelectedBook(allBooks[0]);
-        if (savedSettings) {
-          await StorageService.saveSettings({ ...savedSettings, selectedBook: allBooks[0].id });
-        }
+
+      if (!book) {
+        const allBooks = await BookStorageService.getAllBooks();
+        book = allBooks[0] || null;
       }
+      if (!book) {
+        setSelectedBook(null);
+        return;
+      }
+
+      if (book.story && book.story.status !== 'ready') {
+        navigation.replace('BookDetail', { bookId: book.id });
+        return;
+      }
+
+      setSelectedBook(book);
+      await StorageService.saveSettings({
+        ...(savedSettings || {}),
+        selectedBook: book.id,
+      });
     } catch (error) {
       console.error('Error loading selected book:', error);
     }
