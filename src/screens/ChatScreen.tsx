@@ -358,6 +358,47 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  const appendSupportCategoryReply = async (
+    requestId: number,
+    characterId: string,
+    category: ConversationSupportCategory,
+    fallback: string,
+    sourceHostname?: string
+  ) => {
+    const triggerByCategory: Record<ConversationSupportCategory, string> = {
+      stress: 'قلقان',
+      sadness: 'متضايق',
+      anger: 'متضايق',
+      confusion: 'مش عارف',
+      loneliness: 'حاسس بالوحدة',
+      encouragement: 'محتاج تشجيع',
+    };
+    const character = selectedCharacter;
+    if (!character || character.id !== characterId) return;
+
+    const match = await ReplyFactoryService.findReply(
+      characterId,
+      triggerByCategory[category],
+      character.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
+    );
+    if (requestId !== searchRequestRef.current || selectedCharacter?.id !== characterId) return;
+
+    const response = match
+      ? replaceCharacterVariables(
+          match.reply.text,
+          character.name,
+          userProfileRef.current?.name || 'User',
+          character.card.data.botGender || 'female',
+          character.card.data.userAddressGender || 'neutral'
+        )
+      : fallback;
+    await appendConversationSearchMessage(
+      requestId,
+      characterId,
+      response + (match && sourceHostname ? `\\n\\nالمصدر: ${sourceHostname}` : '')
+    );
+  };
+
   const handleConversationSearchPageMessage = (
     requestId: number,
     characterId: string,
@@ -382,28 +423,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!best) {
         const supportCategory = searchSupportCategoryRef.current;
         if (supportCategory) {
-          const triggerByCategory: Record<ConversationSupportCategory, string> = {
-            stress: 'قلقان', sadness: 'متضايق', anger: 'متضايق',
-            confusion: 'مش عارف', loneliness: 'حاسس بالوحدة',
-            encouragement: 'محتاج تشجيع',
-          };
-          void ReplyFactoryService.findReply(
-            characterId,
-            triggerByCategory[supportCategory],
-            selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
-          ).then(match => appendConversationSearchMessage(
+          void appendSupportCategoryReply(
             requestId,
             characterId,
-            match
-              ? replaceCharacterVariables(
-                  match.reply.text,
-                  selectedCharacter?.name || '',
-                  userProfileRef.current?.name || 'User',
-                  selectedCharacter?.card.data.botGender || 'female',
-                  selectedCharacter?.card.data.userAddressGender || 'neutral'
-                )
-              : 'مش لاقية مرجع عام واضح، ومش عايزة أفترض تفاصيل مش متأكدة منها. تحب تحكيلي أكتر؟'
-          ));
+            supportCategory,
+            'مش لاقية مرجع عام واضح، ومش عايزة أفترض تفاصيل مش متأكدة منها. تحب تحكيلي أكتر؟'
+          );
         } else {
           void appendConversationSearchMessage(
             requestId,
@@ -442,37 +467,21 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         const hasGuidanceSignal = Boolean(safePageText) &&
           containsRelevantConversationSupportGuidance(supportCategory, safePageText);
         void (async () => {
-          const triggerByCategory: Record<ConversationSupportCategory, string> = {
-            stress: 'قلقان',
-            sadness: 'متضايق',
-            anger: 'متضايق',
-            confusion: 'مش عارف',
-            loneliness: 'حاسس بالوحدة',
-            encouragement: 'محتاج تشجيع',
-          };
-          const style = selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy';
-          const match = hasGuidanceSignal
-            ? await ReplyFactoryService.findReply(
-                characterId,
-                triggerByCategory[supportCategory],
-                style
-              )
-            : null;
-          if (requestId !== searchRequestRef.current || selectedCharacter?.id !== characterId) return;
-          const response = match
-            ? replaceCharacterVariables(
-                match.reply.text,
-                selectedCharacter?.name || '',
-                userProfileRef.current?.name || 'User',
-                selectedCharacter?.card.data.botGender || 'female',
-                selectedCharacter?.card.data.userAddressGender || 'neutral'
-              )
-            : 'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟';
-          await appendConversationSearchMessage(
-            requestId,
-            characterId,
-            response + (hasGuidanceSignal ? `\n\nالمصدر: ${candidate.hostname}` : '')
-          );
+          if (hasGuidanceSignal) {
+            await appendSupportCategoryReply(
+              requestId,
+              characterId,
+              supportCategory,
+              'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟',
+              candidate.hostname
+            );
+          } else {
+            await appendConversationSearchMessage(
+              requestId,
+              characterId,
+              'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟'
+            );
+          }
         })();
         return;
       }
@@ -514,28 +523,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     searchTimeoutRef.current = setTimeout(() => {
       const supportCategory = searchSupportCategoryRef.current;
       if (supportCategory) {
-        const triggerByCategory: Record<ConversationSupportCategory, string> = {
-          stress: 'قلقان', sadness: 'متضايق', anger: 'متضايق',
-          confusion: 'مش عارف', loneliness: 'حاسس بالوحدة',
-          encouragement: 'محتاج تشجيع',
-        };
-        void ReplyFactoryService.findReply(
-          characterId,
-          triggerByCategory[supportCategory],
-          selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
-        ).then(match => appendConversationSearchMessage(
+        void appendSupportCategoryReply(
           requestId,
           characterId,
-          match
-            ? replaceCharacterVariables(
-                match.reply.text,
-                selectedCharacter?.name || '',
-                userProfileRef.current?.name || 'User',
-                selectedCharacter?.card.data.botGender || 'female',
-                selectedCharacter?.card.data.userAddressGender || 'neutral'
-              )
-            : 'البحث اتأخر، ومش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟'
-        ));
+          supportCategory,
+          'البحث اتأخر، ومش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟'
+        );
         return;
       }
       const candidate = searchCandidateRef.current;
