@@ -182,6 +182,7 @@ export class CharacterLearningService {
       const existingIndex = replies.findIndex(item => item.normalizedPrompt === normalizedPrompt);
       const now = new Date().toISOString();
       const existing = existingIndex >= 0 ? replies[existingIndex] : undefined;
+      const previousAttachments = existing?.attachments || [];
       const corrected: CharacterLearnedReply = {
         id: existing?.id || ('learned_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
         prompt: prompt.trim(),
@@ -198,6 +199,7 @@ export class CharacterLearningService {
       else replies.unshift(corrected);
 
       await AsyncStorage.setItem(this.key(characterId), JSON.stringify(replies));
+      await this.discardAttachmentsIfUnreferenced(previousAttachments);
     });
   }
 
