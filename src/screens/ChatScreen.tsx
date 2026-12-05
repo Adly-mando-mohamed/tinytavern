@@ -79,6 +79,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const requestId = ++characterLoadRequestRef.current;
     setLoading(false);
     setMessages([]);
+    setInputText('');
+    setImageViewerVisible(false);
+    setSelectedAvatarUri(null);
+    setSelectedAvatarName(null);
     setUnknownPrompt(null);
     setTeachingMessageId(null);
     setTeachingResponse('');
