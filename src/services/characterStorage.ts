@@ -11,7 +11,7 @@ export class CharacterStorageService {
   private static writeQueue: Promise<void> = Promise.resolve();
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.writeQueue.then(operation, operation);
+    const result = this.writeQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
     this.writeQueue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -82,7 +82,7 @@ export class CharacterStorageService {
   private static async deleteAvatarIfUnreferenced(uri: string, characters: StoredCharacter[]): Promise<void> {
     if (!this.ownsAvatar(uri) || characters.some(char => char.avatar === uri)) return;
     try {
-      await FileReferenceStorage.deleteIfUnreferenced(uri, CHARACTER_IMAGES_DIR);
+      await FileReferenceStorage.deleteIfUnreferencedLocked(uri, CHARACTER_IMAGES_DIR);
     } catch (error) {
       // Keep the avatar if cross-feature reference scanning fails.
       console.warn('Character avatar cleanup was skipped:', error);
