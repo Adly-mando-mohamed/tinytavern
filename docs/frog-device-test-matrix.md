@@ -43,7 +43,7 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Storage | AsyncStorage settings/messages/profile; separate book covers and story seed images | Versioned optional story metadata and app-owned seed-image directory added | Pending |
 | Import rollback | PNG/card/book parsing, file copy and rollback on failure | Best-effort rollback paths exist; failure cases need testing | Pending |
 | Animated media | GIF build flag; APNG and Animated WebP rendering | GIF packaging configured; device rendering not proven; APNG/WebP unverified | Pending |
-| RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Not proven; inspect physical left/right styles and verify on device | Pending |
+| RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Static review found no explicit app-wide I18nManager policy; story-specific Arabic text direction improved; legacy physical left/right margins and row layouts remain | Pending |
 | Android packaging | Android 16, ARM64-only APK, embedded JS bundle, localhost network policy | CI workflow validates ARM64 and embedded bundle when build completes | Pending |
 | Privacy | No API-key logging, no LLM network traffic, character memory separation | LLM paths disabled in current build; verify runtime network behavior | Pending |
 
@@ -60,7 +60,8 @@ Current integration scope: preserve every existing screen and stored feature whi
 - Install the generated APK on an ARM64 Android 16 device and confirm package `com.virkill.tinytavern`.
 - Confirm launch, every navigation route, modal, menu, tab, and bottom-navigation item.
 - Confirm edge-to-edge status/navigation bars do not cover content; test top/bottom safe areas, gesture navigation, three-button navigation, keyboard open/close, and screen rotation behavior.
-- Test Arabic/RTL layout and directional icons/spacing.
+- Test Arabic/RTL layout and directional icons/spacing on a narrow device; verify story preparation/status/candidate text, BookChat controls, legacy imported-book layouts, and both device RTL/LTR locales.
+- Verify TalkBack labels for tappable book/character cards, back/cancel controls, message menus, and image actions; confirm minimum touch targets and readable long Arabic content.
 - In story mode, verify that a new scene explicitly carries forward the previous unresolved hook, and that clear stop/discomfort/distance/touch-boundary wording from either participant is handled as refusal without romantic escalation.
 - Delete either side of a generated story turn and confirm the paired choice/scene is removed and the next continuation follows the last surviving turn; edit an earlier user choice and confirm continuity is rebuilt from the saved per-book history.
 - Test image picker and Gallery media permissions on Android 13+ and Android 16.
