@@ -792,20 +792,79 @@ The existing story-related application path is the Books / BookChat experience, 
 - Treat adult consensual text-story support as a core story-mode requirement for clearly adult characters. Keep explicit sexual imagery excluded from automatic scene-image search; scene images remain contextual and non-explicit.
 - The implementation sequence is: map existing BookChat state/storage and all legacy image/model callers; design compatible scene/context state; implement local story progression and continuation; connect optional browser research; connect optional browser-based context image retrieval while preserving local illustration assets; then review privacy, cancellation, boundaries, and legacy compatibility. No build or tests are authorized by this design direction.
 
-### User input contract — image plus one short intention
+### User input contract — create a story from an image and a short intention
 
-- The user-facing story-creation input is intentionally minimal: the user supplies **one image and one short sentence** expressing the desired story direction, mood, genre, or next development. The user is not expected to write scenes, dialogue, outlines, character actions, or detailed prompts.
-- Treat that image and sentence as the story-start brief (or, during an existing story, as a concise direction for the next development). The story engine owns planning and execution: establish a scene direction, select compatible authored material, compose the narrative beat and dialogue, preserve continuity, and optionally seek relevant browser material and a suitable non-explicit scene image.
-- Do not expose the legacy free-form “What happens next?” story-writing workflow as the primary interaction. Replace it with a compact image attachment/preview plus a short intention field and a single start/continue action. The same input contract applies when the user wants to redirect an ongoing story.
-- Preserve the supplied image as a user-owned story reference/attachment using the existing safe file-reference and per-book message storage rules. Do not silently overwrite it, treat it as generated artwork, or delete it when an unrelated story message is edited or removed.
-- **No-AI image limitation:** because this product explicitly excludes AI models and image-recognition APIs, the app cannot reliably understand arbitrary visual details in an uploaded image. The image can be retained and shown as the visual starting reference, while the short sentence, selected book metadata, and approved local rules determine the story direction. Do not claim that the app recognized people, objects, actions, or relationships in the image. If those details are essential but not stated, use a conservative generic interpretation rather than inventing them or demanding a long description.
-- The story engine must not require additional user-authored story text after receiving the image and short intention. If local rules and approved content cannot support a safe, coherent next beat, it should state that the current direction is not supported yet and offer a small, clearly bounded alternative; it must not fabricate a confident continuation.
-- The first-page content and existing book history remain part of continuity. For a new story, use the selected book's established premise/characters plus the image and sentence; for an ongoing story, use the current story's own bounded state and the new image/sentence without importing another book's history.
-- Acceptance scenarios: image + “ابدأ قصة رومانسية فيها شوق” starts a locally supported romantic opening; image + “كمّل المشهد بتوتر ومواجهة” redirects the active scene while preserving established facts; image + an ambiguous sentence does not cause fabricated visual recognition; no image or no intention prevents accidental story generation; and an unsupported request produces a safe, honest fallback without asking the user to write the scene.
+The image and short sentence belong to the **story-creation form before the story is saved**. They are not a message sent to Frog inside BookChat, and they are not the ordinary mechanism for steering every later scene.
+
+#### Creation flow
+
+1. The user opens the existing Books creation path and chooses to create a new story.
+2. The creation form offers one image picker/preview and one short intention field. The sentence expresses the desired story direction, theme, mood, or premise. The user is not asked to write a plot, scene, dialogue, character actions, or a long prompt.
+3. The user presses **Save**. This creates one persistent book/story record and stores the short intention plus a durable reference to the selected image.
+4. Saving starts story preparation for that record. The app moves through explicit preparation states and performs any permitted browser research, selects relevant story material, and composes an original opening scene.
+5. The first scene is saved against that same story record before the user enters BookChat. The user then opens the story and finds the opening scene ready to read and respond to.
+6. Opening or reopening BookChat must load the already-saved opening scene. It must not repeat research or generate a duplicate first scene merely because the screen was reopened.
+
+The short intention is a **brief for the story engine**, not dialogue, narration, or a line to echo. The opening scene must be newly composed from relevant story ideas and the supported context; it must not simply repeat, lightly rephrase, or present the user's sentence as the first scene.
+
+#### Research and composition
+
+- Research is performed after Save and before the first BookChat entry. Search for public stories, situations, dialogue patterns, themes, and other material relevant to the brief, using only the ordinary visible browser workflow defined in Sections 5–6. There is no Search API, image API, model, AI service, SDK, key, paid endpoint, or hidden search endpoint.
+- Use research to identify high-level narrative ingredients and relevant ideas, not to copy protected passages or reproduce another author's story. Compose a distinct opening using the approved local deterministic rules and the selected story's own metadata.
+- The supplied image is stored as a user-owned visual reference. Since the product has no vision model or image-recognition API, the app must not claim it has identified the image's people, objects, actions, or relationships. The short intention and available book metadata guide research and composition; the image remains available as a visual reference and must not be treated as machine-understood evidence.
+- Research results and fetched page contents remain transient. Persist only the user's own brief and image reference, the app-authored opening scene, and the minimum provenance/status metadata required to explain and resume preparation. Do not persist copied web pages or scraped story passages as a knowledge library.
+- If research is unavailable, blocked, canceled, or produces no suitable material, do not claim that research succeeded. Follow the explicit fallback rules below and retain the user's saved draft so preparation can be retried.
+
+#### Preparation state and idempotency
+
+Each newly created story needs an additive, per-story preparation record with explicit states such as `draft`, `researching`, `ready`, and `needs_help`. The design must also define cancellation and retry/resume behavior.
+
+- Save the story record and its image/brief durably before starting asynchronous research, so navigation changes or app interruption do not lose the user's input.
+- A preparation attempt must be associated with the story ID and a stable attempt/version identifier. Reopening the screen, retrying after a completed attempt, or receiving a repeated completion callback must not append a second opening scene.
+- Transition to `ready` only after the opening scene has been durably saved and can be loaded by BookChat.
+- If preparation fails, is canceled, goes offline, or reaches a blocked/unsupported page, retain the story and its brief, mark it `needs_help`, and expose a clear retry/resume path. Do not silently discard the story or fabricate research results.
+- Cancellation must stop further navigation and prevent a late result from a canceled/stale attempt from overwriting a newer attempt.
+- The user should not enter the normal BookChat interaction until the opening scene is ready. A preparation view/status may show progress and allow cancel/retry without exposing the story brief as a bot message.
+
+#### Storage and legacy compatibility
+
+- Reuse the existing Books / BookEdit / BookChat flow and the existing per-book message-history scope. Do not create a parallel story application, independent story list, or separate chat transcript.
+- Keep the existing `BookCard.data.first_page` meaning intact for imported and legacy books. It maps from imported character-card `first_mes` and is currently used by BookChat to seed an empty history. Do not overwrite it with the user's intention, the seed image, or a generated opening.
+- Represent the new creation brief and preparation lifecycle through additive, versioned optional metadata on the existing stored-book record (or an equally non-destructive extension justified by the implementation audit). Keep the seed image reference distinct from the existing book cover and from generated scene illustrations; do not repurpose or overwrite `cover`.
+- For a newly created story, BookChat should prefer the persisted generated opening scene when the new story-preparation metadata says it is ready. For imported and legacy books without that metadata, preserve the current `first_page` fallback exactly.
+- Store the opening scene in the existing per-book message history or a compatible per-book scene field, with a single authoritative source and explicit migration/precedence rules. Never store both as independent first messages that can be rendered twice.
+- Use the existing safe file-reference protections for the seed image. Editing/deleting a story, replacing its seed image, deleting a message, or cleaning up a generated image must not delete a file still referenced by another book, message, or feature.
+- The existing BookEdit screen currently requires title, description, author, scenario, and first-page text, and uses the cover picker for the cover. The implementation must adapt the existing creation path so a new story can be created from the requested image plus short intention without making the user author the scene or fill unrelated narrative fields. Any required legacy fields need safe app-generated/default values or a compatibility mapping; they must not be confused with the user's short intention or the generated opening.
+- Editing an existing/imported book must remain distinct from creating a new image-and-intention story. Do not silently reinterpret an imported book's existing cover or first page as a new story brief.
+
+#### Continuing the story after the opening
+
+After the first scene is ready, the user continues through the ordinary BookChat interaction: responding naturally to the characters and events. The story engine—not the user—plans and composes subsequent scenes from the current story's bounded state and relevant local/researched material. Do not require the user to attach a new image and sentence for every turn. Any later direction-setting feature would be a separate, explicit product decision and must not be assumed by this contract.
+
+#### Acceptance scenarios — design only
+
+| Scenario | Expected behavior |
+|---|---|
+| User selects an image, enters “ابدأ قصة رومانسية فيها شوق”, and presses Save | One story record is saved; preparation starts; an original relevant opening is composed and saved before BookChat opens |
+| User opens the prepared story | The saved opening appears once; no repeated research or duplicate first scene |
+| User reopens BookChat or the app after preparation | The same saved opening and per-story history load |
+| User's sentence is “عايز مغامرة في مكان غامض” | The opening develops a relevant scene; it does not display the sentence as the scene or merely paraphrase it |
+| The image contains details not described by the sentence | The app keeps the image as a reference but does not claim visual recognition or invent image contents |
+| Research is offline, blocked, canceled, or yields no suitable source | The brief remains saved; status becomes `needs_help`; retry is available; no false research claim is shown |
+| A retry or late callback occurs after a successful attempt | The existing opening remains authoritative; no duplicate scene is appended |
+| A legacy imported book has a populated `first_page` and no new story metadata | Its existing first page and history continue to work unchanged |
+| User creates a new story without an image or without an intention | Save/start is prevented with a clear explanation; no accidental story is generated |
+| User enters BookChat before preparation is ready | The app keeps the user in the preparation/retry state rather than showing an empty or fabricated story |
+
+These are design acceptance criteria, not implementation, build, or test results.
 
 ### Current implementation baseline — static review
 
 - `App.tsx` registers `Books`, `BookDetail`, `BookChat`, and `BookEdit`; there is no separate dedicated `StoryScreen` route in the reviewed navigation file.
+- The current creation route is `BookManagementScreen.createNewBook()` → `BookEdit` with `bookId: null`; `BookEditScreen.saveBook()` then calls `BookStorageService.createBook()`. There is no separate story-creation screen or story-preparation workflow in the reviewed route.
+- The current `BookEditScreen` creation form requires title, description, author, scenario, and a manually authored `first_page`. Its image picker is a book-cover picker, and the selected image is persisted through `BookStorageService.saveBookCover()` into the existing cover field. This does not yet implement the approved image-plus-intention story-creation contract.
+- `StoredBook` currently contains only `id`, `title`, `card`, optional `cover`, `createdAt`, and `updatedAt`. `BookStorageService.readBooks()` spreads existing records and revives dates; `createBook()` appends a new record; `updateBook()` spreads existing fields before applying updates. An additive optional story-preparation field is therefore a plausible compatibility direction, but its exact schema, validation, image ownership, and migration rules still require design before code changes.
+- `BookStorageService.convertCharacterCardToBookCard()` maps imported character-card `first_mes` to `BookCard.data.first_page`. `BookChatScreen.loadMessagesWithFirstPage()` currently seeds an empty per-book message history from that `first_page`. Preserve this legacy behavior for records without new story-preparation metadata; do not overwrite imported first-page content.
 - `BookChatScreen.continueStory` is a pause stub, wired to the send/submit controls. It does not currently continue a story or call a story-generation engine.
 - `BookChatScreen` loads a book's first page into the existing message history and persists that history through `StorageService` using the selected book ID as the message-store scope. Book records are stored under the existing `stored_books` key; book covers live in the app's private `book_images/` directory.
 - The existing book illustration path is active in the UI and imports `ImageGenerationService`; it checks the configured image generator and opens `IllustrationGenerationModal`. The modal's manual generation action calls the configured image-generation endpoint, while its “AI Suggestion” action calls OpenRouter or Ollama to turn story text into an image prompt. Both are legacy external-service paths, not browser image search.
