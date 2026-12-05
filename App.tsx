@@ -30,8 +30,6 @@ import { StoryPreparationScreen } from './src/screens/StoryPreparationScreen';
 // Import gallery screens
 import { GalleryScreen } from './src/screens/GalleryScreen';
 
-// Import character cards browser screens
-
 import { BottomNavBar } from './src/components/BottomNavBar';
 
 const Stack = createNativeStackNavigator<any>();
@@ -72,7 +70,6 @@ export default function App() {
     'Gallery',
     'Profile',
     'BookDetail',
-    'CharacterDetail',
     'CharacterDetail'
   ];
 
