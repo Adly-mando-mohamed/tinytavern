@@ -221,7 +221,6 @@ export class CharacterLearningService {
 
       await AsyncStorage.setItem(this.key(characterId), JSON.stringify(replies));
       await this.discardAttachmentsIfUnreferenced(previousAttachments);
-      await this.cleanupUnreferencedAttachments();
     });
   }
 
