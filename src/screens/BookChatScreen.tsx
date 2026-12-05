@@ -868,7 +868,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   setMenuVisible(false);
                   navigation.navigate('Settings');
                 }}
-                title="Providers"
+                title="Settings"
                 leadingIcon="cog"
               />
               <Menu.Item
