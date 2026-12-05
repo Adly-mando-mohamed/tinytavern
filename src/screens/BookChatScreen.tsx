@@ -224,11 +224,9 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   updatedAt: new Date().toISOString(),
                 } : undefined,
               });
-              const nextRequestId = ++bookLoadRequestRef.current;
               setSelectedBook(resetBook);
               setMessages([]);
               setCurrentPage(1);
-              await loadMessagesWithFirstPage(resetBook, nextRequestId);
             } catch (error) {
               Alert.alert('Unable to restart story', error instanceof Error ? error.message : 'The story could not be cleared.');
             }
