@@ -86,9 +86,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             placeholder="https://your-character-library.example"
             disabled={loading}
           />
-          <Button mode="contained" onPress={saveSettings} disabled={loading} style={styles.saveButton}>
-            Save Settings
-          </Button>
         </Card.Content>
       </Card>
       <Card style={styles.card}>
@@ -106,6 +103,11 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </Paragraph>
         </Card.Content>
       </Card>
+      <View style={styles.saveAllContainer}>
+        <Button mode="contained" onPress={saveSettings} disabled={loading} style={styles.saveButton}>
+          Save Settings
+        </Button>
+      </View>
     </SafeAreaView>
   );
 };
@@ -147,6 +149,7 @@ const styles = StyleSheet.create({
   },
   input: { marginBottom: 16 },
   saveButton: { marginTop: 8 },
+  saveAllContainer: { marginHorizontal: 16, marginBottom: 16 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { flex: 1, color: BookColors.onSurface, fontFamily: BookTypography.serif },
   privacyNote: { marginTop: 8, color: BookColors.onSurfaceVariant, fontSize: 12, lineHeight: 18 },
