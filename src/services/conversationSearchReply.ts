@@ -1,4 +1,4 @@
-import { ConversationSupportCategory } from './conversationSupportIntent';
+import type { ConversationSupportCategory } from './conversationSupportIntent';
 
 export interface ConversationSearchReplyInput {
   userMessage: string;
@@ -59,7 +59,7 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
   const hostname = clean(input.hostname, 120);
   const excerpt = clean(input.excerpt, 900);
   const question = clean(input.userMessage, 240);
-  const source = hostname ? `\\n\\nالمصدر: ${hostname}` : '';
+  const source = hostname ? `\n\nالمصدر: ${hostname}` : '';
   const reference = excerpt
     ? `راجعت صفحة "${title || 'المرجع'}"، ودي الخلاصة اللي قدرت أستخرجها: ${excerpt}`
     : title
@@ -84,5 +84,5 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
     ? 'وربطت اللي لقيته بسؤالك الحالي بدل ما أديك مقتطف منفصل.'
     : 'دي المعلومة المتاحة من المصدر، ونقدر نفصّلها سوا.';
   const addressedQuestion = question ? `بالنسبة لسؤالك: "${question}"، ` : '';
-  return `${character ? opening : opening} ${addressedQuestion}${reference} ${continuity}${source}`;
+  return `${opening} ${addressedQuestion}${reference} ${continuity}${source}`;
 };
