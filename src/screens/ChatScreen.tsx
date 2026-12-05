@@ -350,6 +350,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setLoading(true);
 
     try {
+      await saveMessages(newMessages, characterId);
       let responseContent = '';
       let responseAttachments: MessageAttachment[] = [];
       let replyScope: 'shared' | 'character' | undefined;
@@ -380,6 +381,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (requestId !== characterLoadRequestRef.current) return;
           if (researchResult) {
             responseContent = buildResearchReply(researchResult, conversationStyle);
+          } else {
+            responseContent = 'حاولت أبحث لك على الإنترنت، لكن مفيش نتيجة موثوقة متاحة دلوقتي. نقدر نكمل من معرفتي المحلية أو نجرب السؤال تاني بعد شوية.';
           }
         }
 
