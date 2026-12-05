@@ -33,7 +33,6 @@ import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { TeachingQuestionBankService } from '../services/teachingQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
-import { prepareManualSearchQuery } from '../services/conversationSearchQuery';
 
 interface Props {
   navigation: any;
@@ -59,9 +58,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [selectedAvatarUri, setSelectedAvatarUri] = useState<string | null>(null);
   const [selectedAvatarName, setSelectedAvatarName] = useState<string | null>(null);
   const [unknownPrompt, setUnknownPrompt] = useState<string | null>(null);
-  const [onlineSearchEnabled, setOnlineSearchEnabled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchQueryApproved, setSearchQueryApproved] = useState(false);
   const [teachingMessageId, setTeachingMessageId] = useState<string | null>(null);
   const [teachingResponse, setTeachingResponse] = useState('');
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
@@ -76,15 +72,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   useEffect(() => {
     loadUserProfile();
-    const loadOnlineSearchPreference = () => {
-      StorageService.getSettings()
-        .then(settings => setOnlineSearchEnabled(settings?.onlineConversationSearch?.enabled === true))
-        .catch(error => console.error('Error loading online search preference:', error));
-    };
-    loadOnlineSearchPreference();
-    const unsubscribe = navigation.addListener?.('focus', loadOnlineSearchPreference);
-    return () => unsubscribe?.();
-  }, [navigation]);
+  }, []);
 
   // Ignore stale asynchronous loads so a fast character switch cannot show another character's chat.
   useEffect(() => {
@@ -96,8 +84,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setSelectedAvatarUri(null);
     setSelectedAvatarName(null);
     setUnknownPrompt(null);
-    setSearchQuery('');
-    setSearchQueryApproved(false);
     setTeachingMessageId(null);
     setTeachingResponse('');
     setTeachingScope(null);
@@ -951,44 +937,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     >
                       حفظ الرد
                     </Button>
-                    {onlineSearchEnabled && (
-                      <View style={styles.inlineSearchPreview}>
-                        <Paragraph style={styles.replyCount}>بحث اختياري — اكتب موضوعًا عامًا بنفسك، ولن نستخدم نص المحادثة تلقائيًا:</Paragraph>
-                        <TextInput
-                          value={searchQuery}
-                          onChangeText={value => { setSearchQuery(value); setSearchQueryApproved(false); }}
-                          placeholder="مثال: تعبيرات مصرية للمواساة"
-                          mode="outlined"
-                          dense
-                          multiline
-                          maxLength={160}
-                          style={styles.inlineTeachingInput}
-                        />
-                        <Paragraph style={styles.replyCount}>المعاينة المحلية: {searchQuery.replace(/\s+/g, ' ').trim() || 'الاستعلام غير جاهز'}</Paragraph>
-                        <Paragraph style={styles.searchPrivacyNote}>راجع النص واحذف أي أسماء أو بيانات شخصية أو تفاصيل خاصة. الموافقة هنا محلية فقط؛ لا يوجد اتصال بمحرك بحث حاليًا ولن يُرسل أي شيء.</Paragraph>
-                        <Button
-                          compact
-                          mode="outlined"
-                          onPress={() => {
-                            const prepared = prepareManualSearchQuery(searchQuery);
-                            if (!prepared.ok) {
-                              Alert.alert('الاستعلام غير صالح', prepared.reason);
-                              setSearchQueryApproved(false);
-                              return;
-                            }
-                            setSearchQuery(prepared.query);
-                            setSearchQueryApproved(true);
-                          }}
-                          disabled={!searchQuery.trim()}
-                          style={styles.inlineTeachingButton}
-                        >
-                          اعتماد المعاينة محليًا
-                        </Button>
-                        {searchQueryApproved && (
-                          <Paragraph style={styles.searchPrivacyNote}>تم اعتماد المعاينة محليًا فقط. لم يتم إرسال الاستعلام أو فتح أي موقع.</Paragraph>
-                        )}
-                      </View>
-                    )}
+
                   </View>
                 )}
               </>
@@ -1432,8 +1381,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  inlineSearchPreview: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: BookColors.primaryLight },
-  searchPrivacyNote: { marginTop: 6, marginBottom: 6, fontSize: 12, lineHeight: 18, color: BookColors.onSurfaceVariant },
   inlineTeachingButton: {
     alignSelf: 'flex-end',
     minHeight: 30,
