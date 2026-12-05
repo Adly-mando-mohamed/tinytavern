@@ -38,6 +38,14 @@ interface Props {
   };
 }
 
+const cleanupGeneratedBookCover = async (uri?: string | null): Promise<void> => {
+  const prefix = FileSystem.documentDirectory ? FileSystem.documentDirectory + 'generated_book_cover_' : '';
+  if (!uri || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
+  try { await FileSystem.deleteAsync(uri, { idempotent: true }); } catch (error) {
+    console.warn('Generated book cover temporary cleanup failed:', error);
+  }
+};
+
 export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const { bookId } = route.params;
   const isEditing = bookId !== null;
@@ -132,7 +140,9 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
+        const previousUri = coverUri;
         setCoverUri(result.assets[0].uri);
+        if (previousUri !== result.assets[0].uri) await cleanupGeneratedBookCover(previousUri);
       }
     } catch (error) {
       console.error('Error picking cover:', error);
@@ -204,7 +214,9 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
         encoding: FileSystem.EncodingType.Base64,
       });
 
+      const previousUri = coverUri;
       setCoverUri(fileUri);
+      if (previousUri !== fileUri) await cleanupGeneratedBookCover(previousUri);
       Alert.alert('Success', 'Book cover generated successfully!');
     } catch (error) {
       console.error('Error generating cover:', error);
@@ -252,6 +264,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const saveBook = async () => {
     if (!validateForm()) return;
 
+    let newlySavedCoverUri: string | undefined;
     try {
       setSaving(true);
 
@@ -277,6 +290,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
         
         if (coverUri && coverUri !== book?.cover) {
           finalCoverUri = await BookStorageService.saveBookCover(bookId, coverUri);
+          newlySavedCoverUri = finalCoverUri;
         }
 
         await BookStorageService.updateBook(bookId, {
@@ -284,6 +298,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
           card: bookCard,
           cover: finalCoverUri || undefined,
         });
+        newlySavedCoverUri = undefined;
+        await cleanupGeneratedBookCover(coverUri);
 
         Alert.alert('Success', 'Book updated successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
@@ -295,6 +311,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
         if (coverUri) {
           const tempBookId = Date.now().toString();
           finalCoverUri = await BookStorageService.saveBookCover(tempBookId, coverUri);
+          newlySavedCoverUri = finalCoverUri;
         }
 
         await BookStorageService.createBook({
@@ -302,14 +319,21 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
           card: bookCard,
           cover: finalCoverUri,
         });
+        newlySavedCoverUri = undefined;
+        await cleanupGeneratedBookCover(coverUri);
 
         Alert.alert('Success', 'Book created successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
         ]);
       }
     } catch (error) {
+      if (newlySavedCoverUri) {
+        try { await BookStorageService.discardBookCoverIfUnreferenced(newlySavedCoverUri); } catch (cleanupError) {
+          console.warn('New book cover rollback failed:', cleanupError);
+        }
+      }
       console.error('Error saving book:', error);
-      Alert.alert('Error', 'Failed to save book');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to save book');
     } finally {
       setSaving(false);
     }
