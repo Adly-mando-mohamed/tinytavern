@@ -13,7 +13,7 @@ const validateSelectedBook = async (settings: AppSettings): Promise<AppSettings>
   const booksJson = await AsyncStorage.getItem(BOOKS_STORAGE_KEY);
   if (!booksJson) return { ...settings, selectedBook: undefined };
   const books: unknown = JSON.parse(booksJson);
-  if (!Array.isArray(books) || !books.some((book: any) => book?.id === settings.selectedBook)) {
+  if (!Array.isArray(books) || !books.some((book: { id?: unknown }) => book?.id === settings.selectedBook)) {
     return { ...settings, selectedBook: undefined };
   }
   return settings;
@@ -80,7 +80,7 @@ export const StorageService = {
         const hasCompleteSettings = !!updates.provider && !!updates.providerSettings &&
           typeof updates.selectedModel === 'string' && typeof updates.systemPrompt === 'string';
         if (!hasCompleteSettings) return null;
-        const initial = updates as AppSettings;
+        const initial = await validateSelectedBook(updates as AppSettings);
         await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(initial));
         return initial;
       }
