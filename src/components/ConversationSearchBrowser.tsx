@@ -7,6 +7,35 @@ import {
   parseSafePublicHttpsUrl,
 } from '../services/conversationSearchBrowser';
 
+// Runs only inside the already allow-listed page. Extracted strings remain untrusted.
+const PAGE_EXTRACTION_SCRIPT = `
+(function () {
+  try {
+    var host = (location.hostname || '').toLowerCase();
+    var send = function (payload) {
+      try { window.ReactNativeWebView.postMessage(JSON.stringify(payload)); } catch (_) {}
+    };
+    if (host === 'html.duckduckgo.com') {
+      var nodes = Array.prototype.slice.call(document.querySelectorAll('.result'));
+      var results = nodes.slice(0, 5).map(function (node) {
+        var link = node.querySelector('a.result__a');
+        var snippet = node.querySelector('.result__snippet');
+        return {
+          title: link ? (link.innerText || link.textContent || '').trim() : '',
+          url: link ? (link.href || '') : '',
+          snippet: snippet ? (snippet.innerText || snippet.textContent || '').trim() : ''
+        };
+      }).filter(function (item) { return item.title && item.url; });
+      send({ type: 'search_results', results: results });
+    } else {
+      var text = document.body ? (document.body.innerText || '') : '';
+      send({ type: 'article_content', text: text.slice(0, 6000) });
+    }
+  } catch (_) {}
+  true;
+})();
+`;
+
 interface Props {
   initialUrl: string;
   selectedResultUrl?: string | null;
