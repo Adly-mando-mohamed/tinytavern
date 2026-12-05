@@ -29,7 +29,6 @@ import { BookStorageService } from '../services/bookStorage';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import ImageGenerationService from '../services/imageGeneration';
 import { StoredBook, BookCard } from '../types';
-import { StoryPreparationService } from '../services/storyPreparation';
 import { BookColors } from '../styles/theme';
 
 interface Props {
@@ -262,12 +261,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
     setSaving(true);
     try {
       const createdStory = await BookStorageService.createStory(storyIntention, storyImageUri);
-      try {
-        await StoryPreparationService.prepare(createdStory.id);
-      } catch (preparationError) {
-        console.warn('Story saved but preparation needs attention:', preparationError);
-      }
-      navigation.replace('BookDetail', { bookId: createdStory.id });
+      navigation.replace('StoryPreparation', { bookId: createdStory.id });
     } catch (error) {
       Alert.alert('تعذر حفظ القصة', error instanceof Error ? error.message : 'القصة ما اتحفظتش. حاول مرة تانية.');
     } finally {
