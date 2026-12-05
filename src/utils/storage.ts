@@ -8,20 +8,76 @@ const DELETED_BOOK_MESSAGES_KEY_PREFIX = 'deleted_book_messages_';
 const USER_PROFILE_KEY = 'user_profile';
 
 let messageWriteQueue: Promise<void> = Promise.resolve();
+let settingsWriteQueue: Promise<void> = Promise.resolve();
 const enqueueMessageWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
   const result = messageWriteQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
   messageWriteQueue = result.then(() => undefined, () => undefined);
   return result;
 };
+const enqueueSettingsWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
+  const result = settingsWriteQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
+  settingsWriteQueue = result.then(() => undefined, () => undefined);
+  return result;
+};
+
+const readSettingsValue = async (): Promise<AppSettings | null> => {
+  const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+  if (!raw) return null;
+  const parsed = JSON.parse(raw);
+  if (parsed.apiKey && !parsed.provider) {
+    return {
+      provider: 'openrouter',
+      providerSettings: { openrouter: { apiKey: parsed.apiKey } },
+      selectedModel: parsed.selectedModel || '',
+      systemPrompt: parsed.systemPrompt || 'You are a helpful AI assistant.',
+      selectedCharacter: parsed.selectedCharacter,
+      selectedBook: parsed.selectedBook,
+    };
+  }
+  parsed.providerSettings = parsed.providerSettings || {};
+  return parsed as AppSettings;
+};
 
 export const StorageService = {
   async saveSettings(settings: AppSettings): Promise<void> {
-    try {
-      await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch (error) {
-      console.error('Error saving settings:', error);
-      throw error;
-    }
+    return enqueueSettingsWrite(async () => {
+      try {
+        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      } catch (error) {
+        console.error('Error saving settings:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Merge a small settings change into the latest stored value under the shared
+  // lock so a delayed screen snapshot cannot overwrite a newer book selection.
+  async updateSettings(updates: Partial<AppSettings>): Promise<AppSettings> {
+    return enqueueSettingsWrite(async () => {
+      const current = await readSettingsValue();
+      if (!current) throw new Error('Settings have not been initialized.');
+      const next = { ...current, ...updates };
+      await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      return next;
+    });
+  },
+
+  // Call only while FileReferenceStorage.withReferenceLock is already held.
+  async updateSettingsWhileLocked(updates: Partial<AppSettings>): Promise<AppSettings | null> {
+    const current = await readSettingsValue();
+    if (!current) return null;
+    const next = { ...current, ...updates };
+    await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    return next;
+  },
+
+  async clearSelectedBookIfMatches(bookId: string): Promise<void> {
+    return enqueueSettingsWrite(async () => {
+      const current = await readSettingsValue();
+      if (!current || current.selectedBook !== bookId) return;
+      const next = { ...current, selectedBook: undefined };
+      await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    });
   },
 
   async getSettings(): Promise<AppSettings | null> {
