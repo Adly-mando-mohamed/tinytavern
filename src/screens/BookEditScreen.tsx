@@ -121,6 +121,49 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  const pickStoryImage = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('مطلوب إذن', 'اسمح للتطبيق بالوصول إلى الصور لاختيار صورة بداية القصة.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [3, 4],
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setStoryImageUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error('Error picking story seed image:', error);
+      Alert.alert('تعذر اختيار الصورة', 'حاول اختيار الصورة مرة تانية.');
+    }
+  };
+
+  const saveStory = async () => {
+    const intention = storyIntention.trim();
+    if (!storyImageUri || !intention || saving) return;
+
+    try {
+      setSaving(true);
+      const createdStory = await BookStorageService.createStory(intention, storyImageUri);
+      navigation.replace('StoryPreparation', { bookId: createdStory.id });
+    } catch (error) {
+      console.error('Error creating story:', error);
+      Alert.alert(
+        'تعذر حفظ القصة',
+        error instanceof Error ? error.message : 'حصلت مشكلة أثناء حفظ صورة وفكرة القصة.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const validateForm = (): boolean => {
     if (!title.trim()) {
       Alert.alert('Validation Error', 'Please enter a book title.');
