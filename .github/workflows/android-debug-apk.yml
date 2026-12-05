@@ -1,12 +1,6 @@
 name: Android debug APK
 
 on:
-  push:
-    branches:
-      - integration/frog-device-test
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   workflow_dispatch:
 
 permissions:

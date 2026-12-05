@@ -1,13 +1,6 @@
 name: JavaScript validation
 
 on:
-  push:
-    branches:
-      - integration/frog-device-test
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
