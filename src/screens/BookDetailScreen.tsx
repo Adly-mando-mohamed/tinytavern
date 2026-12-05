@@ -105,7 +105,7 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         });
       }
       
-      navigation.navigate('BookChat');
+      navigation.navigate('BookChat', { bookId: book.id });
     } catch (error) {
       Alert.alert('Error', 'Failed to select book');
     }
