@@ -258,6 +258,28 @@ export class BookStorageService {
     });
   }
 
+  static async updateStoryPreparationForAttempt(
+    bookId: string,
+    attemptId: string,
+    story: NonNullable<StoredBook['story']>,
+    storyState?: StoredBook['storyState']
+  ): Promise<StoredBook | null> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      const index = books.findIndex(item => item.id === bookId);
+      if (index < 0 || books[index].story?.attemptId !== attemptId) return null;
+      const nextBook: StoredBook = {
+        ...books[index],
+        story,
+        ...(storyState ? { storyState } : {}),
+        updatedAt: new Date(),
+      };
+      books[index] = nextBook;
+      await this.writeBooks(books);
+      return nextBook;
+    });
+  }
+
   // Delete book
   static async deleteBook(bookId: string): Promise<void> {
     return this.enqueue(async () => {
