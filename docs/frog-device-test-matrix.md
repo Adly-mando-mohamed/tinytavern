@@ -85,3 +85,13 @@ Current integration scope: preserve every existing screen and stored feature whi
 ## Release gate
 
 Do not describe the APK as device-tested. Do not merge this branch to `main`. Before requesting user testing, require successful CI on the final source commit, verified APK artifact/checksum/ARM64 contents, and a clear list of the device checks still awaiting the user's phone.
+
+
+### BookChat illustration and long-content checks
+
+- Delete an illustration with a non-default alt caption; confirm only the selected Markdown reference is removed and the image is not left broken in the message.
+- Reuse one image URI in two messages (including two books); remove one occurrence and confirm the other reference still displays and the physical file is preserved.
+- Delete or edit a message containing an image; confirm other messages/books that reference the same URI continue to display it. Confirm retained Gallery entries are not unexpectedly lost.
+- Test image URIs with encoded characters and Markdown captions; document unsupported Markdown destination forms rather than altering legacy message content.
+- Test very long Arabic, English, and mixed-direction paragraphs with multiple images; verify wrapping, full content visibility, FlatList scrolling, image-load scroll behavior, and keyboard open/close on a narrow Android device.
+- Static source changes do not constitute runtime or device verification; all checks above remain pending.
