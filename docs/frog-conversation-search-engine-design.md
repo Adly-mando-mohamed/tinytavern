@@ -686,6 +686,53 @@ The review interface must make the knowledge scope visible before the user takes
 These are design acceptance criteria, not completed implementation or test results.
 
 ## 12.4 Context-driven image requests — explicit intent, never automatic
+
+Image retrieval is a conversational response capability, not an automatic decoration or a side effect of intimate/adult dialogue. The user's clarification is that Frog must understand what the user wants to see from their words and the surrounding conversation, then provide an appropriate conversational reply and, only when clearly requested, a relevant image.
+
+### Intent resolution
+
+- Merely discussing romance, intimacy, sex, bodies, or adult topics does not authorize image search or image display.
+- The image path is eligible only when the user's message and bounded relevant dialogue context express an actual request to see/find/show an image (for example, a clear "show me ..." request).
+- Resolve the requested subject, desired image type, and conversational purpose from the current message plus a bounded context snapshot; do not classify from isolated keywords alone.
+- Distinguish text-only intimate conversation from an image request. A request for an explanation, description, flirtatious reply, or continuation remains text-only unless the user clearly asks to see an image.
+- If the request is ambiguous (unclear referent, subject, or whether an image is wanted), ask one concise clarification instead of searching or guessing.
+- If the user changes topic, withdraws the request, or cancels, stop image navigation and discard transient candidates.
+
+### Candidate relevance and response composition
+
+- Compose the image query from the minimum necessary interpretation of the user's explicit request and context; do not send the full transcript or unrelated personal details to a search engine.
+- Search through the approved in-app browser flow; do not introduce a search API, API key, or hosted image-search SDK.
+- Evaluate candidate relevance against the requested subject, scene/type, context, and the user's stated constraints. Do not return a merely keyword-matching but contextually wrong image.
+- Frog's text response should acknowledge the user's actual request naturally and accompany the image only when a suitable candidate is available. Do not claim an image matches when confidence is low.
+- If no suitable image is found, say so plainly and continue the conversation without fabricating or substituting an unrelated image.
+- Keep search result metadata, page text, candidate URLs, and image previews transient; do not add them to conversation memory, character knowledge, shared factory knowledge, or correction proposals automatically.
+
+### Adult-content and source safeguards
+
+- Adult/sexually explicit image requests remain a distinct gated category; adult text conversation alone never enables this path.
+- Do not retrieve or display sexualized or explicit imagery involving minors, people whose age is uncertain, or people who have not consented to the depicted intimate material. Do not facilitate non-consensual intimate imagery, sexual deepfakes, or attempts to identify private people in sexual imagery.
+- Respect source-site access controls, terms, copyright, and applicable restrictions. Do not bypass login, CAPTCHA, paywalls, anti-bot controls, or age gates.
+- If age, consent, provenance, or suitability cannot be established to the required standard, reject the candidate and do not display it.
+- Provide a clear way to cancel/stop image retrieval and do not autoplay unrelated media.
+- The app must separately disclose that image searches send a minimized query to external search sites and that remote images may reveal access metadata to their hosts.
+
+### Acceptance scenarios (design only)
+
+| User dialogue | Expected behavior |
+|---|---|
+| User has a romantic or sexual text conversation without asking to see anything | Text response only; no image search |
+| User clearly says "show me" and identifies the desired subject | Resolve the request from context and search for a relevant image |
+| User says "show me that" after several possible subjects | Ask which subject; do not guess |
+| User asks for a written description or flirtatious reply | Text only |
+| Search returns unrelated or low-confidence images | Do not display them; explain briefly and continue in text |
+| User cancels or changes topic during retrieval | Cancel navigation and discard transient candidates |
+| Candidate's age/consent/provenance is uncertain or it violates source restrictions | Reject it; do not display |
+| A suitable image is displayed | Keep it transient; do not save it into memory or knowledge automatically |
+
+These are design requirements only, not implementation, build, or test results.
+
+
+
 ## 12.5 Conversational image accompaniment — context-aware, restrained, and distinct from image requests
 
 Frog may occasionally accompany an ordinary conversational reply with a relevant non-explicit image when the image genuinely strengthens the emotional or conversational response. This is a separate capability from retrieving an image the user explicitly asks to see. It does not replace the text reply, and it must not turn every message into an image search.
@@ -732,49 +779,3 @@ Frog may occasionally accompany an ordinary conversational reply with a relevant
 | Candidate is weak, unsafe, restricted, or unrelated | Omit it; do not fabricate or substitute an image |
 
 These are design requirements only, not implementation, build, or test results.
-
-
-Image retrieval is a conversational response capability, not an automatic decoration or a side effect of intimate/adult dialogue. The user's clarification is that Frog must understand what the user wants to see from their words and the surrounding conversation, then provide an appropriate conversational reply and, only when clearly requested, a relevant image.
-
-### Intent resolution
-
-- Merely discussing romance, intimacy, sex, bodies, or adult topics does not authorize image search or image display.
-- The image path is eligible only when the user's message and bounded relevant dialogue context express an actual request to see/find/show an image (for example, a clear "show me ..." request).
-- Resolve the requested subject, desired image type, and conversational purpose from the current message plus a bounded context snapshot; do not classify from isolated keywords alone.
-- Distinguish text-only intimate conversation from an image request. A request for an explanation, description, flirtatious reply, or continuation remains text-only unless the user clearly asks to see an image.
-- If the request is ambiguous (unclear referent, subject, or whether an image is wanted), ask one concise clarification instead of searching or guessing.
-- If the user changes topic, withdraws the request, or cancels, stop image navigation and discard transient candidates.
-
-### Candidate relevance and response composition
-
-- Compose the image query from the minimum necessary interpretation of the user's explicit request and context; do not send the full transcript or unrelated personal details to a search engine.
-- Search through the approved in-app browser flow; do not introduce a search API, API key, or hosted image-search SDK.
-- Evaluate candidate relevance against the requested subject, scene/type, context, and the user's stated constraints. Do not return a merely keyword-matching but contextually wrong image.
-- Frog's text response should acknowledge the user's actual request naturally and accompany the image only when a suitable candidate is available. Do not claim an image matches when confidence is low.
-- If no suitable image is found, say so plainly and continue the conversation without fabricating or substituting an unrelated image.
-- Keep search result metadata, page text, candidate URLs, and image previews transient; do not add them to conversation memory, character knowledge, shared factory knowledge, or correction proposals automatically.
-
-### Adult-content and source safeguards
-
-- Adult/sexually explicit image requests remain a distinct gated category; adult text conversation alone never enables this path.
-- Do not retrieve or display sexualized or explicit imagery involving minors, people whose age is uncertain, or people who have not consented to the depicted intimate material. Do not facilitate non-consensual intimate imagery, sexual deepfakes, or attempts to identify private people in sexual imagery.
-- Respect source-site access controls, terms, copyright, and applicable restrictions. Do not bypass login, CAPTCHA, paywalls, anti-bot controls, or age gates.
-- If age, consent, provenance, or suitability cannot be established to the required standard, reject the candidate and do not display it.
-- Provide a clear way to cancel/stop image retrieval and do not autoplay unrelated media.
-- The app must separately disclose that image searches send a minimized query to external search sites and that remote images may reveal access metadata to their hosts.
-
-### Acceptance scenarios (design only)
-
-| User dialogue | Expected behavior |
-|---|---|
-| User has a romantic or sexual text conversation without asking to see anything | Text response only; no image search |
-| User clearly says "show me" and identifies the desired subject | Resolve the request from context and search for a relevant image |
-| User says "show me that" after several possible subjects | Ask which subject; do not guess |
-| User asks for a written description or flirtatious reply | Text only |
-| Search returns unrelated or low-confidence images | Do not display them; explain briefly and continue in text |
-| User cancels or changes topic during retrieval | Cancel navigation and discard transient candidates |
-| Candidate's age/consent/provenance is uncertain or it violates source restrictions | Reject it; do not display |
-| A suitable image is displayed | Keep it transient; do not save it into memory or knowledge automatically |
-
-These are design requirements only, not implementation, build, or test results.
-
