@@ -39,7 +39,7 @@ const safePublicHttpsUrl = (value: string): URL | null => {
   try {
     const parsed = new URL(value);
     const host = parsed.hostname.toLowerCase();
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) return null;
     if (SEARCH_HOSTS.includes(host) || ALLOWED_SOURCE_HOSTS.includes(host)) return parsed;
     return null;
   } catch {
