@@ -125,7 +125,7 @@ export class BookStorageService {
 
   static async saveStorySeedImage(storyId: string, imageUri: string): Promise<string> {
     await this.initializeStorage();
-    if (!/^(file|content):\\/\\//i.test(imageUri)) {
+    if (!/^(file|content):\/\//i.test(imageUri)) {
       throw new Error('Starting image must be selected from local device storage.');
     }
     const sourceInfo = await FileSystem.getInfoAsync(imageUri);
