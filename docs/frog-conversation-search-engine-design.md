@@ -1008,3 +1008,12 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Review seed-image ownership and orphan cleanup together with per-book message deletion semantics; do not delete media while any stored record references it.
 - Reconcile this work branch with `integration/frog-device-test` only after static review. Creating a PR or merging may trigger GitHub Actions; do not do so without explicit approval.
 - Build, tests, device checks, screenshots, and GitHub Actions remain unrun and require separate explicit approval.
+
+
+### Additional preservation and legacy-service notes
+
+- Manual book creation remains available separately from the new image-plus-intention story flow. Existing edit/import behavior is not replaced by the new form.
+- The active Gallery is now a local viewer/manager for already saved images; the remote image-generation entry point was removed from the gallery and app navigation. Book cover selection remains local-gallery-only.
+- Legacy image-generation source files and the old illustration modal are retained but are no longer connected through the reviewed BookChat, BookEdit, Gallery, or app navigation paths. They must not be described as removed until a repository-wide caller audit confirms they are unreachable.
+- LLM provider settings and service source files are still retained for compatibility; the current settings screen keeps LLM calls gated off. Their eventual removal/retirement requires a separate complete caller and stored-credential review.
+- The Character Cards Library browser still uses its configured `/api/v1/cards` HTTP endpoint. This is outside the new story-preparation WebView flow and remains an explicit legacy API dependency to review before claiming that the entire app is API-free.
