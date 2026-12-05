@@ -37,9 +37,11 @@ const isLikelyResearchQuestion = (value: string): boolean => {
   const text = value.trim();
   if (!text || text.length < 5) return false;
   const questionLike = /[؟?]/.test(text) ||
-    /^(ما|ماذا|مين|من|متى|أين|اين|فين|ازاي|كيف|ليه|لماذا|كم|هل|ايه|إيه|what|who|when|where|why|how)\\b/i.test(text);
+    /^(ما|ماذا|مين|من|متى|أين|اين|فين|ازاي|كيف|ليه|لماذا|كم|هل|ايه|إيه|what|who|when|where|why|how)\b/i.test(text);
   const informationLike = /(النهارده|اليوم|دلوقتي|حاليًا|حاليا|آخر|اخر|تاريخ|سعر|نتيجة|مباراة|ماتش|أخبار|اخبار|خبر|معلومة|معلومات|عاصمة|رئيس|قانون|موعد|طقس|weather|today|latest|price|score|news|capital|president|history)/i.test(text);
-  return questionLike && (informationLike || /^(ما|ماذا|مين|من|متى|أين|اين|فين|كيف|what|who|when|where|why|how)\\b/i.test(text));
+  const personalConversation = /(مين انت|من انت|عاملة ايه|عامل ايه|بتحبني|بتحب|بتحبي|وحشتني|وحشتك|حاسس|حاسه|زعلان|مبسوط)/i.test(text);
+  if (personalConversation) return false;
+  return questionLike && (informationLike || /^(ما|ماذا|مين|من|متى|أين|اين|فين|كيف|هل|what|who|when|where|why|how)\b/i.test(text));
 };
 
 const buildResearchReply = (
@@ -47,7 +49,7 @@ const buildResearchReply = (
   style: 'shy' | 'bold'
 ): string => {
   const cleaned = result.text
-    .replace(/https?:\\/\\/\\S+/gi, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
     .replace(/\\s+/g, ' ')
     .trim();
   const sentences = cleaned.split(/(?<=[.!؟?])\\s+/)
@@ -57,7 +59,7 @@ const buildResearchReply = (
   const intro = style === 'bold'
     ? 'دورت لك ولقيت المعلومة دي:'
     : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
-  return `${intro}\\n\\n${summary}\\n\\nالمصدر: ${result.title}\\n${result.url}`;
+  return `${intro}\n\n${summary}\n\nالمصدر: ${result.title}\n${result.url}`;
 };
 
 const buildNaturalUnknownReply = (
