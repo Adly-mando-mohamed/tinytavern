@@ -250,6 +250,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const deleteMessage = async (messageId: string) => {
+    if (selectedBook?.story?.openingMessageId === messageId) {
+      Alert.alert('مشهد البداية محفوظ', 'مشهد البداية هو مرجع استمرار القصة؛ تقدر تعدّل نصه لكن مش هنحذفه.');
+      return;
+    }
     const bookId = selectedBook?.id;
     const requestId = bookLoadRequestRef.current;
     const messageSnapshot = messages;
