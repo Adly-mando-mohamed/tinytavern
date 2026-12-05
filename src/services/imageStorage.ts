@@ -141,6 +141,16 @@ export class ImageStorageService {
         const images = await this.getAllImages();
         if (!FileReferenceStorage.ownsDirectChild(uri, this.IMAGES_DIR)) return;
 
+        // Keep the gallery metadata when another persisted record still uses
+        // this image. Exclude only the gallery index being considered for removal.
+        const keys = await AsyncStorage.getAllKeys();
+        const otherKeys = keys.filter(key => key !== this.STORAGE_KEY);
+        const otherEntries = otherKeys.length > 0 ? await AsyncStorage.multiGet(otherKeys) : [];
+        const referencedElsewhere = otherEntries.some(([, value]) =>
+          typeof value === 'string' && value.includes(uri)
+        );
+        if (referencedElsewhere) return;
+
         const updatedImages = images.filter(item => item.uri !== uri);
         if (updatedImages.length !== images.length) {
           await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
