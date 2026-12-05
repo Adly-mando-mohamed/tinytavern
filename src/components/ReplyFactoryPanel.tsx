@@ -13,6 +13,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { MessageAttachment } from '../types';
 import { ReplyFactoryService, FactoryEntry, FactoryEntryKind, FactoryContentStatus } from '../services/replyFactory';
+import { CharacterStorageService } from '../services/characterStorage';
+import { StoredCharacter } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
 
 const kindLabels: Record<FactoryEntryKind, string> = {
@@ -44,6 +46,13 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [characters, setCharacters] = useState<StoredCharacter[]>([]);
+  const [mediaReply, setMediaReply] = useState<{ entryId: string; replyId: string } | null>(null);
+  const [mediaCharacterId, setMediaCharacterId] = useState<string | null>(null);
+  const [mediaMode, setMediaMode] = useState<'inherit' | 'custom' | 'none'>('inherit');
+  const [mediaAttachments, setMediaAttachments] = useState<MessageAttachment[]>([]);
+  const [savingMedia, setSavingMedia] = useState(false);
+
 
   const loadEntries = async () => {
     try {
@@ -61,6 +70,89 @@ export const ReplyFactoryPanel: React.FC = () => {
   useEffect(() => {
     loadEntries();
   }, []);
+  useEffect(() => {
+    CharacterStorageService.getAllCharacters()
+      .then(setCharacters)
+      .catch(error => console.error('Could not load characters for reply media:', error));
+  }, []);
+
+  const openReplyMediaEditor = async (entryId: string, replyId: string) => {
+    setMediaReply({ entryId, replyId });
+    setMediaAttachments([]);
+    setMediaMode('inherit');
+    const initialCharacterId = mediaCharacterId || characters[0]?.id || null;
+    setMediaCharacterId(initialCharacterId);
+    if (!initialCharacterId) return;
+    try {
+      const override = await ReplyFactoryService.getCharacterReplyMediaOverride(initialCharacterId, replyId);
+      setMediaMode(override?.mode || 'inherit');
+      setMediaAttachments(override?.attachments || []);
+    } catch (error) {
+      Alert.alert('تعذر تحميل الصور', error instanceof Error ? error.message : 'لم يتم تغيير أي بيانات.');
+    }
+  };
+
+  const selectMediaCharacter = async (characterId: string) => {
+    setMediaCharacterId(characterId);
+    setMediaMode('inherit');
+    setMediaAttachments([]);
+    if (!mediaReply) return;
+    try {
+      const override = await ReplyFactoryService.getCharacterReplyMediaOverride(characterId, mediaReply.replyId);
+      setMediaMode(override?.mode || 'inherit');
+      setMediaAttachments(override?.attachments || []);
+    } catch (error) {
+      Alert.alert('تعذر تحميل الصور', error instanceof Error ? error.message : 'لم يتم تغيير أي بيانات.');
+    }
+  };
+
+  const pickCharacterReplyMedia = async () => {
+    if (!mediaCharacterId) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        allowsEditing: false,
+        selectionLimit: 5,
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const remaining = Math.max(0, 5 - mediaAttachments.length);
+      if (!remaining) {
+        Alert.alert('حد الصور', 'يمكن ربط خمس صور كحد أقصى بالرد لكل شخصية.');
+        return;
+      }
+      const saved = await ReplyFactoryService.saveCharacterPickedAttachments(mediaCharacterId, result.assets.slice(0, remaining));
+      setMediaAttachments(current => [...current, ...saved]);
+      setMediaMode('custom');
+    } catch (error) {
+      Alert.alert('تعذر إضافة الصور', error instanceof Error ? error.message : 'حصل خطأ أثناء حفظ الصور.');
+    }
+  };
+
+  const saveCharacterReplyMedia = async () => {
+    if (!mediaReply || !mediaCharacterId) return;
+    setSavingMedia(true);
+    try {
+      if (mediaMode === 'inherit') {
+        await ReplyFactoryService.clearCharacterReplyMediaOverride(mediaCharacterId, mediaReply.replyId);
+      } else {
+        await ReplyFactoryService.setCharacterReplyMediaOverride(
+          mediaCharacterId,
+          mediaReply.replyId,
+          mediaMode,
+          mediaAttachments
+        );
+      }
+      setMediaReply(null);
+      Alert.alert('تم الحفظ', 'تم حفظ اختيار الصور لهذه الشخصية فقط.');
+    } catch (error) {
+      Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'لم يتم تغيير تخصيص الصور.');
+    } finally {
+      setSavingMedia(false);
+    }
+  };
+
 
   const manageReply = async (
     entryId: string,
@@ -330,6 +422,57 @@ export const ReplyFactoryPanel: React.FC = () => {
                       <View style={styles.attachments}>
                         {reply.attachments.map(item => <Image key={item.id} source={{ uri: item.uri }} style={styles.preview} />)}
                       </View>
+                    )}
+                    <Button compact icon="image-multiple-outline" onPress={() => openReplyMediaEditor(selectedEntry.id, reply.id)}>
+                      تخصيص صور الشخصيات
+                    </Button>
+                    {mediaReply?.entryId === selectedEntry.id && mediaReply.replyId === reply.id && (
+                      <Card style={styles.card}>
+                        <Card.Content>
+                          <Title style={styles.title}>صور الرد حسب الشخصية</Title>
+                          <Paragraph style={styles.description}>اختار شخصية وحدد هل تستخدم الصورة المشتركة أو صورًا خاصة بها أو بدون صورة.</Paragraph>
+                          <View style={styles.filterRow}>
+                            {characters.map(character => (
+                              <Chip key={character.id} compact selected={mediaCharacterId === character.id} onPress={() => selectMediaCharacter(character.id)}>
+                                {character.name}
+                              </Chip>
+                            ))}
+                          </View>
+                          {mediaCharacterId && (
+                            <>
+                              <SegmentedButtons
+                                value={mediaMode}
+                                onValueChange={value => setMediaMode(value as 'inherit' | 'custom' | 'none')}
+                                buttons={[
+                                  { value: 'inherit', label: 'الصورة المشتركة' },
+                                  { value: 'custom', label: 'صور مخصصة' },
+                                  { value: 'none', label: 'بدون صورة' },
+                                ]}
+                                style={styles.kindSelector}
+                              />
+                              {mediaMode === 'custom' && (
+                                <>
+                                  <Button mode="outlined" icon="image-plus" onPress={pickCharacterReplyMedia}>إضافة صور للشخصية</Button>
+                                  <View style={styles.attachments}>
+                                    {mediaAttachments.map(item => (
+                                      <View key={item.id} style={styles.attachment}>
+                                        <Image source={{ uri: item.uri }} style={styles.preview} />
+                                        <IconButton icon="close-circle" size={18} onPress={() => setMediaAttachments(current => current.filter(value => value.id !== item.id))} />
+                                      </View>
+                                    ))}
+                                  </View>
+                                  <Paragraph style={styles.attachmentCount}>{mediaAttachments.length}/5</Paragraph>
+                                </>
+                              )}
+                              <View style={styles.replyActions}>
+                                <Button compact onPress={() => setMediaReply(null)}>إلغاء</Button>
+                                <Button compact mode="contained" loading={savingMedia} disabled={savingMedia || (mediaMode === 'custom' && mediaAttachments.length === 0)} onPress={saveCharacterReplyMedia}>حفظ تخصيص الصور</Button>
+                              </View>
+                            </>
+                          )}
+                          {!characters.length && <Paragraph style={styles.empty}>لا توجد شخصيات محفوظة حاليًا.</Paragraph>}
+                        </Card.Content>
+                      </Card>
                     )}
                     <View style={styles.replyActions}>
                       <Button compact icon="pencil-outline" onPress={() => setEditingReply({ entryId: selectedEntry.id, replyId: reply.id, text: reply.text })}>تعديل الرد</Button>
