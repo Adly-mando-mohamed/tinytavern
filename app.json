@@ -24,12 +24,11 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
+      "package": "com.virkill.tinytavern",
       "permissions": [
         "WRITE_EXTERNAL_STORAGE",
         "READ_EXTERNAL_STORAGE"
-      ],
-      "package": "com.virkill.tinytavern"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
