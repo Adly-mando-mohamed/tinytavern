@@ -139,6 +139,9 @@ export class StoryEngineService {
       : motifs.length > 0
         ? `في تفاصيل المشهد ظهرت إشارات مرتبطة بـ ${motifs.join('، ')}.`
         : '';
+    const patternLine = safeHint(hints.narrativePattern, 100)
+      ? `إيقاع الحكاية بيميل إلى ${safeHint(hints.narrativePattern, 100)}.`
+      : '';
     const seedImage = book.story.seedImageUri
       ? `![صورة البداية المرجعية](${book.story.seedImageUri})`
       : '';
@@ -146,6 +149,7 @@ export class StoryEngineService {
       seedImage,
       opening,
       researchLine,
+      patternLine,
       beat,
       hook,
       'المشهد لسه مفتوح، وردّك هو اللي هيحدد الخطوة اللي جاية.',
