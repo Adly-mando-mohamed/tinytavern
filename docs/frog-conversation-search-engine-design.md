@@ -686,6 +686,53 @@ The review interface must make the knowledge scope visible before the user takes
 These are design acceptance criteria, not completed implementation or test results.
 
 ## 12.4 Context-driven image requests — explicit intent, never automatic
+## 12.5 Conversational image accompaniment — context-aware, restrained, and distinct from image requests
+
+Frog may occasionally accompany an ordinary conversational reply with a relevant non-explicit image when the image genuinely strengthens the emotional or conversational response. This is a separate capability from retrieving an image the user explicitly asks to see. It does not replace the text reply, and it must not turn every message into an image search.
+
+### Intent and selection
+
+- Resolve the current conversational meaning, tone, and function from the current user message plus a small bounded set of relevant recent turns. Examples include celebration, humor, encouragement, sympathy, a scenic topic, or a non-explicit romantic moment.
+- Select an image only when it adds clear value to the reply. A plain text response remains the default; image accompaniment is optional and deliberately infrequent.
+- The image must fit the actual subject and tone, not merely share a keyword. Do not infer a person's appearance, identity, location, relationship status, or other personal attributes in order to choose an image.
+- Prefer a small, curated set of bundled/local expressive assets for common reactions when available. If no suitable local asset exists and online retrieval is enabled, use the same approved browser-based public-web flow; never introduce a search API, API key, paid endpoint, or hosted image-search SDK.
+- Use a restrained repetition policy: avoid showing the same image or near-duplicate repeatedly in a short conversation; impose per-conversation frequency and request budgets; skip the image when relevance or confidence is weak.
+- Keep the response understandable and complete without the image. Do not delay or block the text reply while an optional image is unavailable, slow, canceled, or rejected.
+- Show no more than a small number of images with one reply. Do not autoplay video, audio, or animated media merely to accompany text.
+
+### Explicit separation from user-requested images
+
+- **Conversational accompaniment:** Frog independently decides that a non-explicit, context-fitting image would add value. The user did not necessarily ask to see an image. This path is limited to safe, non-explicit expressive/illustrative imagery and must be restrained.
+- **User-requested image retrieval:** the user clearly asks to see/find/show an image and identifies the subject directly or through unambiguous context. This path follows Section 12.4 and its stricter request-specific relevance and safety checks.
+- An ordinary romantic, intimate, or sexual conversation is never itself a reason to attach an image. Conversational accompaniment must not include nudity, sexualized imagery, explicit sexual material, or intimate depictions of real people.
+- Adult explicit imagery is never selected as automatic accompaniment. It remains outside the conversational-accompaniment path even if the surrounding chat is adult or intimate. Any future handling of such requests would require a separately reviewed policy and implementation gate; this design does not silently authorize it.
+- If the image intent or subject is unclear, do not search. Ask a concise clarification only when the user appears to be requesting an image; otherwise continue with text.
+
+### Privacy, lifecycle, and controls
+
+- Online image queries must contain only the minimum non-identifying subject/style description needed. Never send the full transcript, private intimate dialogue, names, contact details, precise locations, or unrelated personal information.
+- Make online accompaniment opt-in through a clearly explained user setting. Local bundled assets may be used without network access; turning online accompaniment off must not disable ordinary text chat or explicit user-requested image handling unless the user separately disables that capability.
+- Clearly indicate when an image is being retrieved from an external website and provide a way to stop/cancel it. Do not silently open external apps or bypass site restrictions.
+- Treat search result metadata, source-page text, image URLs, previews, and temporary candidate selections as request-local data. Do not add them to chat memory, character knowledge, shared factory knowledge, or correction proposals.
+- Respect source-site access controls, copyright, age restrictions, and applicable terms. Skip login walls, CAPTCHA, paywalls, anti-bot challenges, and unsupported pages.
+- If source, suitability, or relevance cannot be established, omit the image and continue with the text reply. Never substitute a random or unrelated image to satisfy a quota.
+
+### Acceptance scenarios (design only)
+
+| Conversation | Expected behavior |
+|---|---|
+| User shares good news | A fitting celebratory image may accompany the text reply when confidence is high; otherwise text only |
+| User expresses sadness | A gentle, non-intrusive supportive image may be used sparingly; never replace empathetic text |
+| User makes a joke | A relevant non-explicit humorous image may accompany the reply; avoid unrelated meme matches |
+| User discusses a scenic place | A relevant illustrative/scenic image may accompany the response if it adds value |
+| User is having a romantic or sexual text conversation | Text-only by default; no automatic intimate or sexual image |
+| User explicitly asks to see a particular subject | Route to the separate Section 12.4 request flow |
+| Online accompaniment is disabled or the device is offline | Continue normally with text and eligible local assets only |
+| The same topic continues across several turns | Avoid repetitive images and respect the per-conversation frequency budget |
+| Candidate is weak, unsafe, restricted, or unrelated | Omit it; do not fabricate or substitute an image |
+
+These are design requirements only, not implementation, build, or test results.
+
 
 Image retrieval is a conversational response capability, not an automatic decoration or a side effect of intimate/adult dialogue. The user's clarification is that Frog must understand what the user wants to see from their words and the surrounding conversation, then provide an appropriate conversational reply and, only when clearly requested, a relevant image.
 
