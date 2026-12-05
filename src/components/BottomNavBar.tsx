@@ -31,12 +31,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigation, currentR
       label: 'Story',
       onPress: () => navigation.navigate('Books'),
     },
-    {
-      key: 'Explore',
-      icon: 'compass',
-      label: 'Explore',
-      onPress: () => navigation.navigate('CharacterCardsBrowser'),
-    },
   ];
 
   const isActive = (itemKey: string) => {
@@ -45,9 +39,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigation, currentR
       return true;
     }
     if (itemKey === 'Books' && (currentRoute === 'BookChat' || currentRoute === 'Books' || currentRoute === 'BookDetail' || currentRoute === 'BookEdit')) {
-      return true;
-    }
-    if (itemKey === 'Explore' && (currentRoute === 'CharacterCardsBrowser' || currentRoute === 'CharacterCardDetail')) {
       return true;
     }
     return currentRoute === itemKey;
