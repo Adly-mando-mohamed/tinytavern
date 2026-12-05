@@ -18,6 +18,8 @@ export interface Message {
 export interface AppSettings {
   selectedCharacter?: string;
   selectedBook?: string;
+  // Online lookup is an explicit opt-in and remains off for existing installs.
+  onlineSearchEnabled?: boolean;
 }
 
 // Character Card Interfaces
@@ -161,4 +163,3 @@ export interface GeneratedImage {
   uri: string;
   createdAt: Date;
 }
-
