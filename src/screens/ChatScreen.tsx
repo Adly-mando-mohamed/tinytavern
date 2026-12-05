@@ -88,6 +88,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [teachingScope, setTeachingScope] = useState<'shared' | 'character' | null>(null);
   const [imageSearchRequests, setImageSearchRequests] = useState<CharacterMediaRequest[]>([]);
   const [remoteCharacterMedia, setRemoteCharacterMedia] = useState<Record<string, RemoteCharacterMedia>>({});
+  const mediaGenerationRef = useRef(0);
+  const mediaRequestGenerationRef = useRef<Record<string, number>>({});
   const flatListRef = useRef<FlatList>(null);
   const characterLoadRequestRef = useRef(0);
   const characterSelectionRequestRef = useRef(0);
@@ -114,6 +116,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   useEffect(() => {
     const requestId = ++characterLoadRequestRef.current;
     setLoading(false);
+    mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
     setImageSearchRequests([]);
     setRemoteCharacterMedia({});
     setMessages([]);
@@ -554,8 +558,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleCharacterMediaResult = (requestId: string, result: RemoteCharacterMedia | null) => {
+    const requestGeneration = mediaRequestGenerationRef.current[requestId];
+    delete mediaRequestGenerationRef.current[requestId];
     const request = imageSearchRequests.find(item => item.id === requestId);
     setImageSearchRequests(current => current.filter(item => item.id !== requestId));
+    if (requestGeneration !== mediaGenerationRef.current) return;
     if (!request || !result || selectedCharacter?.id !== request.characterId) return;
     if (!messages.some(message => message.id === request.messageId && message.role === 'assistant')) return;
     setRemoteCharacterMedia(current => ({ ...current, [request.messageId]: result }));
@@ -565,6 +572,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
     cancelConversationSearch();
     sendInProgressRef.current = true;
+    mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
     setImageSearchRequests([]);
     setRemoteCharacterMedia({});
     const requestId = characterLoadRequestRef.current;
@@ -688,6 +697,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               characterId,
               query: mediaQuery,
             };
+            mediaRequestGenerationRef.current[mediaRequest.id] = mediaGenerationRef.current;
             setImageSearchRequests(current => [...current, mediaRequest]);
           }
         }
@@ -744,7 +754,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachmentsBeingCleared);
               if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
-              setImageSearchRequests([]);
+              mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
+    setImageSearchRequests([]);
               setRemoteCharacterMedia({});
               setUnknownPrompt(null);
               setTeachingMessageId(null);
@@ -792,7 +804,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(removedAttachments);
               if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
                 setMessages(updatedMessages);
-                setImageSearchRequests([]);
+                mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
+    setImageSearchRequests([]);
                 setRemoteCharacterMedia({});
               }
             } catch (error) {
@@ -857,6 +871,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const saveEditMessage = async () => {
     if (!editingMessage) return;
+    mediaGenerationRef.current += 1;
+    mediaRequestGenerationRef.current = {};
     setImageSearchRequests([]);
     setRemoteCharacterMedia({});
     const requestId = characterLoadRequestRef.current;
