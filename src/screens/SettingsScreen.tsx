@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, IconButton, Paragraph, Switch, TextInput, Title } from 'react-native-paper';
+import { Button, Card, IconButton, Paragraph, TextInput, Title } from 'react-native-paper';
 import { StorageService } from '../utils/storage';
 import { AppSettings } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
@@ -12,7 +12,6 @@ interface Props {
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [baseUrl, setBaseUrl] = useState('');
-  const [onlineSearchEnabled, setOnlineSearchEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,7 +20,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       .then(settings => {
         if (active) {
           setBaseUrl(settings?.providerSettings?.characterCardsBrowser?.baseUrl || '');
-          setOnlineSearchEnabled(settings?.onlineConversationSearch?.enabled === true);
         }
       })
       .catch(error => console.error('Error loading settings:', error))
@@ -52,7 +50,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       const nextSettings = {
         ...(existing || {}),
         providerSettings,
-        onlineConversationSearch: { enabled: onlineSearchEnabled },
       } as AppSettings;
       await StorageService.saveSettings(nextSettings);
       Alert.alert('Saved', 'Settings were saved.');
@@ -86,21 +83,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             placeholder="https://your-character-library.example"
             disabled={loading}
           />
-        </Card.Content>
-      </Card>
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Online conversation search</Title>
-          <Paragraph style={styles.description}>
-            Optional future feature. When enabled, Frog may prepare a search query for your review. Queries are not sent anywhere yet; external browsing is not implemented.
-          </Paragraph>
-          <View style={styles.switchRow}>
-            <Paragraph style={styles.switchLabel}>Allow online search preparation</Paragraph>
-            <Switch value={onlineSearchEnabled} onValueChange={setOnlineSearchEnabled} disabled={loading} />
-          </View>
-          <Paragraph style={styles.privacyNote}>
-            This setting is off by default. Each query will need a separate preview and approval. Never include names, contact details, exact locations, or private conversation text.
-          </Paragraph>
         </Card.Content>
       </Card>
       <View style={styles.saveAllContainer}>
@@ -150,7 +132,4 @@ const styles = StyleSheet.create({
   input: { marginBottom: 16 },
   saveButton: { marginTop: 8 },
   saveAllContainer: { marginHorizontal: 16, marginBottom: 16 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  switchLabel: { flex: 1, color: BookColors.onSurface, fontFamily: BookTypography.serif },
-  privacyNote: { marginTop: 8, color: BookColors.onSurfaceVariant, fontSize: 12, lineHeight: 18 },
 });
