@@ -299,15 +299,38 @@ export class BookStorageService {
       const books = await this.readBooks();
       const book = books.find(item => item.id === bookId);
       if (!book) return;
-      deletedBook = book;
-      await this.writeBooks(books.filter(item => item.id !== bookId));
+
+      // This marker and the book-record removal share the reference lock with
+      // every message write. Any later stale save for this ID is rejected.
+      await StorageService.markBookDeletedWhileLocked(bookId);
+      try {
+        await this.writeBooks(books.filter(item => item.id !== bookId));
+        deletedBook = book;
+      } catch (error) {
+        try {
+          await StorageService.clearBookDeletionMarkerWhileLocked(bookId);
+        } catch (markerError) {
+          console.warn('Book deletion marker rollback was skipped:', markerError);
+        }
+        throw error;
+      }
     });
 
     if (!deletedBook) return;
 
     // Clear history outside the book-storage lock to avoid recursively acquiring
-    // the shared FileReferenceStorage lock.
+    // the shared FileReferenceStorage lock. The tombstone remains after cleanup
+    // so already-running UI continuations cannot recreate the deleted history.
     await StorageService.clearMessages(bookId);
+
+    const settings = await StorageService.getSettings();
+    if (settings?.selectedBook === bookId) {
+      try {
+        await StorageService.saveSettings({ ...settings, selectedBook: undefined });
+      } catch (error) {
+        console.warn('Deleted book selection could not be cleared from settings:', error);
+      }
+    }
 
     await this.enqueue(async () => {
       const remainingBooks = await this.readBooks();
