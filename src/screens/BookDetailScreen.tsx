@@ -22,6 +22,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BookStorageService } from '../services/bookStorage';
 import { StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
+import { StoryPreparationService } from '../services/storyPreparation';
 
 interface Props {
   navigation: any;
@@ -36,6 +37,7 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const [book, setBook] = useState<StoredBook | null>(null);
   const [loading, setLoading] = useState(true);
   const [menuVisible, setMenuVisible] = useState(false);
+  const [retryingStory, setRetryingStory] = useState(false);
   const { bookId } = route.params;
 
   useEffect(() => {
@@ -93,6 +95,10 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const selectBookAndRead = async () => {
     if (!book) return;
+    if (book.story && book.story.status !== 'ready') {
+      Alert.alert('القصة لسه بتتجهز', 'استنى لحد ما تجهيز البداية يكتمل، أو جرّب إعادة التجهيز.');
+      return;
+    }
 
     try {
       // Save selected book to settings
@@ -108,6 +114,24 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       navigation.navigate('BookChat');
     } catch (error) {
       Alert.alert('Error', 'Failed to select book');
+    }
+  };
+
+  const retryStoryPreparation = async () => {
+    if (!book?.story || retryingStory) return;
+    setRetryingStory(true);
+    try {
+      const updated = await StoryPreparationService.retry(book.id);
+      setBook(updated);
+      if (updated.story?.status === 'ready') {
+        Alert.alert('القصة جاهزة', 'تم تجهيز بداية القصة. تقدر تبدأ القراءة دلوقتي.');
+      }
+    } catch (error) {
+      const refreshed = await BookStorageService.getBookById(book.id);
+      if (refreshed) setBook(refreshed);
+      Alert.alert('تعذر تجهيز القصة', error instanceof Error ? error.message : 'حصلت مشكلة. تقدر تحاول تاني.');
+    } finally {
+      setRetryingStory(false);
     }
   };
 
@@ -287,10 +311,36 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
           </Card.Content>
         </Card>
 
+        {book.story && (
+          <Card style={styles.storyPreparationCard}>
+            <Card.Content>
+              <Title style={styles.sectionTitle}>بداية القصة</Title>
+              {book.story.seedImageUri && (
+                <Image source={{ uri: book.story.seedImageUri }} style={styles.storySeedPreview} resizeMode="cover" />
+              )}
+              <Paragraph style={styles.storyStatus}>
+                {book.story.status === 'ready' ? 'القصة جاهزة للقراءة' :
+                  book.story.status === 'researching' ? 'جاري تجهيز بداية القصة…' :
+                    book.story.status === 'needs_help' ? 'التجهيز محتاج محاولة تانية' : 'القصة محفوظة وجاهزة للتجهيز'}
+              </Paragraph>
+              {book.story.status === 'ready' ? (
+                <Button mode="contained" onPress={selectBookAndRead} icon="book-open">
+                  ابدأ القصة
+                </Button>
+              ) : (
+                <Button mode="outlined" onPress={retryStoryPreparation} loading={retryingStory} disabled={retryingStory} icon="refresh">
+                  {retryingStory ? 'جاري إعادة التجهيز' : 'إعادة تجهيز القصة'}
+                </Button>
+              )}
+            </Card.Content>
+          </Card>
+        )}
+
         <View style={styles.actionButtons}>
           <Button
             mode="contained"
             onPress={selectBookAndRead}
+            disabled={!!book.story && book.story.status !== 'ready'}
             style={styles.readButton}
             icon="book-open"
           >
@@ -303,6 +353,9 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  storyPreparationCard: { marginTop: 16, backgroundColor: BookColors.surfaceVariant, borderColor: BookColors.primaryLight, borderWidth: 1, borderRadius: 12 },
+  storySeedPreview: { width: '100%', height: 190, borderRadius: 10, marginBottom: 12, backgroundColor: BookColors.parchment },
+  storyStatus: { color: BookColors.onSurfaceVariant, marginBottom: 12, lineHeight: 22 },
   container: {
     flex: 1,
     backgroundColor: BookColors.surface,
