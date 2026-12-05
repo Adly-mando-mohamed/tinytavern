@@ -12,21 +12,21 @@ export interface RemoteCharacterMedia {
 }
 
 const VISUAL_CONTEXTS: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /\b(beach|sea|ocean|بحر|شاطئ)\b/i, label: 'seaside' },
-  { pattern: /\b(rain| rainy|مطر|شتا|شتاء)\b/i, label: 'rainy atmosphere' },
-  { pattern: /\b(sunset|sunrise|غروب|شروق)\b/i, label: 'sunset' },
-  { pattern: /\b(night|ليل|ليلة|نجوم)\b/i, label: 'night scene' },
-  { pattern: /\b(coffee|قهوة|كافيه|مقهى)\b/i, label: 'cozy cafe' },
-  { pattern: /\b(flower|flowers|ورد|زهور)\b/i, label: 'flowers' },
-  { pattern: /\b(dance|dancing|رقص|ترقص)\b/i, label: 'dancing' },
-  { pattern: /\b(travel|trip|سفر|رحلة)\b/i, label: 'travel scene' },
-  { pattern: /\b(hug|hugging|حضن|احضن|حاضن)\b/i, label: 'warm embrace' },
-  { pattern: /\b(kiss|kissing|قبلة|بوسة|بوس)\b/i, label: 'romantic kiss' },
-  { pattern: /\b(romance|romantic|حب|رومانسي|رومانسية|غزل)\b/i, label: 'romantic atmosphere' },
-  { pattern: /\b(sad|sadness|حزين|زعلان|حزن)\b/i, label: 'melancholic mood' },
-  { pattern: /\b(happy|happiness|فرحان|مبسوط|سعادة)\b/i, label: 'joyful mood' },
-  { pattern: /\b(angry|anger|غضبان|غضب|عصبي)\b/i, label: 'dramatic mood' },
-  { pattern: /\b(intimate|intimacy|حميمي|حميمية|علاقة حميمة|جريء|جريئة)\b/i, label: 'adult romantic atmosphere' },
+  { pattern: /\b(beach|sea|ocean)\b|بحر|شاطئ/i, label: 'seaside' },
+  { pattern: /\b(rain|rainy)\b|مطر|شتا|شتاء/i, label: 'rainy atmosphere' },
+  { pattern: /\b(sunset|sunrise)\b|غروب|شروق/i, label: 'sunset' },
+  { pattern: /\b(night)\b|ليل|ليلة|نجوم/i, label: 'night scene' },
+  { pattern: /\b(coffee)\b|قهوة|كافيه|مقهى/i, label: 'cozy cafe' },
+  { pattern: /\b(flower|flowers)\b|ورد|زهور/i, label: 'flowers' },
+  { pattern: /\b(dance|dancing)\b|رقص|ترقص/i, label: 'dancing' },
+  { pattern: /\b(travel|trip)\b|سفر|رحلة/i, label: 'travel scene' },
+  { pattern: /\b(hug|hugging)\b|حضن|احضن|حاضن/i, label: 'warm embrace' },
+  { pattern: /\b(kiss|kissing)\b|قبلة|بوسة|بوس/i, label: 'romantic kiss' },
+  { pattern: /\b(romance|romantic)\b|حب|رومانسي|رومانسية|غزل/i, label: 'romantic atmosphere' },
+  { pattern: /\b(sad|sadness)\b|حزين|زعلان|حزن/i, label: 'melancholic mood' },
+  { pattern: /\b(happy|happiness)\b|فرحان|مبسوط|سعادة/i, label: 'joyful mood' },
+  { pattern: /\b(angry|anger)\b|غضبان|غضب|عصبي/i, label: 'dramatic mood' },
+  { pattern: /\b(intimate|intimacy)\b|حميمي|حميمية|علاقة حميمة|جريء|جريئة/i, label: 'adult romantic atmosphere' },
 ];
 
 const hasExplicitMediaIntent = (value: string): boolean =>
