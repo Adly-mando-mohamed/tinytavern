@@ -107,16 +107,19 @@ export class StoryPreparationService {
     const book = await BookStorageService.getBookById(bookId);
     if (!book?.story) throw new Error('This book has no story preparation record.');
     const attemptId = `attempt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    await BookStorageService.updateBook(bookId, {
-      story: {
+    const claimed = await BookStorageService.beginStoryPreparationAttempt(
+      bookId,
+      book.story.attemptId,
+      {
         ...book.story,
         status: 'draft',
         attemptId,
         startedAt: undefined,
         preparedAt: undefined,
         lastErrorCode: undefined,
-      },
-    });
-    return this.prepare(bookId);
+      }
+    );
+    if (!claimed) throw new Error('Story preparation attempt changed before retry could start.');
+    return this.prepare(bookId, {}, 'local', attemptId);
   }
 }
