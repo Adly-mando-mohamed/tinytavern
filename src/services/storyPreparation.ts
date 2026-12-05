@@ -7,28 +7,35 @@ export class StoryPreparationService {
   static async prepare(
     bookId: string,
     hints: StoryResearchHints = {},
-    source: 'local' | 'browser' = 'local'
+    source: 'local' | 'browser' = 'local',
+    expectedAttemptId?: string
   ): Promise<StoredBook> {
     const initialBook = await BookStorageService.getBookById(bookId);
     if (!initialBook?.story) throw new Error('This book is not a newly created story.');
 
-    const attemptId = initialBook.story.attemptId || `attempt_${bookId}`;
+    const attemptId = expectedAttemptId || initialBook.story.attemptId || `attempt_${bookId}`;
+    if (initialBook.story.attemptId && initialBook.story.attemptId !== attemptId) {
+      throw new Error('Story preparation attempt is no longer current.');
+    }
     const existingMessages = await StorageService.getMessages(bookId);
     const openingId = initialBook.story.openingMessageId || `story_opening_${bookId}`;
     let opening = existingMessages.find(message => message.id === openingId);
 
     if (initialBook.story.status === 'ready' && opening) return initialBook;
 
-    await BookStorageService.updateBook(bookId, {
-      story: {
+    const startedBook = await BookStorageService.updateStoryPreparationForAttempt(
+      bookId,
+      attemptId,
+      {
         ...initialBook.story,
         status: 'researching',
         attemptId,
         openingMessageId: openingId,
         startedAt: initialBook.story.startedAt || new Date().toISOString(),
         lastErrorCode: undefined,
-      },
-    });
+      }
+    );
+    if (!startedBook) throw new Error('Story preparation attempt was canceled or superseded.');
 
     try {
       if (!opening) {
