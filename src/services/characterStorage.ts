@@ -142,17 +142,23 @@ export class CharacterStorageService {
         // this character's transcript after deletion. Existing history, learning,
         // and media are intentionally retained rather than permanently erased.
         await EntityDeletionStorage.markDeleted('character', id);
+        const updatedCharacters = characters.filter(char => char.id !== id);
         try {
-          const updatedCharacters = characters.filter(char => char.id !== id);
           await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
-          await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
         } catch (error) {
+          // Roll back only when the primary record is still present. Once it is
+          // removed, keep the tombstone even if settings cleanup later fails.
           try {
             await EntityDeletionStorage.clearDeleted('character', id);
           } catch (markerError) {
             console.warn('Character deletion marker rollback was skipped:', markerError);
           }
           throw error;
+        }
+        try {
+          await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
+        } catch (settingsError) {
+          console.warn('Deleted character selection could not be cleared:', settingsError);
         }
         return true;
       } catch (error) {
