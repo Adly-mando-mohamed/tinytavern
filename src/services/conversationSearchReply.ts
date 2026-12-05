@@ -97,16 +97,11 @@ const SUPPORT_FOLLOW_UP: Record<ConversationSupportCategory, string> = {
 };
 
 export const composeConversationSearchReply = (input: ConversationSearchReplyInput): string => {
-  const title = clean(input.title, 180);
-  const hostname = clean(input.hostname, 120);
   const excerpt = selectRelevantSummary(input.userMessage, clean(input.excerpt, 1200));
   const question = clean(input.userMessage, 240);
-  const source = hostname ? `\n\nالمصدر: ${hostname}` : '';
   const reference = excerpt
-    ? `راجعت صفحة "${title || 'المرجع'}"، ودي الخلاصة اللي قدرت أستخرجها: ${excerpt}`
-    : title
-      ? `وصلت لصفحة "${title}"، لكن النص المتاح منها مش كفاية أقدّم منه معلومة مؤكدة.`
-      : 'ملقتش في الصفحة نص واضح أقدر أعتمد عليه.';
+    ? `لقيت المعلومة دي مرتبطة بسؤالك: ${excerpt}`
+    : 'المعلومات المتاحة مش كفاية عشان أديك إجابة مؤكدة.';
 
   if (input.supportCategory) {
     const opening = SUPPORT_OPENINGS[input.supportCategory][input.botGender];
@@ -114,7 +109,7 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
     const bridge = input.style === 'bold'
       ? 'خلّينا نستخدم المعلومة دي بشكل عملي، من غير ما أفترض تفاصيل ما قلتهاش.'
       : 'ممكن ناخد منها فكرة تساعدنا، من غير ما أفترض تفاصيل ما قلتهاش.';
-    return `${opening} ${reference} ${bridge} ${followUp}${source}`;
+    return `${opening} ${reference} ${bridge} ${followUp}`;
   }
 
   const opening = input.style === 'bold'
@@ -132,5 +127,5 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
     ? `وبما إننا كنا بنتكلم عن "${previousUserMessage}"، فدي المعلومة المرتبطة بسؤالك الجديد.`
     : 'دي المعلومة المتاحة من المصدر، ونقدر نفصّلها سوا.';
   const addressedQuestion = question ? `بالنسبة لسؤالك: "${question}"، ` : '';
-  return `${opening} ${addressedQuestion}${reference} ${continuity}${source}`;
+  return `${opening} ${addressedQuestion}${reference} ${continuity}`;
 };
