@@ -31,8 +31,6 @@ import { StoryPreparationScreen } from './src/screens/StoryPreparationScreen';
 import { GalleryScreen } from './src/screens/GalleryScreen';
 
 // Import character cards browser screens
-import { CharacterCardsBrowserScreen } from './src/screens/CharacterCardsBrowserScreen';
-import { CharacterCardDetailScreen } from './src/screens/CharacterCardDetailScreen';
 
 import { BottomNavBar } from './src/components/BottomNavBar';
 
@@ -71,12 +69,11 @@ export default function App() {
     'Home',
     'Characters',
     'Books',
-    'CharacterCardsBrowser',
     'Gallery',
     'Profile',
     'BookDetail',
     'CharacterDetail',
-    'CharacterCardDetail'
+    'CharacterDetail'
   ];
 
   const shouldShowBottomNav = screensWithBottomNav.includes(currentRoute);
@@ -122,9 +119,6 @@ export default function App() {
                   {/* Gallery Screens */}
                   <Stack.Screen name="Gallery" component={GalleryScreen} />
                   
-                  {/* Character Cards Browser Screens */}
-                  <Stack.Screen name="CharacterCardsBrowser" component={CharacterCardsBrowserScreen} />
-                  <Stack.Screen name="CharacterCardDetail" component={CharacterCardDetailScreen as React.ComponentType<any>} />
                 </Stack.Navigator>
               </View>
               {shouldShowBottomNav && navigationRef && (
