@@ -111,6 +111,28 @@ export class BookStorageService {
     });
   }
 
+  private static ownsCover(uri: string): boolean {
+    return uri.startsWith(BOOK_IMAGES_DIR) &&
+      uri.slice(BOOK_IMAGES_DIR.length).length > 0 &&
+      !uri.slice(BOOK_IMAGES_DIR.length).includes('/');
+  }
+
+  private static async deleteCoverIfUnreferenced(uri: string, books: StoredBook[]): Promise<void> {
+    if (!this.ownsCover(uri) || books.some(book => book.cover === uri)) return;
+    try {
+      await FileSystem.deleteAsync(uri, { idempotent: true });
+    } catch (error) {
+      console.warn('Book cover cleanup failed:', error);
+    }
+  }
+
+  static async discardBookCoverIfUnreferenced(uri: string): Promise<void> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      await this.deleteCoverIfUnreferenced(uri, books);
+    });
+  }
+
   // Update existing book
   static async updateBook(bookId: string, updates: {
     title?: string;
@@ -131,37 +153,11 @@ export class BookStorageService {
         };
 
         books[bookIndex] = nextBook;
-        try {
-          await this.writeBooks(books);
-        } catch (writeError) {
-          // Roll back only a newly copied cover owned by this storage directory.
-          if (
-            updates.cover &&
-            updates.cover !== previousCover &&
-            updates.cover.startsWith(BOOK_IMAGES_DIR)
-          ) {
-            try {
-              await FileSystem.deleteAsync(updates.cover, { idempotent: true });
-            } catch {
-              // Best-effort cleanup; preserve the original storage error.
-            }
-          }
-          throw writeError;
-        }
+        await this.writeBooks(books);
 
-        // Delete the previous local cover only after metadata points to the new one.
-        if (
-          previousCover &&
-          previousCover !== nextBook.cover &&
-          previousCover.startsWith(BOOK_IMAGES_DIR)
-        ) {
-          try {
-            await FileSystem.deleteAsync(previousCover, { idempotent: true });
-          } catch (cleanupError) {
-            console.warn('Book was updated, but previous cover cleanup failed:', cleanupError);
-          }
+        if (previousCover && previousCover !== nextBook.cover) {
+          await this.deleteCoverIfUnreferenced(previousCover, books);
         }
-
         return nextBook;
       } catch (error) {
         console.error('Error updating book:', error);
@@ -179,12 +175,8 @@ export class BookStorageService {
         if (!book) return;
         await this.writeBooks(books.filter(item => item.id !== bookId));
 
-        if (book.cover && book.cover.startsWith('file://')) {
-          try {
-            await FileSystem.deleteAsync(book.cover, { idempotent: true });
-          } catch (error) {
-            console.warn('Book was deleted, but cover cleanup failed:', error);
-          }
+        if (book.cover) {
+          await this.deleteCoverIfUnreferenced(book.cover, books.filter(item => item.id !== bookId));
         }
       } catch (error) {
         console.error('Error deleting book:', error);
