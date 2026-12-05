@@ -260,34 +260,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           </Paragraph>
         </View>
 
-        {/* Provider Warning */}
-        {!isProviderConfigured() && (
-          <Card style={[styles.card, styles.warningCard]}>
-            <Card.Content>
-              <View style={styles.warningHeader}>
-                <Avatar.Icon
-                  size={40}
-                  icon="alert-circle"
-                  style={styles.warningIcon}
-                />
-                <View style={styles.warningTextContainer}>
-                  <Title style={styles.warningTitle}>Setup Required</Title>
-                  <Paragraph style={styles.warningText}>
-                    {getProviderMessage()}
-                  </Paragraph>
-                </View>
-              </View>
-              <Button
-                mode="contained"
-                onPress={() => navigation.navigate('Settings')}
-                style={styles.setupButton}
-                icon="cog"
-              >
-                Configure Provider
-              </Button>
-            </Card.Content>
-          </Card>
-        )}
+        {/* Built-in conversation mode notice */}
+        <Card style={styles.card}>
+          <Card.Content>
+            <Title>Built-in Conversation Mode</Title>
+            <Paragraph>
+              Character conversations use Frog's saved reply and knowledge libraries. External and local language-model connections are paused in this version; your provider settings remain saved.
+            </Paragraph>
+          </Card.Content>
+        </Card>
 
         {/* Chat with AI Characters Section */}
         <View style={styles.section}>
