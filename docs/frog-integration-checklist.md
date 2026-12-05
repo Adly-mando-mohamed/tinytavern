@@ -15,8 +15,9 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - The current story WebView implementation is limited: it is a preparation-screen workflow, not yet a reusable chat research bridge, not a complete general-purpose answer engine, and not an image/GIF search pipeline.
 - The story branch's `StoryResearchService` builds search queries and extracts simple motif/setting hints. It does not itself fetch web pages.
 - The story branch's `StoryEngineService` is deterministic and template-based. It is a fallback narrative engine, not a general semantic language model.
-- Story metadata types, story-seed storage, story creation, and attempt-safe preparation storage APIs have now been added to the integration branch. The preparation UI/navigation and story chat flow are still not wired in.
+- Story metadata types, story-seed storage, story creation, attempt-safe preparation storage APIs, preparation UI/navigation, and local story chat flow are now present on the integration branch. This is source-level integration only; no build or device verification has been run.
 - The integration branch has existing local book cover/image persistence and message attachments. Those must remain intact. New web-sourced images/GIFs must be rendered by remote URI only and must not be downloaded or persisted.
+- `src/components/WebResearchBridge.tsx` now provides a hidden direct WebView bridge for selected factual chat questions. It sanitizes the outgoing query, restricts HTTPS navigation to an allowlist, extracts bounded search/article text, times out, and returns source attribution. It does not provide images/GIFs or guarantee that every site can be extracted.
 - The integration branch's Character Cards library is a separately configured remote library. Preserve its screens, service, URL setting, and import flows; do not confuse that feature with the direct WebView research browser.
 
 ## Required architecture
@@ -44,9 +45,9 @@ This is a selective integration plan. It is not permission to run builds, tests,
 
 ### Story flow
 
-- Restore story creation/preparation, reading, continuation, edit/delete/restart, and per-book continuity.
+- Story creation/preparation, reading, continuation, edit/delete/restart, and per-book continuity are present in source on integration.
 - Preserve per-book message isolation and the user's existing books/history.
-- Adapt story continuation to the current local reply infrastructure; do not restore template-only output unchanged as the final engine.
+- The current story engine remains deterministic/template-based; it is not a free-form language model. Device review and further quality improvements remain open.
 - Keep WebView story research as optional preparation context, not as a prerequisite for reading or continuing offline.
 - Preserve choice/consent handling, including respecting refusal and not forcing a romantic direction.
 - Retain attempt IDs and stale-request protection when story preparation is restored.
@@ -64,7 +65,7 @@ This is a selective integration plan. It is not permission to run builds, tests,
 
 - `feature/shared-reply-factory`, `feature/character-learning-media`, `feature/termux-ollama-control`, and `termux/android-local-build` are already ancestors of the integration branch; do not merge them again.
 - Do not merge `work/frog-story-mode-implementation` wholesale.
-- Its StoryPreparationScreen and story services depend on story metadata and BookStorage APIs absent from the integration branch. Port them only after adapting types/storage and verifying tombstone/reference-lock behavior.
+- Its StoryPreparationScreen and story services originally depended on story metadata and BookStorage APIs absent from integration; the required story metadata/storage and screen files have now been ported selectively. Keep the shared deletion tombstones and file-reference lock intact.
 - Its BookChatScreen is substantially different from the integration version. Do not replace the current file wholesale; port story-specific behavior selectively.
 - Do not merge deletion-heavy cleanup/private-learning branches wholesale.
 - Preserve all existing Character Cards library screens, service, configuration, imports, and user data.
@@ -81,6 +82,8 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [x] Port local story engine, research hint extraction, and preparation lifecycle services (UI not yet connected).
 - [x] Restore story creation and WebView preparation navigation.
 - [x] Restore local interactive story continuation, restart, and continuity reconciliation for edited/deleted story turns.
+- [x] Ensure story entry points pass the explicit book ID and unfinished stories return to preparation details.
+- [x] Release pending chat research when the active character context changes.
 - [ ] Complete device-level review of story preparation/navigation and continuity (no execution checks run).
 - [x] Connect factual chat questions to the hidden, direct WebView research bridge with a local reply formatter and source URL.
 - [ ] Review the question-intent heuristic, source allowlist, and device WebView behavior after separately authorized checks.
