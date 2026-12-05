@@ -1,12 +1,23 @@
 import { ServerCharacterCardsResponse, ServerCharacterCard, CharacterCard, StoredCharacter, StoredBook, BookCard } from '../types';
 import { CharacterCardService } from './characterCard';
-
-const BASE_URL = 'https://81a0-117-54-230-234.ngrok-free.app';
+import { StorageService } from '../utils/storage';
 
 export class CharacterCardsBrowserService {
+  private static configuredBaseUrl = '';
+
   static async fetchCharacterCards(page: number = 1): Promise<ServerCharacterCardsResponse> {
     try {
-      const response = await fetch(`${BASE_URL}/api/v1/cards?page=${page}`, {
+      const settings = await StorageService.getSettings();
+      const configuredUrl = settings?.providerSettings?.characterCardsBrowser?.baseUrl?.trim();
+      if (!configuredUrl) {
+        throw new Error('Character Cards Library is not configured. Add its server URL in Settings → Image Provider.');
+      }
+      const parsedUrl = new URL(configuredUrl);
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        throw new Error('Character Cards Library URL must use HTTP or HTTPS.');
+      }
+      this.configuredBaseUrl = configuredUrl.replace(/\\/$/, '');
+      const response = await fetch(`${this.configuredBaseUrl}/api/v1/cards?page=${page}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -26,7 +37,8 @@ export class CharacterCardsBrowserService {
   }
 
   static getImageUrl(imageName: string): string {
-    return `${BASE_URL}/images/${imageName}`;
+    if (!this.configuredBaseUrl) throw new Error('Character Cards Library server URL has not been loaded.');
+    return `${this.configuredBaseUrl}/images/${encodeURIComponent(imageName)}`;
   }
 
   static parseCharacterMetadata(metadata: string): CharacterCard | null {
