@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { StoredBook, BookCard, CharacterCard } from '../types';
 import { FileReferenceStorage } from './fileReferenceStorage';
+import { EntityDeletionStorage } from './entityDeletionStorage';
 
 const BOOKS_KEY = 'stored_books';
 const BOOK_IMAGES_DIR = `${FileSystem.documentDirectory}book_images/`;
@@ -20,15 +21,25 @@ export class BookStorageService {
     if (!booksJson) return [];
     const parsed: unknown = JSON.parse(booksJson);
     if (!Array.isArray(parsed)) throw new Error('Stored book data is not a list.');
-    return (parsed as StoredBook[]).map(book => ({
-      ...book,
-      createdAt: new Date(book.createdAt),
-      updatedAt: new Date(book.updatedAt),
-    }));
+    const visibleBooks: StoredBook[] = [];
+    for (const book of parsed as StoredBook[]) {
+      if (await EntityDeletionStorage.isDeleted('book', book.id)) continue;
+      visibleBooks.push({
+        ...book,
+        createdAt: new Date(book.createdAt),
+        updatedAt: new Date(book.updatedAt),
+      });
+    }
+    return visibleBooks;
   }
 
   private static async writeBooks(books: StoredBook[]): Promise<void> {
-    await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
+    const visibleBooks: StoredBook[] = [];
+    for (const book of books) {
+      if (await EntityDeletionStorage.isDeleted('book', book.id)) continue;
+      visibleBooks.push(book);
+    }
+    await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(visibleBooks));
   }
 
   private static async appendBook(book: StoredBook): Promise<void> {
@@ -175,6 +186,9 @@ export class BookStorageService {
         const books = await this.readBooks();
         const book = books.find(item => item.id === bookId);
         if (!book) return;
+        // The marker survives process interruption and prevents stale full-list writes
+        // from restoring this book after its primary record is removed.
+        await EntityDeletionStorage.markDeleted('book', bookId);
         await this.writeBooks(books.filter(item => item.id !== bookId));
 
         if (book.cover) {
