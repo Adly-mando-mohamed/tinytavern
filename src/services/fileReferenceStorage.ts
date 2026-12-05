@@ -9,6 +9,19 @@ import * as FileSystem from 'expo-file-system';
  * If the scan fails, callers must leave the file untouched.
  */
 export class FileReferenceStorage {
+  private static referenceQueue: Promise<void> = Promise.resolve();
+
+  /**
+   * Serialize metadata mutations that can add/remove media references with
+   * reference scans and file deletion. Callers must hold this lock for the
+   * complete read-modify-write transaction, not just the final setItem.
+   */
+  static withReferenceLock<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.referenceQueue.then(operation, operation);
+    this.referenceQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
   static ownsDirectChild(uri: string, directory: string): boolean {
     if (!uri.startsWith(directory)) return false;
     const filename = uri.slice(directory.length);
@@ -61,6 +74,14 @@ export class FileReferenceStorage {
    * after confirming that no persisted app data still references its URI.
    */
   static async deleteIfUnreferenced(uri: string, directory: string): Promise<boolean> {
+    return this.withReferenceLock(() => this.deleteIfUnreferencedLocked(uri, directory));
+  }
+
+  /**
+   * Use only when the caller already holds withReferenceLock for its complete
+   * metadata transaction. This avoids recursively acquiring the shared queue.
+   */
+  static async deleteIfUnreferencedLocked(uri: string, directory: string): Promise<boolean> {
     if (!this.ownsDirectChild(uri, directory)) return false;
     if (await this.isReferenced(uri)) return false;
 
