@@ -33,6 +33,25 @@ import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { TeachingQuestionBankService } from '../services/teachingQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
+import { ConversationSearchBrowser } from '../components/ConversationSearchBrowser';
+import {
+  buildConversationSearchUrl,
+  ConversationSearchPageMessage,
+} from '../services/conversationSearchBrowser';
+import {
+  evaluateConversationSearchCandidates,
+  makeTransientReferenceExcerpt,
+} from '../services/conversationSearchEvaluation';
+import { classifyConversationSearchIntent } from '../services/conversationSearchIntent';
+
+type ChatConversationSearchState = {
+  requestId: number;
+  initialUrl: string;
+  selectedResultUrl: string | null;
+  status: 'searching' | 'reading' | 'complete' | 'failed';
+  title?: string;
+  hostname?: string;
+};
 
 interface Props {
   navigation: any;
@@ -47,6 +66,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [conversationSearch, setConversationSearch] = useState<ChatConversationSearchState | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<StoredCharacter | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const userProfileRef = useRef(userProfile);
@@ -65,6 +85,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const characterLoadRequestRef = useRef(0);
   const characterSelectionRequestRef = useRef(0);
   const sendInProgressRef = useRef(false);
+  const searchRequestRef = useRef(0);
+  const searchCharacterRef = useRef<string | null>(null);
+  const searchQueryRef = useRef('');
+  const searchStageRef = useRef<'idle' | 'searching' | 'reading' | 'done'>('idle');
+  const searchCandidateRef = useRef<{ title: string; url: string; hostname: string; snippet: string } | null>(null);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   useEffect(() => {
     loadSettings(route?.params?.characterId || undefined);
@@ -93,8 +120,15 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     if (selectedCharacter) {
       loadMessagesWithFirstMessage(selectedCharacter.id, requestId);
     }
+    searchRequestRef.current += 1;
+    searchStageRef.current = 'idle';
+    searchCandidateRef.current = null;
+    searchCharacterRef.current = selectedCharacter?.id || null;
+    setConversationSearch(null);
     return () => {
       characterLoadRequestRef.current += 1;
+      searchRequestRef.current += 1;
+      searchStageRef.current = 'idle';
     };
   }, [selectedCharacter]);
 
@@ -271,8 +305,141 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  const cancelConversationSearch = () => {
+    searchRequestRef.current += 1;
+    searchStageRef.current = 'idle';
+    searchCandidateRef.current = null;
+    searchCharacterRef.current = null;
+    setConversationSearch(null);
+  };
+
+  const appendConversationSearchMessage = async (
+    requestId: number,
+    characterId: string,
+    content: string
+  ) => {
+    if (
+      requestId !== searchRequestRef.current ||
+      searchCharacterRef.current !== characterId ||
+      searchStageRef.current === 'done' ||
+      characterLoadRequestRef.current < 0
+    ) return;
+
+    searchStageRef.current = 'done';
+    const message: Message = {
+      id: `search_${requestId}_${Date.now()}`,
+      role: 'assistant',
+      content,
+      timestamp: new Date(),
+    };
+    const nextMessages = [...messagesRef.current, message];
+    messagesRef.current = nextMessages;
+    setMessages(nextMessages);
+    try {
+      await StorageService.saveMessages(nextMessages, characterId);
+    } catch (error) {
+      console.error('Error saving transient search response to chat history:', error);
+    }
+    if (requestId === searchRequestRef.current) {
+      setConversationSearch(current => current?.requestId === requestId
+        ? { ...current, status: 'complete' }
+        : current);
+    }
+  };
+
+  const handleConversationSearchPageMessage = (
+    requestId: number,
+    characterId: string,
+    message: ConversationSearchPageMessage,
+    pageUrl: string
+  ) => {
+    if (
+      requestId !== searchRequestRef.current ||
+      searchCharacterRef.current !== characterId ||
+      selectedCharacter?.id !== characterId
+    ) return;
+
+    if (message.type === 'search_results') {
+      if (searchStageRef.current !== 'searching') return;
+      const evaluation = evaluateConversationSearchCandidates(searchQueryRef.current, message.results);
+      const best = evaluation.results
+        .filter(result => result.status === 'candidate')
+        .sort((a, b) => b.relevance - a.relevance)[0];
+      if (!best) {
+        void appendConversationSearchMessage(
+          requestId,
+          characterId,
+          'دورت في نتائج البحث المتاحة، لكن ملقتش نتيجة واضحة أقدر أعتمد عليها. ممكن تعيد صياغة السؤال؟'
+        );
+        setConversationSearch(current => current?.requestId === requestId
+          ? { ...current, status: 'failed' }
+          : current);
+        return;
+      }
+
+      searchCandidateRef.current = {
+        title: best.title,
+        url: best.url,
+        hostname: best.hostname,
+        snippet: best.snippet,
+      };
+      searchStageRef.current = 'reading';
+      setConversationSearch({
+        requestId,
+        initialUrl: best.url,
+        selectedResultUrl: best.url,
+        status: 'reading',
+        title: best.title,
+        hostname: best.hostname,
+      });
+      return;
+    }
+
+    if (message.type === 'article_content' && searchStageRef.current === 'reading') {
+      const candidate = searchCandidateRef.current;
+      if (!candidate) return;
+      const excerpt = makeTransientReferenceExcerpt(message.text) || candidate.snippet;
+      const content = excerpt
+        ? `لقيت المعلومة دي في صفحة بعنوان: ${candidate.title}\n\n${excerpt}\n\nالمصدر: ${candidate.hostname}`
+        : `وصلت لصفحة ${candidate.title}، لكن ملقتش نص واضح أقدر أستخرجه منها.\nالمصدر: ${candidate.hostname}`;
+      void appendConversationSearchMessage(requestId, characterId, content);
+    }
+  };
+
+  const startConversationSearch = async (
+    rawMessage: string,
+    characterId: string,
+    chatRequestId: number
+  ): Promise<boolean> => {
+    const intent = classifyConversationSearchIntent(rawMessage);
+    if (!intent.eligible) return false;
+    const settings = await StorageService.getSettings();
+    if (
+      !settings?.onlineSearchEnabled ||
+      chatRequestId !== characterLoadRequestRef.current ||
+      selectedCharacter?.id !== characterId
+    ) return false;
+
+    const initialUrl = buildConversationSearchUrl(intent.query);
+    if (!initialUrl) return false;
+
+    const requestId = ++searchRequestRef.current;
+    searchCharacterRef.current = characterId;
+    searchQueryRef.current = intent.query;
+    searchStageRef.current = 'searching';
+    searchCandidateRef.current = null;
+    setConversationSearch({
+      requestId,
+      initialUrl,
+      selectedResultUrl: null,
+      status: 'searching',
+    });
+    return true;
+  };
+
   const sendMessage = async () => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
+    cancelConversationSearch();
     sendInProgressRef.current = true;
     const requestId = characterLoadRequestRef.current;
     const characterId = selectedCharacter.id;
@@ -330,11 +497,23 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
           responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
-          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
-          if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
-          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
-          needsTeaching = true;
-          responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
+          const searchStarted = await startConversationSearch(
+            userMessage.content,
+            characterId,
+            requestId
+          );
+          if (searchStarted) {
+            responseContent = 'مش لاقية الإجابة في معلوماتي المحلية، فبدورلك على مصدر عام موثوق نسبيًا. لحظة بس.';
+            if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
+            if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
+            if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+          } else {
+            if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
+            if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
+            if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+            needsTeaching = true;
+            responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
+          }
         }
       }
 
@@ -400,6 +579,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل مسح المحادثة.');
               return;
             }
+            cancelConversationSearch();
             try {
               await StorageService.clearMessages(targetCharacterId);
               await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachmentsBeingCleared);
@@ -1118,6 +1298,59 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         />
       )}
 
+      {conversationSearch && selectedCharacter?.id === searchCharacterRef.current && (
+        <View style={styles.conversationSearchContainer}>
+          <View style={styles.conversationSearchHeader}>
+            <Paragraph style={styles.conversationSearchLabel}>
+              {conversationSearch.status === 'searching'
+                ? 'جاري البحث عن معلومة عامة...'
+                : conversationSearch.status === 'reading'
+                  ? 'لقيت نتيجة، جاري قراءة المصدر...'
+                  : conversationSearch.status === 'complete'
+                    ? `المصدر: ${conversationSearch.hostname || 'موقع عام'}`
+                    : 'البحث لم يعثر على محتوى مناسب.'}
+            </Paragraph>
+            <Button compact onPress={cancelConversationSearch}>إلغاء</Button>
+          </View>
+          {conversationSearch.title ? (
+            <Paragraph style={styles.conversationSearchSource}>{conversationSearch.title}</Paragraph>
+          ) : null}
+          {(conversationSearch.status === 'searching' || conversationSearch.status === 'reading') && (
+            <View style={styles.conversationSearchBrowser}>
+              <ConversationSearchBrowser
+                key={`${conversationSearch.requestId}:${conversationSearch.status}`}
+                initialUrl={conversationSearch.initialUrl}
+                selectedResultUrl={conversationSearch.selectedResultUrl}
+                onPageMessage={(message, pageUrl) => handleConversationSearchPageMessage(
+                  conversationSearch.requestId,
+                  searchCharacterRef.current || '',
+                  message,
+                  pageUrl
+                )}
+                onError={() => {
+                  const candidate = searchCandidateRef.current;
+                  if (candidate && conversationSearch.status === 'reading') {
+                    void appendConversationSearchMessage(
+                      conversationSearch.requestId,
+                      searchCharacterRef.current || '',
+                      candidate.snippet
+                        ? `ملخص النتيجة المتاحة: ${candidate.snippet}\n\nالمصدر: ${candidate.hostname}`
+                        : `تعذر تحميل محتوى المصدر: ${candidate.hostname}`
+                    );
+                  } else {
+                    void appendConversationSearchMessage(
+                      conversationSearch.requestId,
+                      searchCharacterRef.current || '',
+                      'تعذر إكمال البحث عبر المتصفح. تقدر تعيد المحاولة أو تسألني بصياغة مختلفة.'
+                    );
+                  }
+                }}
+              />
+            </View>
+          )}
+        </View>
+      )}
+
       {/* Teaching stays inside the unanswered assistant bubble; no extra chat row or dialog. */}
 
       <View style={styles.inputContainer}>
@@ -1403,6 +1636,31 @@ const styles = StyleSheet.create({
   sendButton: {
     borderRadius: 24,
     alignSelf: 'flex-end',
+  },
+  conversationSearchContainer: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: BookColors.primaryLight,
+  },
+  conversationSearchHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  conversationSearchLabel: {
+    flex: 1,
+    color: BookColors.onSurfaceVariant,
+  },
+  conversationSearchSource: {
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  conversationSearchBrowser: {
+    height: 150,
+    overflow: 'hidden',
+    borderRadius: 8,
   },
   loadingContainer: {
     flexDirection: 'row',
