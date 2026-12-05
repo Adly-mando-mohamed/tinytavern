@@ -48,23 +48,41 @@ const isLikelyResearchQuestion = (value: string): boolean => {
 
 const buildResearchReply = (
   result: WebResearchResult,
-  style: 'shy' | 'bold'
+  style: 'shy' | 'bold',
+  botGender: 'female' | 'male',
+  userAddressGender: 'masculine' | 'feminine' | 'neutral'
 ): string => {
   const cleaned = result.text
-    .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/https?:\\/\\/\\S+/gi, ' ')
+    .replace(/\\s+/g, ' ')
     .trim();
-  const sentences = cleaned.split(/(?<=[.!؟?])\s+/)
+  const sentences = cleaned.split(/(?<=[.!؟?])\\s+/)
     .map(part => part.trim())
     .filter(part => part.length > 35 && !/(cookie|subscribe|sign in|privacy policy|skip to content|menu)/i.test(part));
   const summary = (sentences.slice(0, 2).join(' ') || result.snippet || cleaned).slice(0, 650);
   const intro = style === 'bold'
     ? 'دورت لك ولقيت المعلومة دي:'
-    : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
-  const sourceLabel = result.title.trim();
-  return sourceLabel
-    ? `${intro}\n\n${summary}\n\nالمصدر: ${sourceLabel}`
-    : `${intro}\n\n${summary}`;
+    : botGender === 'female'
+      ? 'بحثت شوية ولقيت معلومة ممكن تفيدك:'
+      : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
+  const sourceLabel = result.title.replace(/https?:\\/\\/\\S+/gi, '').replace(/[\\r\\n]+/g, ' ').trim();
+  const body = summary || 'ملقتش نص كفاية أقدر أعتمد عليه من نتيجة البحث دي.';
+  const reply = sourceLabel
+    ? `${intro}\\n\\n${body}\\n\\nالمصدر: ${sourceLabel}`
+    : `${intro}\\n\\n${body}`;
+  return replaceCharacterVariables(reply, '{{char}}', '{{user}}', botGender, userAddressGender);
+};
+
+const buildResearchFailureReply = (
+  style: 'shy' | 'bold',
+  botGender: 'female' | 'male'
+): string => {
+  if (style === 'bold') {
+    return 'حاولت أدور لك، بس مظهرليش مصدر أقدر أعتمد عليه دلوقتي. ممكن نجرب صياغة تانية للسؤال؟';
+  }
+  return botGender === 'female'
+    ? 'دورت شوية، لكن ملقتش نتيجة واضحة أقدر أأكدها. تحب نجرب السؤال بطريقة تانية؟'
+    : 'دورت شوية، لكن ملقتش نتيجة واضحة أقدر أأكدها. تحب نجرب السؤال بطريقة تانية؟';
 };
 
 const buildNaturalUnknownReply = (
@@ -399,9 +417,17 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           const researchResult = await requestWebResearch(userMessage.content);
           if (requestId !== characterLoadRequestRef.current) return;
           if (researchResult) {
-            responseContent = buildResearchReply(researchResult, conversationStyle);
+            responseContent = buildResearchReply(
+              researchResult,
+              conversationStyle,
+              selectedCharacter.card.data.botGender || 'female',
+              selectedCharacter.card.data.userAddressGender || 'neutral'
+            );
           } else {
-            responseContent = 'حاولت أبحث لك على الإنترنت، لكن مفيش نتيجة موثوقة متاحة دلوقتي. نقدر نكمل من معرفتي المحلية أو نجرب السؤال تاني بعد شوية.';
+            responseContent = buildResearchFailureReply(
+              conversationStyle,
+              selectedCharacter.card.data.botGender || 'female'
+            );
           }
         }
 
