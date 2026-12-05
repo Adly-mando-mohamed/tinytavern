@@ -3,7 +3,6 @@ import * as FileSystem from 'expo-file-system';
 import { StoredCharacter, CharacterCard } from '../types';
 import { CharacterCardService } from './characterCard';
 import { FileReferenceStorage } from './fileReferenceStorage';
-import { ReplyFactoryService } from './replyFactory';
 import { StorageService } from '../utils/storage';
 import { EntityDeletionStorage } from './entityDeletionStorage';
 
