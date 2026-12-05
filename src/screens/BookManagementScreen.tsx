@@ -235,17 +235,16 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
           )}
           <View style={styles.bookInfo}>
             <Title style={styles.bookTitle}>{item.title}</Title>
-            <Paragraph style={styles.bookAuthor}>by {item.card.data.author}</Paragraph>
+            <Paragraph style={styles.bookAuthor} numberOfLines={1}>
+              by {item.card.data.author}{item.story ? ` • ${item.story.status === 'ready' ? 'جاهزة للقراءة' :
+                item.story.status === 'researching' ? 'قيد التجهيز' :
+                  item.story.status === 'needs_help' ? 'تحتاج إعادة تجهيز' : 'مسودة'}` : ''}
+            </Paragraph>
             <Paragraph style={styles.bookDescription} numberOfLines={2}>
               {item.card.data.description}
             </Paragraph>
             {item.card.data.genre && (
               <Paragraph style={styles.bookGenre}>Genre: {item.card.data.genre}</Paragraph>
-            )}
-            {item.story && (
-              <Chip style={styles.storyStatusChip} textStyle={styles.storyStatusText}>
-                {item.story.status === 'ready' ? 'جاهزة للقراءة' : item.story.status === 'researching' ? 'قيد التجهيز' : item.story.status === 'needs_help' ? 'تحتاج إعادة تجهيز' : 'مسودة'}
-              </Chip>
             )}
           </View>
         </View>
