@@ -340,7 +340,7 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   storyPreparationCard: { marginTop: 16, backgroundColor: BookColors.surfaceVariant, borderColor: BookColors.primaryLight, borderWidth: 1, borderRadius: 12 },
   storySeedPreview: { width: '100%', height: 190, borderRadius: 10, marginBottom: 12, backgroundColor: BookColors.parchment },
-  storyStatus: { color: BookColors.onSurfaceVariant, marginBottom: 12, lineHeight: 22, textAlign: 'right' },
+  storyStatus: { color: BookColors.onSurfaceVariant, marginBottom: 12, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
   container: {
     flex: 1,
     backgroundColor: BookColors.surface,
