@@ -1005,6 +1005,9 @@ This section records the implementation work on `work/frog-story-mode-implementa
 
 - Complete a static call-graph audit of all legacy model/provider and image-generation paths before retiring or isolating them. Do not delete provider files or shared UI until every caller and migration consequence is understood.
 - Review browser navigation, redirect handling, transient-data lifetime, cancellation, and bounded lookup behavior as a focused security pass.
+- Expand the locally authored story-content bank and consent/boundary rules before claiming support for mature story branches; the current engine produces non-explicit authored scenes only.
+- Contextual scene-image retrieval is not implemented yet. The current flow shows the user's starting image and preserves existing saved illustrations; it does not search for or generate new scene images.
+- The Character Cards Browser still uses a configured custom REST endpoint. Decide whether to retain that separate legacy feature or replace it with a visible public-browser flow before claiming the whole app is free of custom APIs.
 - Review story card, character card, and BookChat RTL/accessibility behavior across narrow layouts and long Arabic content.
 - Review seed-image ownership and orphan cleanup together with per-book message deletion semantics; do not delete media while any stored record references it.
 - Reconcile this work branch with `integration/frog-device-test` only after static review. Creating a PR or merging may trigger GitHub Actions; do not do so without explicit approval.
