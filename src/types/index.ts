@@ -15,93 +15,9 @@ export interface Message {
   replyScope?: 'shared' | 'character';
 }
 
-export interface OpenRouterModel {
-  id: string;
-  name: string;
-  description?: string;
-  pricing?: {
-    prompt: string;
-    completion: string;
-  };
-}
-
-export interface OllamaModel {
-  name: string;
-  modified_at: string;
-  size: number;
-  digest: string;
-  details?: {
-    format: string;
-    family: string;
-    families: string[];
-    parameter_size: string;
-    quantization_level: string;
-  };
-}
-
-export interface OpenAIModel {
-  id: string;
-  object: string;
-  created: number;
-  owned_by: string;
-}
-
-export type AIModel = OpenRouterModel | OllamaModel | OpenAIModel;
-
-export type ProviderType = 'openrouter' | 'ollama' | 'openai' | 'local';
-
-export interface ProviderSettings {
-  openrouter?: {
-    apiKey: string;
-  };
-  ollama?: {
-    host: string;
-    port?: number;
-  };
-  openai?: {
-    apiKey: string;
-  };
-  local?: {
-    baseUrl: string;
-    apiKey?: string;
-  };
-  imageGenerator?: {
-    baseUrl: string;
-    port?: number;
-    authKey?: string;
-  };
-  characterCardsBrowser?: {
-    baseUrl: string;
-  };
-}
-
 export interface AppSettings {
-  provider: ProviderType;
-  providerSettings: ProviderSettings;
-  selectedModel: string;
-  systemPrompt: string;
   selectedCharacter?: string;
   selectedBook?: string;
-}
-
-export interface ChatResponse {
-  id: string;
-  object: string;
-  created: number;
-  model: string;
-  choices: Array<{
-    index: number;
-    message: {
-      role: string;
-      content: string;
-    };
-    finish_reason: string;
-  }>;
-  usage: {
-    prompt_tokens: number;
-    completion_tokens: number;
-    total_tokens: number;
-  };
 }
 
 // Character Card Interfaces
@@ -234,7 +150,7 @@ export interface StoredBook {
   storyState?: StoryContinuityState;
 }
 
-// Image Generation Interfaces
+// Saved Gallery Image Metadata
 export type ImageOrientation = 'vertical' | 'horizontal';
 
 export interface GeneratedImage {
@@ -246,25 +162,3 @@ export interface GeneratedImage {
   createdAt: Date;
 }
 
-// Server Character Card Interfaces
-export interface ServerCharacterCard {
-  id: number;
-  name: string;
-  description: string | null;
-  image: string;
-  image_description: string | null;
-  metadata: string;
-  tags: string | null;
-}
-
-export interface ServerCharacterCardsResponse {
-  code: number;
-  data: {
-    entries: ServerCharacterCard[];
-    page_number: number;
-    page_size: number;
-    total_entries: number;
-    total_pages: number;
-  };
-  message: string | null;
-}
