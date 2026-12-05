@@ -150,12 +150,27 @@ Before treating online retrieval as suitable for Frog, evaluate it across separa
 - ordinary family, friendship, and daily-life exchanges;
 - short informal expressions whose meaning depends on the preceding turn.
 
-### C. Arabic dialogue and stories
+### C. Intimate friendship, affection, and romantic conversation
+
+Frog is designed as a close, emotionally intimate companion, not only a question-answer bot. Conversation coverage must therefore include natural closeness and mature emotional expression as first-class dialogue needs.
+
+- Warm, familiar conversation that reflects an established close friendship without sounding like a scripted customer-service response.
+- Affectionate language, compliments, gentle teasing, playful flirting, and expressing attraction when the conversation invites it.
+- Missing someone, wanting closeness, reassurance, tenderness, vulnerability, and emotionally supportive exchanges.
+- Romantic affection, love, longing, reconciliation, apologies, and respectful discussion of jealousy or relationship concerns.
+- Private-feeling conversations in which the response is tactful, discreet, emotionally attentive, and appropriate to the user's stated comfort and boundaries.
+- Natural Egyptian colloquial phrasing, including short intimate replies, follow-up questions, affectionate forms of address, and context-dependent expressions; do not force formal Arabic into a colloquial exchange.
+- The companion may respond warmly and naturally to intimate or romantic topics rather than refusing merely because the topic is affectionate, personal, or emotionally close.
+- Keep consent, respect, and user boundaries central. Do not turn affection into pressure, possessiveness, manipulation, or claims that the bot owns the user or should replace human relationships.
+- Distinguish a request for emotional/romantic intimacy from a request for explicit sexual detail. The first release should support mature, affectionate, flirtatious, and romantic conversation naturally; any expansion into more explicit content requires a separately defined product and safety review rather than being inferred from the word “intimate.”
+- If the user changes tone, asks to stop, or sets a boundary, follow that immediately without arguing or repeatedly steering the conversation back to intimacy.
+
+### D. Arabic dialogue and stories
 - ordinary Modern Standard Arabic dialogue when that style is requested or appropriate;
 - short narrative passages and story dialogue, while distinguishing narration from a character's spoken reply;
 - mixed Arabic content, which must not be mislabeled as Egyptian colloquial Arabic.
 
-### D. Context and quality checks
+### E. Context and quality checks
 For each family, assess:
 - dialect authenticity separately from grammatical correctness;
 - whether the candidate performs the needed conversational function;
@@ -617,3 +632,50 @@ Stop the phase and do not proceed to the next one if any of the following occurs
 - package or native configuration changes cannot be isolated from unrelated dependency updates.
 
 A stop condition requires diagnosis and a focused correction plan before continuing. It does not authorize bulk repair, destructive cleanup, or broad refactoring.
+
+
+
+## 12.3 Correction review interface — character-safe design
+
+The review interface must make the knowledge scope visible before the user takes an action. A visual filter alone is not sufficient; the service layer must independently validate the proposal's scope and character ID.
+
+### Screen structure
+
+1. **Review destination:** provide two clearly separate destinations:
+   - **Shared suggestions** — proposals intended for the shared reply factory.
+   - **Character suggestions** — proposals belonging only to the currently selected character.
+2. **Character identity:** the character-suggestions screen displays the selected character's name and stable character identity in its header. If the selected character changes, close the current review detail and reload the new character's queue.
+3. **Pending count:** show separate pending counts for shared suggestions and the selected character. Never combine them into one ambiguous count.
+4. **Proposal list:** each item shows a short prompt preview, original reply, proposed correction, topic/dialogue-function label, creation time, and pending/conflict state. Do not expose the full conversation transcript.
+5. **Proposal detail:** show the exact target scope and, for private proposals, the owning character before the approval controls. Include the prior approved reply snapshot beside the proposed replacement so the reviewer can compare them.
+6. **Actions:** provide explicit Approve and Reject actions. Discarding a proposal is a separate action where applicable. Do not provide bulk approval in the first version.
+7. **Conflict state:** if the approved reply changed after proposal creation, disable one-tap approval and show the current approved reply alongside the stale snapshot. Require the reviewer to resolve/re-review the proposal against the current value.
+8. **Empty and error states:** distinguish “no pending suggestions” from loading failure, storage failure, and unavailable character data. Never show an empty list as if it proved there are no proposals when loading failed.
+
+### Scope and action safeguards
+
+- Shared review actions accept only shared proposal IDs and validate shared scope in the service.
+- Private review actions require both proposal ID and expected character ID; the service checks that the proposal is still owned by that exact character at action time.
+- The UI must not infer ownership from the currently visible list or a cached selected-character value.
+- If the character changes between opening a detail and pressing Approve/Reject, abort the action and refresh the correct queue.
+- If a proposal was deleted, already handled, or changed by another action, return a stale/conflict result and refresh; do not silently apply it.
+- Approval is an explicit per-proposal action. The UI must not approve on opening, selecting, swiping, or navigating away.
+- Rejection/discard affects only proposal-owned data and never edits the original chat transcript or deletes attachments still referenced elsewhere.
+- Do not allow a private proposal to be converted into a shared proposal by a generic “approve” button. Scope conversion, if ever needed, must be a separate explicit user action and a separate review decision.
+
+### Review-interface acceptance scenarios
+
+| Scenario | Expected behavior |
+|---|---|
+| User opens Shared suggestions | Only shared pending proposals are shown |
+| User opens Character suggestions for Character A | Only Character A's pending proposals are shown |
+| User switches from Character A to Character B while a detail is open | Detail closes or becomes invalid; B's queue is loaded; no action can affect A or B accidentally |
+| User presses Approve after the proposal's character changed | Action is rejected by service-side identity/scope validation |
+| User opens a proposal whose target reply has changed | Conflict is shown; approval requires fresh review |
+| Shared and private queues both contain proposals | Counts and lists remain separate and clearly labeled |
+| Queue storage fails to load | Show an error/retry state, not a misleading empty state |
+| User taps Reject repeatedly | Operation is idempotent or returns an already-handled result without touching approved knowledge |
+| User navigates away without choosing an action | Proposal remains pending |
+| Proposal contains an attachment also used by the transcript | Reject/discard leaves the transcript attachment intact |
+
+These are design acceptance criteria, not completed implementation or test results.
