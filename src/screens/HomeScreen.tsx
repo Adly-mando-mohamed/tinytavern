@@ -162,11 +162,22 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <Card.Content style={styles.portraitCardContent}>
           {/* Book Cover */}
           <View style={styles.bookCoverContainer}>
-            {item.cover ? (
+            {item.cover && item.cover !== 'default_book_asset' ? (
               <Image
-                source={item.cover === 'default_book_asset' 
-                  ? require('../../assets/default.png') 
-                  : { uri: item.cover }}
+                source={{ uri: item.cover }}
+                style={styles.bookCoverPortrait}
+                resizeMode="cover"
+              />
+            ) : item.story?.seedImageUri ? (
+              <Image
+                source={{ uri: item.story.seedImageUri }}
+                style={styles.bookCoverPortrait}
+                resizeMode="cover"
+                accessibilityLabel={`الصورة المرجعية لقصة ${item.title}`}
+              />
+            ) : item.cover === 'default_book_asset' ? (
+              <Image
+                source={require('../../assets/default.png')}
                 style={styles.bookCoverPortrait}
               />
             ) : (
