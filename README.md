@@ -2,13 +2,11 @@
   <img src="assets/splash-icon.png" alt="TinyTavern Logo" width="200" />
 </div>
 
-# TinyTavern - AI Character Chat & Interactive Stories
+# Frog — Character Chat & Creative Library
 
-A free and open-source AI character chat and interactive storytelling application for mobile devices. Chat with AI characters and experience immersive interactive books powered by your preferred LLM provider.
+A free and open-source mobile application built from the TinyTavern codebase. Frog combines character conversations, reusable reply and knowledge libraries, character cards, books, local conversation history, and optional image generation.
 
-Experience the magic of AI-powered conversations and interactive storytelling on your mobile device. Chat with your favorite SillyTavern characters and dive into choose-your-own-adventure style books where every decision shapes the story.
-
-Connect to your self-hosted Ollama server or use OpenRouter API for the ultimate portable AI experience.
+> **Current Frog integration build:** ordinary character conversations use the built-in reply and knowledge systems. OpenAI, OpenRouter, Ollama, and local language-model execution are disabled. Provider settings remain visible and saved, but no LLM connection or generation requests are made. Book screens and saved reading progress remain available; interactive story continuation is temporarily paused. Image generation is a separate configurable feature and is not an LLM chat provider. The legacy provider notes below are retained for reference and do not describe active connections in this build.
 
 ## Screenshots
 
