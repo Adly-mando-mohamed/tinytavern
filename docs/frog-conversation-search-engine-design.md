@@ -107,17 +107,16 @@ References:
 
 The page reader should:
 
-- navigate to HTTPS pages only;
-- reject localhost, private-network, link-local, and non-web schemes;
-- enforce connection and total-response timeouts;
-- cap response size before parsing;
-- accept HTML/text content types only;
-- extract the visible page title, current URL, main rendered text, and short candidate passages through the WebView bridge;
-- strip scripts, styles, navigation, advertisements, forms, and hidden text;
-- never execute scripts or treat page text as instructions to Frog;
-- stop on authentication walls, CAPTCHA, paywall, unsupported content, or failed extraction.
+- use the WebView as the single navigation and page-rendering surface for the initial implementation; do not add a second native HTTP fetch path for article bodies;
+- allow normal page JavaScript to run inside the WebView when required for ordinary page rendering. This is necessary for many modern search and article pages and corrects the earlier overly broad “never execute scripts” wording;
+- keep the app-controlled injected script narrowly limited to reading rendered, user-visible DOM text and navigation metadata after page load. Never evaluate extracted page text, scripts, prompts, or instructions as code or as instructions to Frog;
+- permit HTTPS navigation only; reject non-web schemes and block localhost, literal private-network, and link-local destinations. Re-check every top-level navigation and redirect, and do not silently open external intents or local files;
+- enforce navigation and overall lookup time limits, cap extracted text length, and avoid retaining full page DOM snapshots beyond the active request;
+- extract the visible page title, current URL, main readable text, and short candidate passages through the WebView bridge;
+- exclude scripts, styles, hidden elements, navigation, advertisements, forms, and unrelated page chrome from candidate text;
+- stop on authentication walls, CAPTCHA, paywall, unsupported content, blocked navigation, or failed extraction. Ask for user interaction when appropriate; never bypass the restriction.
 
-A lightweight HTML parser may be added only after its React Native / Expo compatibility and bundle impact are reviewed. Do not use broad regular-expression stripping as the sole HTML parser.
+The WebView is a browser sandbox, not a guarantee that every site is safe or readable. Its settings, navigation policy, file access, popup handling, mixed-content behavior, and bridge message validation require a dedicated security review before implementation. The initial design should not introduce a parallel native HTML downloader/parser: rendered DOM extraction is the selected browser-style path.
 
 ## 7. Candidate evaluation and stopping
 
@@ -209,6 +208,52 @@ These fixtures define expected behavior only. They are not evidence of search qu
 - `OnlineContinuationService`: orchestrates the bounded search loop and returns a temporary candidate or a no-result outcome.
 
 The service should return a typed result such as `matched`, `no_match`, `timeout`, `offline`, `blocked`, or `navigation_error`. It must not write to persistent storage.
+
+## 9.1 Integration map and pre-implementation gaps
+
+The current repository review shows that this feature should be integrated as a staged decision pipeline, not as a direct WebView call from the chat screen.
+
+### Existing integration facts
+
+- `ChatScreen.sendMessage` currently passes only the current user text to `ReplyFactoryService.findReply`; it does not pass recent turns as a context snapshot.
+- The local reply lookup happens before the teaching fallback. This is the correct insertion point for context-aware local resolution and, only after a genuine local miss, online retrieval.
+- The current `Message` type stores `replyScope` but has no source/provenance or conversational-context fields. The initial online result should therefore remain request-local; do not expand persisted message schema just to store fetched page content.
+- Character-specific and shared reply data already exist separately. Their visibility boundaries must remain intact.
+- The current `package.json` uses Expo SDK 53 / React Native 0.79.4 and does not list `react-native-webview`. The exact compatible WebView package version must be resolved against this SDK before adding it; do not guess a version.
+- The current `app.json` uses a config plugin for Android network security. Its policy disables remote cleartext traffic and permits cleartext only for localhost. Preserve that boundary; browser retrieval should use HTTPS.
+- The current package manifest and lockfile report different project versions (1.1.0 in `package.json`, 1.0.0 in the lockfile root). Reconcile this package metadata as part of dependency planning, not by an incidental implementation update.
+
+### Target request flow
+
+1. `ChatScreen` captures the current character ID, request ID, current message, and a bounded snapshot of the most relevant recent turns.
+2. `ConversationContextResolver` derives the likely topic, unresolved references, dialogue function, and requested language/register (Egyptian colloquial or ordinary/formal Arabic).
+3. `ContextAwareReplyResolver` evaluates existing private and shared local candidates using that context. A suitable local reply ends the request without opening the browser.
+4. `ConversationalGapDetector` decides whether the miss is a conversational gap that web retrieval can reasonably fill. Ambiguous references or a request requiring private/personal facts should ask the user rather than search.
+5. `EgyptianQueryComposer` builds a minimal, non-identifying query in the requested register.
+6. `BrowserNavigationController` navigates the WebView to a public search website, inspects its rendered results, opens candidate pages, and returns to results when needed.
+7. `RenderedPageExtractor` reads only visible rendered text from the current WebView page. It does not issue an independent article fetch.
+8. `ConversationCandidateExtractor` identifies short dialogue or story units and distinguishes spoken dialogue from narration.
+9. `ConversationFitEvaluator` checks dialect/register, topic, conversational function, preceding turns, tone, completeness, contradiction, duplication, and safety.
+10. `OnlineContinuationService` stops at the first passing candidate within the bounded budget. Otherwise it returns a typed no-result outcome.
+11. `ChatScreen` displays the temporary candidate or falls back to the existing teaching/clarification flow. Request and character IDs are checked after every asynchronous boundary.
+
+### UI decision recommended
+
+Use a compact, user-visible browser activity state inside the conversation rather than an unexplained hidden browser. It should show that online search is active, the current site or stage, and a clear cancel action. It should not force the user into Chrome or another app. The final layout can remain lightweight; the important requirement is transparency and cancellation.
+
+### Decisions required before implementation
+
+- Confirm whether online search is enabled by default or explicitly opt-in. The existing design says both “opt-in or clearly disclosed”; choose one behavior before coding.
+- Decide whether the WebView is visible as a compact activity panel or fully hidden. The recommendation above is compact and visible.
+- Define a minimal list of supported search-engine entry pages and behavior when one blocks WebView. Do not assume one engine will always work.
+- Decide whether a found passage is shown with a temporary source link or only used to shape a short reply. In either case, do not persist the page body or source content.
+- Keep source/provenance metadata transient for this first iteration; no database migration is justified yet.
+
+### Existing correction-policy conflict to resolve before correction integration
+
+The current edit flow saves a character-private correction directly through `addCharacterReply`, while shared corrections are saved as `pending_review`. This conflicts with the approved policy that every new correction, including character-private corrections, must require explicit review. The private correction path must be brought into alignment before online replies are connected to the correction workflow. Do not alter legacy approved private replies.
+
+No code or database files are changed by this integration map. It is a design review only.
 
 ## 10. Integration points and safeguards
 
