@@ -115,3 +115,14 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Confirm deletion clears `selectedBook` when it points to the deleted ID, and the Home shortcut does not reopen a deleted book.
 - Confirm only the deleted book's message key is cleared. Reused cover/seed/illustration URIs referenced by another record must remain on disk and in any still-valid gallery index.
 - These are pending manual/device checks. No build, automated tests, runtime, or device verification was run for this change.
+
+
+### Editing while story preparation and writes are active
+
+- Begin preparing a story, then edit its ordinary title, description, tags, and cover from BookEdit; confirm the story intention, attempt ID, preparation status, opening scene, and continuity state are preserved.
+- While BookChat is saving a story turn, edit the book metadata; confirm the turn's story-state update and the metadata update both survive regardless of serialized write order.
+- Replace a cover while preparation is active; confirm the seed image remains separate, the old cover is retained if still referenced, and the new cover is retained after a successful update.
+- Start editing a book, delete it before the cover save/update completes, and confirm the update fails safely and the uncommitted cover is cleaned only when unreferenced.
+- Supersede or cancel a preparation attempt while an older finish/navigation-cleanup callback is pending; confirm the old attempt cannot overwrite the newer attempt or a deleted book.
+- Do not use the whole-list `saveBooks` API with a stale snapshot; verify any future caller uses targeted mutations.
+- These are pending manual/device checks. No build, automated tests, runtime, or device verification was run for this review.
