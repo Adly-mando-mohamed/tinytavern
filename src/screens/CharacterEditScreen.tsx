@@ -316,6 +316,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         // Save avatar if provided
         if (avatarUri) {
           const savedAvatarPath = await CharacterStorageService.saveCharacterAvatar(newCharacter.id, avatarUri);
+          if (!savedAvatarPath) throw new Error('تعذر حفظ صورة الشخصية الجديدة.');
           if (savedAvatarPath) {
             newlySavedAvatarUri = savedAvatarPath;
             const updatedCharacter = await CharacterStorageService.updateCharacter(newCharacter.id, {
