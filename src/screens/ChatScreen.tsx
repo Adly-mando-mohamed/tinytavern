@@ -380,11 +380,37 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         .filter(result => result.status === 'candidate')
         .sort((a, b) => b.relevance - a.relevance)[0];
       if (!best) {
-        void appendConversationSearchMessage(
-          requestId,
-          characterId,
-          'دورت في نتائج البحث المتاحة، لكن ملقتش نتيجة واضحة أقدر أعتمد عليها. ممكن تعيد صياغة السؤال؟'
-        );
+        const supportCategory = searchSupportCategoryRef.current;
+        if (supportCategory) {
+          const triggerByCategory: Record<ConversationSupportCategory, string> = {
+            stress: 'قلقان', sadness: 'متضايق', anger: 'متضايق',
+            confusion: 'مش عارف', loneliness: 'حاسس بالوحدة',
+            encouragement: 'محتاج تشجيع',
+          };
+          void ReplyFactoryService.findReply(
+            characterId,
+            triggerByCategory[supportCategory],
+            selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
+          ).then(match => appendConversationSearchMessage(
+            requestId,
+            characterId,
+            match
+              ? replaceCharacterVariables(
+                  match.reply.text,
+                  selectedCharacter?.name || '',
+                  userProfileRef.current?.name || 'User',
+                  selectedCharacter?.card.data.botGender || 'female',
+                  selectedCharacter?.card.data.userAddressGender || 'neutral'
+                )
+              : 'مش لاقية مرجع عام واضح، ومش عايزة أفترض تفاصيل مش متأكدة منها. تحب تحكيلي أكتر؟'
+          ));
+        } else {
+          void appendConversationSearchMessage(
+            requestId,
+            characterId,
+            'دورت في نتائج البحث المتاحة، لكن ملقتش نتيجة واضحة أقدر أعتمد عليها. ممكن تعيد صياغة السؤال؟'
+          );
+        }
         return;
       }
 
