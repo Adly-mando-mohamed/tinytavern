@@ -36,3 +36,42 @@ memory to the returned query. Results must remain temporary and untrusted.
 No WebView code, navigation policy, origin validation, page extraction, network
 access, cancellation flow, chat reply changes, builds, tests, or workflow runs
 are included in this stage.
+
+
+## Stage 3: isolated browser security policy
+
+`src/services/conversationSearchBrowser.ts` contains pure URL and page-message
+policy helpers. It is intentionally not connected to `ChatScreen` or mounted
+inside a WebView in this stage.
+
+- Search URLs are built only from a bounded query and the fixed DuckDuckGo HTML
+  search origin.
+- URL parsing accepts HTTPS only, rejects credentials and non-standard ports,
+  rejects IP-literal hosts, and blocks common local/private hostname suffixes.
+- Top-level navigation is limited to the search host or the exact host of the
+  explicitly selected result. A cross-host redirect is rejected.
+- Search result redirects are resolved as data only; the destination is parsed
+  again before it can be considered.
+- Page messages have strict type, count, and size limits. Titles, snippets, URLs,
+  and extracted article text are bounded and control characters are removed.
+- Page content is always untrusted data. Shape validation does not prove the
+  sender's origin or the truth of the content.
+
+### Security limitations that remain
+
+- React Native WebView documents that `onShouldStartLoadWithRequest` is not
+  called for the first Android load. The caller must validate the initial URL
+  before assigning `source`; this callback alone is not an initial-load guard.
+- The documented `onMessage` payload exposes message data, not a trusted
+  origin identity. A page can forge messages. Consumers must treat every
+  message as hostile and validate it against the currently expected page/state;
+  they must never treat a message as proof of origin.
+- URL checks do not control DNS resolution or subresource requests. They do not
+  guarantee protection against DNS rebinding or a public page loading private
+  network resources. A hard guarantee against private-network access requires
+  network-layer egress controls not provided by this JavaScript policy.
+- No authentication, cookies, local files, app secrets, chat history, character
+  data, or memory are supplied to the browser.
+
+The browser policy is not yet wired into a WebView, story preparation, or chat.
+No builds, tests, workflow runs, or merges were performed.
