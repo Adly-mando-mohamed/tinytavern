@@ -21,69 +21,57 @@ const validateSelectedBook = async (settings: AppSettings): Promise<AppSettings>
 
 let messageWriteQueue: Promise<void> = Promise.resolve();
 let settingsWriteQueue: Promise<void> = Promise.resolve();
+
 const enqueueMessageWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
-  const result = messageWriteQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
+  const result = messageWriteQueue.then(
+    () => FileReferenceStorage.withReferenceLock(operation),
+    () => FileReferenceStorage.withReferenceLock(operation)
+  );
   messageWriteQueue = result.then(() => undefined, () => undefined);
   return result;
 };
+
 const enqueueSettingsWrite = <T,>(operation: () => Promise<T>): Promise<T> => {
-  const result = settingsWriteQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
+  const result = settingsWriteQueue.then(
+    () => FileReferenceStorage.withReferenceLock(operation),
+    () => FileReferenceStorage.withReferenceLock(operation)
+  );
   settingsWriteQueue = result.then(() => undefined, () => undefined);
   return result;
 };
 
+// Read only Frog-owned preferences. Legacy provider credentials/configuration are
+// deliberately excluded and are overwritten by getSettings() migration.
 const readSettingsValue = async (): Promise<AppSettings | null> => {
   const raw = await AsyncStorage.getItem(SETTINGS_KEY);
   if (!raw) return null;
-  const parsed = JSON.parse(raw);
-  if (parsed.apiKey && !parsed.provider) {
-    return {
-      provider: 'openrouter',
-      providerSettings: { openrouter: { apiKey: parsed.apiKey } },
-      selectedModel: parsed.selectedModel || '',
-      systemPrompt: parsed.systemPrompt || 'You are a helpful AI assistant.',
-      selectedCharacter: parsed.selectedCharacter,
-      selectedBook: parsed.selectedBook,
-    };
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Stored app settings are invalid.');
   }
-  parsed.providerSettings = parsed.providerSettings || {};
-  return parsed as AppSettings;
+  const value = parsed as Record<string, unknown>;
+  return {
+    selectedCharacter: typeof value.selectedCharacter === 'string' ? value.selectedCharacter : undefined,
+    selectedBook: typeof value.selectedBook === 'string' ? value.selectedBook : undefined,
+  };
 };
 
 export const StorageService = {
   async saveSettings(settings: AppSettings): Promise<void> {
     return enqueueSettingsWrite(async () => {
-      try {
-        const current = await readSettingsValue();
-        // Legacy full-object callers may have captured settings before a book
-        // selection changed. Preserve the latest selection unless the caller
-        // explicitly supplies another non-empty ID; clearing uses the guarded
-        // clearSelectedBookIfMatches method.
-        const next = await validateSelectedBook({
-          ...settings,
-          selectedBook: settings.selectedBook || current?.selectedBook,
-        });
-        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-      } catch (error) {
-        console.error('Error saving settings:', error);
-        throw error;
-      }
+      const current = await readSettingsValue();
+      const next = await validateSelectedBook({
+        ...current,
+        ...settings,
+        selectedBook: settings.selectedBook || current?.selectedBook,
+      });
+      await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     });
   },
 
-  // Merge a small settings change into the latest stored value under the shared
-  // lock so a delayed screen snapshot cannot overwrite a newer book selection.
   async updateSettings(updates: Partial<AppSettings>): Promise<AppSettings | null> {
     return enqueueSettingsWrite(async () => {
       const current = await readSettingsValue();
-      if (!current) {
-        const hasCompleteSettings = !!updates.provider && !!updates.providerSettings &&
-          typeof updates.selectedModel === 'string' && typeof updates.systemPrompt === 'string';
-        if (!hasCompleteSettings) return null;
-        const initial = await validateSelectedBook(updates as AppSettings);
-        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(initial));
-        return initial;
-      }
       const next = await validateSelectedBook({ ...current, ...updates });
       await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
@@ -93,7 +81,6 @@ export const StorageService = {
   // Call only while FileReferenceStorage.withReferenceLock is already held.
   async updateSettingsWhileLocked(updates: Partial<AppSettings>): Promise<AppSettings | null> {
     const current = await readSettingsValue();
-    if (!current) return null;
     const next = await validateSelectedBook({ ...current, ...updates });
     await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     return next;
@@ -110,33 +97,19 @@ export const StorageService = {
 
   async getSettings(): Promise<AppSettings | null> {
     try {
-      const settings = await AsyncStorage.getItem(SETTINGS_KEY);
-      if (!settings) return null;
-      
-      const parsed = JSON.parse(settings);
-      
-      // Migration: Convert old settings format to new format
-      if (parsed.apiKey && !parsed.provider) {
-        const migratedSettings: AppSettings = {
-          provider: 'openrouter',
-          providerSettings: {
-            openrouter: {
-              apiKey: parsed.apiKey,
-            },
-          },
-          selectedModel: parsed.selectedModel || '',
-          systemPrompt: parsed.systemPrompt || 'You are a helpful AI assistant.',
-          selectedCharacter: parsed.selectedCharacter,
-        };
-        
-        // Save migrated settings
-        await this.saveSettings(migratedSettings);
-        return migratedSettings;
-      }
-      
-      // Keep older saved settings compatible with providers added in later versions.
-      parsed.providerSettings = parsed.providerSettings || {};
-      return parsed;
+      return await enqueueSettingsWrite(async () => {
+        const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+        if (!raw) return null;
+        const current = await readSettingsValue();
+        if (!current) return null;
+        const safe = await validateSelectedBook(current);
+        // Rewrite legacy settings without provider credentials, model endpoints,
+        // image-generation configuration, or remote card-library URLs.
+        if (JSON.stringify(JSON.parse(raw)) !== JSON.stringify(safe)) {
+          await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(safe));
+        }
+        return safe;
+      });
     } catch (error) {
       console.error('Error getting settings:', error);
       return null;
