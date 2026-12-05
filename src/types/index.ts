@@ -70,6 +70,9 @@ export interface ProviderSettings {
     port?: number;
     authKey?: string;
   };
+  characterCardsBrowser?: {
+    baseUrl: string;
+  };
 }
 
 export interface AppSettings {
