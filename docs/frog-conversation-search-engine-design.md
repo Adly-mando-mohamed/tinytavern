@@ -992,11 +992,15 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Added optional, versioned story-preparation and continuity metadata to `StoredBook`; existing imported-book fields remain unchanged.
 - Added a separate app-owned directory for each story's starting image. The seed image is copied into app storage, size-limited, and kept distinct from the book cover and generated illustrations.
 - Added a focused new-story creation path in `BookEditScreen`: one starting image plus a short intention. Existing book editing remains on its prior form.
-- Added a browser-based preparation screen using the existing WebView dependency. It searches public HTTPS pages, automatically opens the first safe search-ranked candidate while keeping alternatives available, extracts only short-lived narrative hints, and falls back locally on empty results, navigation errors, or the 20-second budget; cancellation remains available.
+- Added a browser-based preparation screen using the existing WebView dependency. It searches public HTTPS pages, filters search candidates using deterministic overlap between the user's intention and candidate title/snippet, opens the first safe relevant candidate while keeping alternatives available, and falls back locally when no relevant candidate is found, extracts only short-lived narrative hints, and falls back locally on empty results, navigation errors, or the 20-second budget; cancellation remains available.
 - Added a deterministic local story engine for opening scenes and subsequent user-directed turns. The starting image is displayed as a visual reference in the opening message; no image understanding is claimed.
+- Completed the story creation handlers and successful preparation navigation; cancellation now uses the active attempt ID so an old screen cannot cancel a newer preparation attempt.
+- Added a deterministic source-relevance gate before opening browser candidates, and validated WebView messages against the active search or selected source host.
+- Improved authored story focus and choice handling for affection, refusal, apology, confrontation, and explanation; corrected Arabic standalone-refusal whitespace matching.
+- Restarting a story restores its prepared opening, while legacy books continue to restore their original `first_page`.
 - Added per-book preparation state, attempt IDs, an idempotent opening-message ID, and conditional completion updates so stale preparation attempts cannot mark a newer attempt ready.
 - Added preparation status and retry entry points on the book detail screen.
-- Added seed-image fallback artwork to Home and Books cards, with preparation status kept inline so card height and layout remain stable; the stored cover field is unchanged.
+- Kept the story seed image separate from the book cover on Home and Books cards; the seed remains visible in story details and the opening scene, while card cover placeholders and existing saved covers remain unchanged.
 - Updated BookChat to load a prepared opening for new stories, preserve legacy imported-book `first_page` behavior, and continue turns using the local deterministic engine.
 - Preserved the existing per-book message-history key and existing image rendering/deletion paths.
 - Deleting a book now clears only that book's isolated conversation history before rechecking seed/cover references for safe cleanup.
