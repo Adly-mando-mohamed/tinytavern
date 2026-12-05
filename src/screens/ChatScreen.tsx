@@ -40,10 +40,10 @@ const isLikelyResearchQuestion = (value: string): boolean => {
     /^(what|who|when|where|why|how)\b/i.test(text);
   const directRequest = /^(عايز|عايزة|ممكن|ابحث|دور|هات|اعرف|معلومات|find|search)(?:\s|$)/i.test(text);
   const questionLike = /[؟?]/.test(text) || startsWithQuestion || directRequest;
-  const informationLike = /(النهارده|اليوم|دلوقتي|حاليًا|حاليا|آخر|اخر|تاريخ|سعر|نتيجة|مباراة|ماتش|أخبار|اخبار|خبر|معلومة|معلومات|عاصمة|رئيس|قانون|موعد|طقس|weather|today|latest|price|score|news|capital|president|history)/i.test(text);
+  const informationLike = /(النهارده|اليوم|دلوقتي|حاليًا|حاليا|آخر|اخر|تاريخ|سعر|نتيجة|مباراة|ماتش|أخبار|اخبار|خبر|معلومة|معلومات|عاصمة|رئيس|قانون|موعد|طقس|بحث|ابحث|فوائد|شرح|معنى|تعريف|طريقة|استخدام|weather|today|latest|price|score|news|capital|president|history|benefits|definition|explain)/i.test(text);
   const personalConversation = /(مين انت|من انت|عاملة ايه|عامل ايه|بتحبني|بتحب|بتحبي|وحشتني|وحشتك|حاسس|حاسه|زعلان|مبسوط)/i.test(text);
   if (personalConversation) return false;
-  return questionLike && (informationLike || startsWithQuestion || directRequest);
+  return questionLike && (informationLike || startsWithQuestion);
 };
 
 const buildResearchReply = (
