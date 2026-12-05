@@ -195,20 +195,18 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const selectBook = async (book: StoredBook) => {
+    if (book.story && book.story.status !== 'ready') {
+      navigation.navigate('BookDetail', { bookId: book.id });
+      return;
+    }
     try {
-      // Save selected book to settings
       const { StorageService } = require('../utils/storage');
       const settings = await StorageService.getSettings();
-      if (settings) {
-        await StorageService.saveSettings({
-          ...settings,
-          selectedBook: book.id,
-        });
-      }
-      
-      Alert.alert('Book Selected', `"${book.title}" is now active for reading!`, [
-        { text: 'OK', onPress: () => navigation.navigate('BookChat') }
-      ]);
+      await StorageService.saveSettings({
+        ...(settings || {}),
+        selectedBook: book.id,
+      });
+      navigation.navigate('BookChat', { bookId: book.id });
     } catch (error) {
       Alert.alert('Error', 'Failed to select book');
     }
