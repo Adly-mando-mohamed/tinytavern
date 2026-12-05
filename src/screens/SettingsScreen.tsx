@@ -20,7 +20,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => (
         <Title>Frog's local conversation system</Title>
         <Paragraph>
           Frog uses its built-in character memories, reply library, learning review, and story tools.
-          External model providers, API connections, and model controls are not part of this app.
+          The app keeps its conversation content and character knowledge on this device.
         </Paragraph>
       </Card.Content>
     </Card>
