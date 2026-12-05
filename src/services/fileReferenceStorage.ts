@@ -40,40 +40,6 @@ export class FileReferenceStorage {
   }
 
   /**
-   * Sweep direct files in one app-owned directory using a single persisted-data
-   * snapshot. Directories and files referenced by any storage key are retained.
-   */
-  static async deleteUnreferencedDirectChildren(directory: string): Promise<number> {
-    return this.withReferenceLock(() => this.deleteUnreferencedDirectChildrenLocked(directory));
-  }
-
-  static async deleteUnreferencedDirectChildrenLocked(directory: string): Promise<number> {
-    const dirInfo = await FileSystem.getInfoAsync(directory);
-    if (!dirInfo.exists || !dirInfo.isDirectory) return 0;
-
-    const filenames = await FileSystem.readDirectoryAsync(directory);
-    if (filenames.length === 0) return 0;
-
-    const keys = await AsyncStorage.getAllKeys();
-    const entries = keys.length > 0 ? await AsyncStorage.multiGet(keys) : [];
-    const storedValues = entries.map(([, value]) => value || '');
-    let deletedCount = 0;
-
-    for (const filename of filenames) {
-      const uri = directory + filename;
-      if (!this.ownsDirectChild(uri, directory)) continue;
-      if (storedValues.some(value => value.includes(uri))) continue;
-
-      const info = await FileSystem.getInfoAsync(uri);
-      if (!info.exists || info.isDirectory) continue;
-      await FileSystem.deleteAsync(uri, { idempotent: true });
-      deletedCount += 1;
-    }
-
-    return deletedCount;
-  }
-
-  /**
    * Delete only a direct child of the supplied app-owned directory, and only
    * after confirming that no persisted app data still references its URI.
    */
