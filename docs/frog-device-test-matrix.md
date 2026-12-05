@@ -13,6 +13,7 @@ Current integration scope: built-in character conversation systems, local data, 
 - Image generation, its service, settings, and generation screen are removed. Existing gallery records and files are retained for viewing and manual management.
 - Character and book images already saved by earlier versions remain readable. This change does not delete or migrate those files.
 - The optional Character Cards Library browser remains available and uses only an explicitly configured base URL.
+- Online conversation search is not yet integrated into this branch. It remains opt-in-only work pending a separate privacy and WebView security review.
 - Termux is a build environment only. The app contains no Termux runtime module, status check, permission request, or command execution.
 
 ## Screen and feature inventory
@@ -32,6 +33,7 @@ Current integration scope: built-in character conversation systems, local data, 
 | Existing story illustrations | Display old attachments and allow manual deletion | Present; no insert/generate/regenerate UI or service | Pending |
 | Gallery | Display and manage previously saved gallery images | Present; no image generation or download-to-gallery action | Pending |
 | Settings | Character Cards Library base URL only | Present; model and image-generation provider settings removed | Pending |
+| Online conversation search | Optional public-information lookup with privacy and WebView protections | Not integrated; static security review has unresolved blockers | Not applicable until approved and hardened |
 | Termux runtime | No app-to-Termux interaction | Native module, controls, and service removed; Termux remains optional build environment | Confirm no runtime permission or command request |
 | Profile | User profile and avatar persistence | Present | Pending |
 | Navigation | Stack routes and bottom navigation | Existing app routes retained; generation route absent | Pending |
