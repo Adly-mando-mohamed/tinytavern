@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system';
 import { StoredCharacter, CharacterCard } from '../types';
 import { CharacterCardService } from './characterCard';
 import { FileReferenceStorage } from './fileReferenceStorage';
+import { EntityDeletionStorage } from './entityDeletionStorage';
 
 const CHARACTERS_KEY = 'stored_characters';
 const CHARACTER_IMAGES_DIR = `${FileSystem.documentDirectory}character_images/`;
@@ -21,11 +22,16 @@ export class CharacterStorageService {
     if (!charactersJson) return [];
     const parsed: unknown = JSON.parse(charactersJson);
     if (!Array.isArray(parsed)) throw new Error('Stored character data is not a list.');
-    return (parsed as StoredCharacter[]).map(char => ({
-      ...char,
-      createdAt: new Date(char.createdAt),
-      updatedAt: new Date(char.updatedAt),
-    }));
+    const visibleCharacters: StoredCharacter[] = [];
+    for (const char of parsed as StoredCharacter[]) {
+      if (await EntityDeletionStorage.isDeleted('character', char.id)) continue;
+      visibleCharacters.push({
+        ...char,
+        createdAt: new Date(char.createdAt),
+        updatedAt: new Date(char.updatedAt),
+      });
+    }
+    return visibleCharacters;
   }
   
   // Initialize storage directory
@@ -130,6 +136,9 @@ export class CharacterStorageService {
         const character = characters.find(char => char.id === id);
         if (!character) return false;
 
+        // Persist the deletion marker first. If the following list write fails or the app
+        // closes mid-operation, readers still hide this ID and stale chat writes are blocked.
+        await EntityDeletionStorage.markDeleted('character', id);
         const updatedCharacters = characters.filter(char => char.id !== id);
         await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
 
