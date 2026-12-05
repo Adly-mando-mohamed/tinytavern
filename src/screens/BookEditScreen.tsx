@@ -445,7 +445,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                   multiline
                   numberOfLines={3}
                   maxLength={240}
-                  style={styles.input}
+                  style={[styles.input, styles.storyIntentionInput]}
                   placeholder="مثلاً: حكاية فيها شوق ولقاء غير متوقع"
                   disabled={saving}
                 />
@@ -737,7 +737,8 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   storyCreateContainer: { flex: 1, backgroundColor: BookColors.background },
   storyCreateCard: { marginBottom: 16, backgroundColor: BookColors.surface, borderRadius: 12, borderWidth: 1, borderColor: BookColors.primaryLight },
-  storyCreateHint: { color: BookColors.onSurfaceVariant, lineHeight: 22, marginBottom: 12 },
+  storyCreateHint: { color: BookColors.onSurfaceVariant, lineHeight: 22, marginBottom: 12, textAlign: 'right' },
+  storyIntentionInput: { textAlign: 'right', writingDirection: 'rtl' },
   storyImagePicker: { width: '100%', minHeight: 190, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: BookColors.primaryLight, backgroundColor: BookColors.surfaceVariant, overflow: 'hidden', marginBottom: 16 },
   storyImagePreview: { width: '100%', height: 220 },
   storyImagePlaceholder: { minHeight: 190, justifyContent: 'center', alignItems: 'center', padding: 16 },
