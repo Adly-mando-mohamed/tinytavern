@@ -310,8 +310,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const learnedReply = responseContent
         ? null
         : await ReplyFactoryService.findReply(selectedCharacter.id, userMessage.content, selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy');
-      if (responseContent) {
-      } else if (learnedReply) {
+      if (learnedReply) {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
           selectedCharacter.name,
@@ -321,7 +320,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         );
         responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
         replyScope = learnedReply.scope;
-      } else {
+      } else if (!responseContent) {
         const normalized = ReplyFactoryService.normalize(userMessage.content);
         const tokens = normalized.split(' ').filter(Boolean);
         const ambiguous = normalized.length <= 2 ||
