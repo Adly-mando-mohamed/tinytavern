@@ -24,6 +24,9 @@ export interface AppSettings {
   };
   selectedCharacter?: string;
   selectedBook?: string;
+  onlineConversationSearch?: {
+    enabled: boolean;
+  };
 }
 
 // Character Card Interfaces
