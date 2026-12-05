@@ -311,9 +311,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         ? null
         : await ReplyFactoryService.findReply(selectedCharacter.id, userMessage.content, selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy');
       if (responseContent) {
-        if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
-        if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
-        if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
       } else if (learnedReply) {
         responseContent = replaceCharacterVariables(
           learnedReply.reply.text,
@@ -324,8 +321,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         );
         responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
         replyScope = learnedReply.scope;
-        if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
-        if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
       } else {
         const normalized = ReplyFactoryService.normalize(userMessage.content);
         const tokens = normalized.split(' ').filter(Boolean);
@@ -333,12 +328,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           (tokens.length === 1 && normalized.length <= 3) ||
           /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
         if (ambiguous) {
-          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
           responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
         } else {
-          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(userMessage.content);
-          if (requestId === characterLoadRequestRef.current) setTeachingResponse('');
-          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
           responseContent = buildNaturalUnknownReply(
             selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
             selectedCharacter.card.data.botGender || 'female'
