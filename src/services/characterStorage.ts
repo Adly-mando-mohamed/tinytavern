@@ -5,6 +5,7 @@ import { CharacterCardService } from './characterCard';
 import { FileReferenceStorage } from './fileReferenceStorage';
 import { ReplyFactoryService } from './replyFactory';
 import { StorageService } from '../utils/storage';
+import { EntityDeletionStorage } from './entityDeletionStorage';
 
 const CHARACTERS_KEY = 'stored_characters';
 const CHARACTER_IMAGES_DIR = `${FileSystem.documentDirectory}character_images/`;
@@ -23,11 +24,16 @@ export class CharacterStorageService {
     if (!charactersJson) return [];
     const parsed: unknown = JSON.parse(charactersJson);
     if (!Array.isArray(parsed)) throw new Error('Stored character data is not a list.');
-    return (parsed as StoredCharacter[]).map(char => ({
-      ...char,
-      createdAt: new Date(char.createdAt),
-      updatedAt: new Date(char.updatedAt),
-    }));
+    const visibleCharacters: StoredCharacter[] = [];
+    for (const char of parsed as StoredCharacter[]) {
+      if (await EntityDeletionStorage.isDeleted('character', char.id)) continue;
+      visibleCharacters.push({
+        ...char,
+        createdAt: new Date(char.createdAt),
+        updatedAt: new Date(char.updatedAt),
+      });
+    }
+    return visibleCharacters;
   }
   
   // Initialize storage directory
@@ -132,18 +138,22 @@ export class CharacterStorageService {
         const character = characters.find(char => char.id === id);
         if (!character) return false;
 
-        // The character write queue already holds the shared media lock.
-        // Remove only this character's private replies, learning, pending prompt,
-        // and media overrides before deleting its character record.
-        await ReplyFactoryService.deleteCharacterDataWhileLocked(id);
-        await StorageService.deleteCharacterMessagesWhileLocked(id);
-        await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
-
-        const updatedCharacters = characters.filter(char => char.id !== id);
-        await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
-
-        if (character.avatar) {
-          await this.deleteAvatarIfUnreferenced(character.avatar, updatedCharacters);
+        // Persist the tombstone before changing the visible list. Message writes
+        // share the same reference lock, so stale async replies cannot recreate
+        // this character's transcript after deletion. Existing history, learning,
+        // and media are intentionally retained rather than permanently erased.
+        await EntityDeletionStorage.markDeleted('character', id);
+        try {
+          const updatedCharacters = characters.filter(char => char.id !== id);
+          await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
+          await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
+        } catch (error) {
+          try {
+            await EntityDeletionStorage.clearDeleted('character', id);
+          } catch (markerError) {
+            console.warn('Character deletion marker rollback was skipped:', markerError);
+          }
+          throw error;
         }
         return true;
       } catch (error) {
