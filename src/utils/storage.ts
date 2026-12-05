@@ -30,26 +30,7 @@ export const StorageService = {
       
       const parsed = JSON.parse(settings);
       
-      // Migration: Convert old settings format to new format
-      if (parsed.apiKey && !parsed.provider) {
-        const migratedSettings: AppSettings = {
-          provider: 'openrouter',
-          providerSettings: {
-            openrouter: {
-              apiKey: parsed.apiKey,
-            },
-          },
-          selectedModel: parsed.selectedModel || '',
-          systemPrompt: parsed.systemPrompt || 'You are a helpful AI assistant.',
-          selectedCharacter: parsed.selectedCharacter,
-        };
-        
-        // Save migrated settings
-        await this.saveSettings(migratedSettings);
-        return migratedSettings;
-      }
-      
-      // Keep older saved settings compatible with providers added in later versions.
+      // Preserve existing settings fields while keeping card-library settings readable.
       parsed.providerSettings = parsed.providerSettings || {};
       return parsed;
     } catch (error) {
