@@ -85,3 +85,25 @@ export const classifyConversationSupportIntent = (
     query: TOPIC_QUERIES[match.category],
   };
 };
+
+/**
+ * A deliberately shallow local check that the fetched public page contains
+ * general support guidance for the locally classified category. This is not
+ * semantic understanding, fact verification, or an endorsement of the page.
+ */
+const SUPPORT_GUIDANCE_SIGNALS: Record<ConversationSupportCategory, RegExp> = {
+  stress: /(?:active listening|listen(?:ing)?|empathy|support(?:ive)? communication|stress management|استماع|اسمع|تعاطف|دعم|تفهم|التفهم)/i,
+  sadness: /(?:empathy|validate emotions|emotional support|listen(?:ing)?|supportive communication|تعاطف|احتواء|استماع|دعم نفسي|تفهم المشاعر)/i,
+  anger: /(?:de.?escalat|calm communication|respectful communication|conflict resolution|listen(?:ing)?|تهدئة|خفض التصعيد|حوار هادئ|احترام|حل الخلاف)/i,
+  confusion: /(?:clarifying questions|open.?ended questions|break(?:ing)? down|step by step|ask for clarification|توضيح|اسئلة مفتوحة|أسئلة مفتوحة|خطوة بخطوة|تبسيط)/i,
+  loneliness: /(?:social connection|reach out|emotional support|listen(?:ing)?|support network|التواصل الاجتماعي|التواصل مع|الدعم|الاستماع|شخص تثق به)/i,
+  encouragement: /(?:positive reinforcement|small steps|achievable goals|encouragement|self.?efficacy|خطوات صغيرة|اهداف واقعية|أهداف واقعية|تشجيع|تعزيز ايجابي|تعزيز إيجابي)/i,
+};
+
+export const containsRelevantConversationSupportGuidance = (
+  category: ConversationSupportCategory,
+  pageText: string
+): boolean => {
+  if (typeof pageText !== 'string' || !pageText.trim() || pageText.length > 6000) return false;
+  return SUPPORT_GUIDANCE_SIGNALS[category].test(pageText);
+};
