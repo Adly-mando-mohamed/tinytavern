@@ -1097,3 +1097,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - A process termination after a successful media copy but before the corresponding book record is persisted can still leave an unreferenced staged file. No automatic directory sweep was added: deleting unreferenced files at startup without a durable staging journal could race with in-flight or not-yet-indexed media operations. This remains a conservative storage-cleanup limitation.
 - `saveBooks` remains a whole-list replacement API and must not be called with a stale list. No reviewed active caller uses it; prefer targeted create/update/delete operations.
 - Static source review only. No build, automated tests, runtime, or device verification was performed.
+
+### Concurrent book edits and story-preparation attempts
+
+- Ordinary book edits persist only the supplied fields against the latest record while holding the shared reference lock. The BookEdit flow updates title/card/cover without resubmitting a stale story snapshot, so concurrent story status/continuity changes are preserved. Cover replacement is copied to a fresh URI before the metadata update; if the book was deleted or the update fails, the screen attempts reference-safe cleanup of the uncommitted copy.
+- Book creation and imports append to the latest list inside the same shared serialized lock. Generated image writes and gallery metadata updates also use that lock and read the latest gallery index before adding/removing entries.
+- Story preparation start and retry now use a compare-and-swap operation: the new attempt is written only if the stored story still has the attempt ID observed by the caller. A stale second start/retry cannot replace a newer attempt. The preparation screen also retires its just-claimed attempt if navigation happened while the claim was waiting in the storage queue.
+- Scene preparation continues to verify the expected attempt before writing the opening message and again before marking the story ready. A deleted book or superseded attempt is not allowed to receive the ready state.
+- A process termination after a successful cover/seed copy but before book metadata is committed can still leave an unreferenced file. No automatic sweep is enabled without a durable staging journal; preserving uncertain files is safer than racing in-flight operations.
+- `saveBooks` remains a whole-list replacement API. No reviewed active caller uses it; future callers must prefer targeted mutations rather than submitting a stale snapshot.
+- Static source review only. No build, automated tests, runtime, or device verification was performed.
