@@ -100,3 +100,18 @@ Do not add the private branch's WebView code or lockfile. Before any network imp
 Automatic result-page reading remains separately blocked until bridge-message origin/frame provenance, redirect and private-network boundaries, navigation-generation race checks, and treatment of page text as untrusted input are demonstrably safe. HTTPS hostname checks or a current-URL ref alone are not sufficient. If the WebView platform cannot enforce these guarantees, use a user-controlled external-browser/manual-share fallback rather than weakening the privacy boundary.
 
 No WebView dependency was added. The private branch lockfile was not copied because its root package version is inconsistent with the current manifest. No build, tests, APK, or GitHub Actions workflow was run.
+
+
+## Local query-composer acceptance checks (2026-12-05)
+
+- Missing `onlineConversationSearch.enabled` loads as off; the query panel stays hidden.
+- Enabling the setting and saving it does not change or remove `providerSettings.characterCardsBrowser.baseUrl`.
+- The query panel appears only after a local reply miss and only when the opt-in preference is enabled.
+- The query must be typed manually; it is never copied from the user's chat message, chat history, character card, profile, or memory.
+- Whitespace is normalized; fewer than 3 characters, more than 120 characters, obvious URLs, email addresses, and long phone/identifier-like number sequences are rejected.
+- The UI displays the exact query preview and reminds the user to remove names and private details; validation is not claimed to detect all personal information.
+- Local approval is explicitly labeled as local-only. It triggers no network call, browser navigation, or external transmission.
+- Changing characters clears the in-memory query and approval state.
+- Query draft and approval are not persisted to chat, settings, or learning storage.
+
+These checks describe intended behavior from source review only. No automated or device tests were run. Network transmission and WebView behavior remain unimplemented.
