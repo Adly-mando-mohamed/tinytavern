@@ -258,6 +258,17 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
 
   const continueLocally = () => finishPreparation(StoryResearchService.extractHints(book?.story?.intention || ''), 'local');
 
+  useEffect(() => {
+    if (!book?.story || !searchUrl) return;
+    const timeout = setTimeout(() => {
+      if (completedRef.current) return;
+      setErrorText('البحث أخد وقت أطول من اللازم؛ بنكمّل بالمحتوى المحلي بدل ما نوقف القصة.');
+      finishPreparation(StoryResearchService.extractHints(book.story.intention), 'local');
+    }, 20000);
+    return () => clearTimeout(timeout);
+  }, [book, searchUrl]);
+
+
   const cancelPreparation = async () => {
     if (!book?.story || finishing) return;
     setFinishing(true);
