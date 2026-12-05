@@ -222,13 +222,14 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
     <Card style={styles.bookCard}>
       <TouchableOpacity onPress={() => navigation.navigate('BookDetail', { bookId: item.id })}>
         <View style={styles.cardContent}>
-          {item.cover ? (
-            <Image 
-              source={item.cover === 'default_book_asset' 
-                ? require('../../assets/default.png') // Using default image for now
-                : { uri: item.cover }} 
-              style={styles.coverImage} 
-            />
+          {item.cover && item.cover !== 'default_book_asset' ? (
+            <Image source={{ uri: item.cover }} style={styles.coverImage} resizeMode="cover"
+              accessibilityLabel={`صورة غلاف ${item.title}`} />
+          ) : item.story?.seedImageUri ? (
+            <Image source={{ uri: item.story.seedImageUri }} style={styles.coverImage} resizeMode="cover"
+              accessibilityLabel={`الصورة المرجعية لقصة ${item.title}`} />
+          ) : item.cover === 'default_book_asset' ? (
+            <Image source={require('../../assets/default.png')} style={styles.coverImage} resizeMode="cover" />
           ) : (
             <Avatar.Icon size={60} icon="book" style={styles.coverPlaceholder} />
           )}
