@@ -54,13 +54,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   
-  // Image Generator settings
-  const [imageGenBaseUrl, setImageGenBaseUrl] = useState('');
   const [characterCardsBaseUrl, setCharacterCardsBaseUrl] = useState('');
-  const [imageGenPort, setImageGenPort] = useState('');
-  const [imageGenAuthKey, setImageGenAuthKey] = useState('');
-  const [showImageGenInfo, setShowImageGenInfo] = useState(false);
-  const [testingImageGen, setTestingImageGen] = useState(false);
   
   // Tab state
   const [activeTab, setActiveTab] = useState<'llm' | 'image'>('llm');
@@ -96,10 +90,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         if (settings.providerSettings?.characterCardsBrowser?.baseUrl) {
           setCharacterCardsBaseUrl(settings.providerSettings.characterCardsBrowser.baseUrl);
         }
-        if (settings.providerSettings?.imageGenerator) {
-          setImageGenBaseUrl(settings.providerSettings.imageGenerator.baseUrl);
-          setImageGenPort(settings.providerSettings.imageGenerator.port?.toString() || '');
-          setImageGenAuthKey(settings.providerSettings.imageGenerator.authKey || '');
         }
 
       }
@@ -246,44 +236,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const testImageGenConnection = async () => {
-    if (!imageGenBaseUrl.trim()) {
-      Alert.alert('Error', 'Please enter the Image Generator base URL first.');
-      return;
-    }
-
-    setTestingImageGen(true);
-    try {
-      let testUrl = imageGenBaseUrl.trim();
-      if (imageGenPort) {
-        const url = new URL(testUrl);
-        url.port = imageGenPort;
-        testUrl = url.toString().replace(/\/$/, '');
-      }
-
-      const headers: Record<string, string> = {};
-      if (imageGenAuthKey.trim()) {
-        headers['Authorization'] = imageGenAuthKey.trim();
-      }
-
-      const response = await fetch(`${testUrl}/options`, {
-        method: 'GET',
-        headers,
-      });
-
-      if (response.ok) {
-        Alert.alert('Success', 'Image Generator connection successful!');
-      } else {
-        Alert.alert('Error', `Connection failed with status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error('Image generator connection test error:', error);
-      Alert.alert('Error', 'Failed to connect to Image Generator. Please check your settings.');
-    } finally {
-      setTestingImageGen(false);
-    }
-  };
-
   const saveSettings = async () => {
     // Validate inputs
     if (FROG_LLM_ENABLED && provider === 'openrouter' && !apiKey.trim()) {
@@ -327,21 +279,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       }
     }
 
-    // Validate image generator settings
-    if (imageGenBaseUrl.trim()) {
-      try {
-        new URL(imageGenBaseUrl.trim());
-      } catch (error) {
-        Alert.alert('Error', 'Please enter a valid Image Generator base URL.');
-        return;
-      }
-      
-      if (imageGenPort.trim() && isNaN(parseInt(imageGenPort))) {
-        Alert.alert('Error', 'Please enter a valid Image Generator port number.');
-        return;
-      }
-    }
-
     if (FROG_LLM_ENABLED && ((provider === 'local' && !selectedModel) || (!selectedModel && models.length > 0))) {
       Alert.alert('Error', 'Please connect to the server and select a model.');
       return;
@@ -370,13 +307,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           ...(characterCardsBaseUrl.trim() && {
             characterCardsBrowser: { baseUrl: characterCardsBaseUrl.trim().replace(/\/$/, '') }
           }),
-          ...(imageGenBaseUrl.trim() && {
-            imageGenerator: {
-              baseUrl: imageGenBaseUrl.trim(),
-              port: imageGenPort ? parseInt(imageGenPort) : undefined,
-              authKey: imageGenAuthKey.trim() || undefined,
-            }
-          }),
+
         },
         selectedModel: selectedModel || (models.length > 0 ? getModelId(models[0]) : ''),
         systemPrompt: systemPrompt.trim() || 'You are a helpful AI assistant.',
@@ -482,27 +413,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     return 'Not Configured';
   };
 
-  const getCurrentImageGenStatus = () => {
-    if (!settings?.providerSettings?.imageGenerator?.baseUrl) {
-      return 'Not Configured';
-    }
-    
-    try {
-      const config = settings.providerSettings.imageGenerator;
-      let host = config.baseUrl;
-      if (config.port) {
-        const url = new URL(host);
-        url.port = config.port.toString();
-        host = url.toString().replace(/\/$/, '');
-      }
-      
-      return `Host: ${host}`;
-    } catch (error) {
-      console.error('Error getting image generator status:', error);
-      return 'Not Configured';
-    }
-  };
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
@@ -528,11 +438,6 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             </Paragraph>
           </View>
           
-          <View style={styles.statusSection}>
-            <Paragraph style={styles.statusLabel}>Image Provider:</Paragraph>
-            <Paragraph style={styles.statusValue}>
-              {getCurrentImageGenStatus()}
-            </Paragraph>
           </View>
         </Card.Content>
       </Card>
@@ -551,8 +456,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             },
             {
               value: 'image',
-              label: 'Image Provider',
-              icon: 'image',
+              label: 'Libraries',
+              icon: 'web',
             },
           ]}
           style={styles.tabSelector}
@@ -787,7 +692,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
           </ScrollView>
           )}
 
-          {/* Image Provider Tab */}
+          {/* Library settings tab */}
           {activeTab === 'image' && (
             <ScrollView style={styles.tabContent} contentContainerStyle={styles.scrollContent}>
               <Card style={styles.card}>
@@ -807,117 +712,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                   />
                 </Card.Content>
               </Card>
-              <Card style={styles.card}>
-                <Card.Content>
-                  <Title>Image Generator Configuration</Title>
-                <Paragraph style={styles.description}>
-                  Configure the AI image generation service for story illustrations.
-                </Paragraph>
-
-                <TextInput
-                  label="Base URL"
-                  value={imageGenBaseUrl}
-                  onChangeText={setImageGenBaseUrl}
-                  mode="outlined"
-                  style={styles.input}
-                  placeholder="https://api.example.com/sdapi/v1"
-                />
-
-                <TextInput
-                  label="Port (optional)"
-                  value={imageGenPort}
-                  onChangeText={setImageGenPort}
-                  mode="outlined"
-                  style={styles.input}
-                  placeholder="Leave empty for default/HTTPS"
-                  keyboardType="numeric"
-                />
-
-                <TextInput
-                  label="Authorization Key (optional)"
-                  value={imageGenAuthKey}
-                  onChangeText={setImageGenAuthKey}
-                  mode="outlined"
-                  style={styles.input}
-                  placeholder="Bearer token or API key"
-                  secureTextEntry
-                />
-
-                {/* Collapsible Information */}
-                <Card style={styles.infoCard}>
-                  <Card.Content>
-                    <Button
-                      mode="text"
-                      onPress={() => setShowImageGenInfo(!showImageGenInfo)}
-                      style={styles.infoToggle}
-                      icon={showImageGenInfo ? "chevron-up" : "chevron-down"}
-                      contentStyle={styles.infoToggleContent}
-                    >
-                      Setup Information
-                    </Button>
-                    
-                    {showImageGenInfo && (
-                      <View style={styles.infoContent}>
-                        <Title style={styles.infoTitle}>Compatible Services</Title>
-                        <Paragraph style={styles.infoText}>
-                          This works with any service that has a /txt2img endpoint compatible with Stable Diffusion WebUI API.
-                        </Paragraph>
-                        
-                        <Title style={styles.infoTitle}>Examples:</Title>
-                        <View style={styles.exampleContainer}>
-                          <Paragraph style={styles.exampleText}>
-                            • Novita AI: https://api.novita.ai/v3/async
-                          </Paragraph>
-                          <Paragraph style={styles.exampleText}>
-                            • Self-hosted SD WebUI: http://localhost:7860/sdapi/v1
-                          </Paragraph>
-                          <Paragraph style={styles.exampleText}>
-                            • Custom service: https://your-api.com/sdapi/v1
-                          </Paragraph>
-                        </View>
-                        
-                        <Title style={styles.infoTitle}>Configuration Notes:</Title>
-                        <View style={styles.noteContainer}>
-                          <Paragraph style={styles.noteText}>
-                            • Base URL should end with the API version (e.g., /v1, /v3/async)
-                          </Paragraph>
-                          <Paragraph style={styles.noteText}>
-                            • Do NOT include /txt2img in the base URL
-                          </Paragraph>
-                          <Paragraph style={styles.noteText}>
-                            • Port is only needed for localhost or custom ports
-                          </Paragraph>
-                          <Paragraph style={styles.noteText}>
-                            • Auth key will be sent as Authorization header if provided
-                          </Paragraph>
-                        </View>
-                      </View>
-                    )}
-                  </Card.Content>
-                </Card>
-
-                <View style={styles.buttonRow}>
-                  <Button
-                    mode="outlined"
-                    onPress={testImageGenConnection}
-                    loading={testingImageGen}
-                    disabled={testingImageGen}
-                    style={styles.testButton}
-                  >
-                    Test Connection
-                  </Button>
-                </View>
-                
-                <Button
-                  mode="contained"
-                  onPress={saveSettings}
-                  disabled={loading}
-                  style={styles.saveButton}
-                >
-                  Save Settings
-                </Button>
-              </Card.Content>
-            </Card>
+              
           </ScrollView>
           )}
         </View>
