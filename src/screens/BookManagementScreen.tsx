@@ -257,6 +257,10 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
     navigation.navigate('BookEdit', { bookId: null });
   };
 
+  const createNewStory = () => {
+    navigation.navigate('BookEdit', { bookId: null, storyMode: true });
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -296,7 +300,14 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
           <IconButton
             icon="plus"
             size={24}
+            onPress={createNewStory}
+            accessibilityLabel="إنشاء قصة جديدة"
+          />
+          <IconButton
+            icon="book-plus"
+            size={24}
             onPress={createNewBook}
+            accessibilityLabel="إنشاء كتاب يدوي"
           />
         </View>
       </View>
@@ -316,6 +327,13 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
               style={styles.emptyButton}
             >
               Import Character Card as Book
+            </Button>
+            <Button
+              mode="contained"
+              onPress={createNewStory}
+              style={styles.emptyButton}
+            >
+              إنشاء قصة بصورة وفكرة
             </Button>
             <Button
               mode="outlined"
