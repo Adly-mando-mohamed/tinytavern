@@ -7,11 +7,13 @@ Current integration scope: preserve every existing screen and stored feature whi
 ## Runtime contract
 
 - Ordinary character chat uses the built-in reply, conversation-question, teaching-question, and shared conversation-library systems. It must not call OpenAI, OpenRouter, Ollama, or a local language-model endpoint.
-- Interactive book screens, books, chapters, saved reading history, editing, restart, and illustration controls remain present. Story continuation is paused; no language-model request may be sent from BookChat.
-- Provider settings and saved credentials remain stored and visible. They are dormant: no automatic model discovery, connection test, generation request, or Termux Ollama start/stop command is permitted.
-- Image generation is a separate feature and remains configurable through its own endpoint. No default temporary ngrok host is assumed.
-- Character-card browsing remains visible and uses an explicitly configured library base URL. No temporary ngrok host is assumed.
-- No screen or navigation destination is removed by this integration.
+- New stories are created from a local starting image plus a short intention. Saving starts preparation automatically; BookChat opens only after a locally composed opening scene is saved.
+- Story research uses a visible WebView on an HTTPS host allowlist. It reviews a safe search-ranked candidate, extracts only bounded transient hints, and falls back locally on empty results, errors, or the 20-second limit. It must not call a search API or send the full user intention or image to a service.
+- BookChat story continuation uses the deterministic local story engine. Per-story history and continuity remain isolated; imported legacy books keep their `first_page` behavior.
+- Provider settings and saved credentials remain stored and visible for compatibility. They are dormant: no automatic model discovery, connection test, generation request, or Termux Ollama start/stop command is permitted.
+- Remote image generation and its active navigation paths have been removed. Existing saved illustrations remain viewable; Gallery is local-only and book covers use local image selection.
+- Character-card browsing remains visible and uses an explicitly configured legacy library endpoint; it is separate from story research.
+- The old ImageGeneration screen/modal/service were removed; StoryPreparation is a new route.
 
 ## Screen and feature inventory
 
@@ -26,15 +28,15 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Character management | List, create, edit, detail, delete, search/filter, PNG import/export | Present | Pending |
 | Character cards browser | Browse, pagination, detail, import as character/book | Present; server URL is now configurable | Pending; requires a valid user-provided server |
 | Books | List, create, edit, detail, delete, import/export, cover handling | Present | Pending |
-| Book chat/reader | Existing chapters, per-book history, message edit/delete, restart, page state | Present; continuation is paused and input disabled | Pending |
-| Book illustrations | Generate/insert/regenerate illustrations independently of story continuation | Present; uses image-generation service | Pending; requires configured image service |
-| Gallery | Generated-image list, preview, save to device media library | Present | Pending; Android media permission behavior must be checked |
-| Image generation | Prompt, orientation, endpoint, auth, model/options calls | Separate from LLM and retained; endpoint no longer has a hard-coded temporary default | Pending; requires configured image service |
-| Settings | Provider selector and credentials, image provider, connection controls | Provider UI retained; LLM discovery/tests disabled; image test remains separate | Pending |
+| Book chat/reader | Prepared opening, local deterministic continuation, per-book history, message edit/delete, restart, page state | Implemented in source; not built or device-tested | Pending |
+| Book illustrations | Preserve and render already saved illustrations; safe deletion | Existing saved illustrations remain; new remote generation controls removed | Pending |
+| Gallery | Local saved-image list, preview, share/delete, save to device media library | Local viewer/manager only; no generation entry point | Pending; Android media permission behavior must be checked |
+| Image generation | No active remote image-generation workflow | Screen, modal, service, and request/response types removed; existing saved image files retained | Not applicable; verify no reachable call paths |
+| Settings | Dormant language-model provider fields; configurable Character Cards Library URL | LLM discovery/tests disabled; image-provider configuration removed; library settings retained | Pending |
 | Termux Ollama controls | Existing UI and setup explanation | UI retained but status polling and start/stop/model actions disabled | Pending |
 | Profile | User profile and avatar persistence | Present | Pending |
-| Navigation | Stack routes and bottom navigation | Existing routes retained | Pending |
-| Storage | AsyncStorage settings/messages/profile; document-directory images | Present; legacy settings migration exists | Pending |
+| Navigation | Stack routes, bottom navigation, StoryPreparation route | StoryPreparation added; ImageGeneration route removed | Pending |
+| Storage | AsyncStorage settings/messages/profile; separate book covers and story seed images | Versioned optional story metadata and app-owned seed-image directory added | Pending |
 | Import rollback | PNG/card/book parsing, file copy and rollback on failure | Best-effort rollback paths exist; failure cases need testing | Pending |
 | Animated media | GIF build flag; APNG and Animated WebP rendering | GIF packaging configured; device rendering not proven; APNG/WebP unverified | Pending |
 | RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Not proven; inspect physical left/right styles and verify on device | Pending |
@@ -44,8 +46,8 @@ Current integration scope: preserve every existing screen and stored feature whi
 ## Data-integrity findings to resolve deliberately
 
 - `CharacterStorageService.deleteCharacter` removes the character record and attempts avatar cleanup, but does not currently remove that character's `chat_messages_<characterId>` history or `character_learned_replies_<characterId>` data and learning attachments. This can leave orphaned private data.
-- `BookStorageService.deleteBook` removes the book record and attempts cover cleanup, but does not currently clear the book's `chat_messages_<bookId>` history.
-- Do not add automatic cascade deletion until the retention/confirmation behavior is explicitly designed. A deletion must not silently destroy learning or conversation data.
+- `BookStorageService.deleteBook` now clears the book's isolated `chat_messages_<bookId>` history before rechecking media references for cleanup.
+- Character deletion still needs a separate retention review; do not silently cascade-delete character learning or conversation data.
 - Import rollback is best-effort. Exercise failures after file creation and before metadata persistence.
 - Do not merge character-specific knowledge into the shared reply library automatically.
 
@@ -59,7 +61,8 @@ Current integration scope: preserve every existing screen and stored feature whi
 - Test image save, file access, large images, app restart, and storage persistence.
 - Test GIF playback and explicitly record APNG/Animated WebP as unsupported until proven.
 - Verify no LLM-provider network calls occur when opening Settings, switching providers, entering BookChat, or pressing disabled controls.
-- Verify image generation calls only the configured image endpoint and character-card browsing only the configured library endpoint.
+- Verify story research uses only the visible WebView allowlist and never sends image bytes, full user intention, or copied page text to an API.
+- Verify no image-generation endpoint is called; character-card browsing remains the only documented custom library API path.
 - Verify character A's history and private replies never appear under character B.
 - Verify failed imports do not leave broken records or files.
 
