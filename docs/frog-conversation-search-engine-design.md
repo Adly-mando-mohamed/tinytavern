@@ -858,6 +858,50 @@ After the first scene is ready, the user continues through the ordinary BookChat
 
 These are design acceptance criteria, not implementation, build, or test results.
 
+### Visual consistency — story creation, story cards, and character cards
+
+Visual consistency is a product requirement for this work, not a final polish task. New story-creation and preparation states must look and behave as native parts of the existing app. Do not introduce a second visual language or redesign unrelated screens as a side effect.
+
+#### Existing visual language to preserve
+
+- Use the existing shared design tokens in `src/styles/theme.ts`: `BookColors`, `BookTypography`, `bookTheme`, and `BookStyles`. The current book experience uses warm amber, cream/parchment surfaces, ink-brown text, the Forum/serif book typography with its platform fallback, rounded cards, and restrained shadows/borders.
+- Keep React Native Paper components and the existing spacing, control, and navigation conventions where practical. Do not introduce a new color palette, unrelated font family, inconsistent icon set, or one-off button/input styling for story creation.
+- Preserve the existing Books list-card identity: portrait cover artwork, title/author/description/genre hierarchy, tag chips, rounded surface, and current tap/navigation behavior. Preserve the character list's distinct identity: avatar-led horizontal card, character name, recent conversation preview/time, and its existing edit affordance.
+- Stories and characters are different entities and should not be forced into identical card layouts. They should share the same surface, typography, corner, border, spacing, elevation, chip, and interaction principles while retaining their appropriate cover-versus-avatar presentation and information hierarchy.
+
+#### Story creation and preparation UI
+
+- Adapt the existing `BookEdit` creation route rather than adding a visually unrelated wizard. The new image picker/preview and short-intention field must use the same field labels, text inputs, upload affordances, buttons, headers, and spacing language as the rest of the app.
+- Keep the create-story form focused and uncluttered: one clear image selection area, one short-intention input, and one primary Save action. Do not expose legacy authoring fields that ask the user to write the scenario or first scene as part of this flow. If compatibility data is required internally, keep it out of the user's way.
+- Make the seed image visually distinct from a book cover and from generated scene illustrations. Label its role clearly (for example, “Story starting image”) and do not silently show it as the story's cover unless the user explicitly chooses that.
+- Preparation must feel like a state of the same story card/detail flow, not a separate app. Show a restrained progress indicator and plain-language status such as preparing, ready, or needs attention. Use the existing status color tokens consistently; do not rely on color alone—include readable text and accessible labels.
+- Keep retry and cancel actions visually secondary to the primary flow. Prevent layout jumps when the status changes, and provide stable loading, empty, error, and offline states that match existing screen patterns.
+
+#### Story and character card consistency
+
+- Keep a consistent card system across Books and Characters: aligned outer margins, predictable internal padding, shared corner radii, border/shadow treatment, title/body hierarchy, chip sizing, and touch feedback. Use the existing theme values rather than duplicating raw colors and typography values in new screens.
+- Story cards should continue to prioritize the cover/seed artwork, story title, genre or concise premise, and reading/preparation state. Character cards should continue to prioritize the character avatar, name, short description or recent-chat preview, and recent activity. Do not overload either card with every metadata field.
+- Where a story card displays a preparation state, reserve a consistent location for its status label/indicator so cards do not change height or rearrange their core content unexpectedly. A ready story should return to the normal reading affordance; a `needs_help` story should expose a clear retry/detail action without looking like a destructive warning.
+- Do not replace existing character-card layouts, avatar sizing, edit controls, search, tag filters, import, or sorting behavior merely to make story cards match. Any shared component extraction must preserve each screen's existing behavior and be justified by the static caller review.
+- Maintain readable truncation and line limits for long titles, Arabic text, and descriptions. Test the design conceptually against narrow phone widths, large accessibility text, long Arabic words, missing images, and default placeholders. Avoid clipped actions, overlapping text, or cover/avatar distortion.
+- Keep RTL behavior coherent for Arabic content while preserving the app's established layout conventions. Direction-sensitive spacing, image placement, icons, and text alignment must be reviewed together; do not apply RTL mirroring blindly to artwork or non-directional status icons.
+- Accessibility is part of consistency: meaningful image descriptions, accessible labels for icon-only controls, adequate touch targets, visible status text, and sufficient contrast must be retained.
+
+#### Visual acceptance scenarios — design only
+
+| Scenario | Expected behavior |
+|---|---|
+| User opens Create Story | The form visually belongs to the existing Books experience and uses the established theme |
+| User selects a starting image | A clear preview appears without confusing it with the book cover or generated illustrations |
+| Story is preparing | The story card/detail shows a stable, readable progress state without changing its overall visual identity |
+| Story becomes ready | The same card returns to its ordinary reading affordance with no layout jump |
+| Preparation needs help | A restrained status and retry path appear without obscuring title/artwork or resembling a destructive error |
+| Books and Characters lists are viewed together | Both retain their distinct cover/avatar layouts while sharing coherent typography, spacing, surfaces, and controls |
+| Long Arabic title or missing artwork appears | Text remains readable and cards retain their dimensions without clipping or distortion |
+| Existing character card is edited/imported/opened | Existing edit, import, search, tag, sorting, and selection behaviors remain intact |
+
+These are design requirements only. No UI code, build, screenshot, or runtime verification has been performed.
+
 ### Current implementation baseline — static review
 
 - `App.tsx` registers `Books`, `BookDetail`, `BookChat`, and `BookEdit`; there is no separate dedicated `StoryScreen` route in the reviewed navigation file.
