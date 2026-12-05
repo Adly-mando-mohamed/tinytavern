@@ -61,7 +61,10 @@ const buildResearchReply = (
   const intro = style === 'bold'
     ? 'دورت لك ولقيت المعلومة دي:'
     : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
-  return `${intro}\n\n${summary}\n\nالمصدر: ${result.title}\n${result.url}`;
+  const sourceLabel = result.title.trim();
+  return sourceLabel
+    ? `${intro}\n\n${summary}\n\nالمصدر: ${sourceLabel}`
+    : `${intro}\n\n${summary}`;
 };
 
 const buildNaturalUnknownReply = (
