@@ -126,3 +126,13 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Supersede or cancel a preparation attempt while an older finish/navigation-cleanup callback is pending; confirm the old attempt cannot overwrite the newer attempt or a deleted book.
 - Do not use the whole-list `saveBooks` API with a stale snapshot; verify any future caller uses targeted mutations.
 - These are pending manual/device checks. No build, automated tests, runtime, or device verification was run for this review.
+
+### Book creation, import, and staged-media integrity checks
+
+- Trigger rapid consecutive PNG imports (including repeated imports of the same card) and confirm each persisted book has a distinct ID, cover URI, and isolated `chat_messages_<bookId>` history.
+- Create a manual book while another import is pending; confirm both records remain present and neither operation overwrites a newer book list.
+- Simulate or inject a cover/seed-image copy failure after destination creation; confirm reference-safe rollback removes only an unreferenced partial file and preserves any URI referenced by another record.
+- Simulate metadata persistence failure after a successful cover/seed copy; confirm the existing caller rollback removes only the unreferenced staged file.
+- Terminate the app after a successful media copy but before book metadata persistence; record any orphaned staged file. Automatic startup sweeping is intentionally not enabled until a durable staging journal can distinguish abandoned files from media belonging to an in-flight operation.
+- Confirm imports still preserve the original character-card `first_mes` as legacy `first_page`, and that imported books do not receive story-mode metadata implicitly.
+- These checks remain pending. The changes were reviewed statically only; no build, automated tests, runtime, or device verification was performed.
