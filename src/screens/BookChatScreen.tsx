@@ -77,17 +77,19 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       fallbackMessages = savedMessages;
       if (requestId !== bookLoadRequestRef.current) return;
 
-      if (savedMessages.length === 0) {
-        if (book.story?.status === 'ready') {
-          const openingMessage = StoryPreparationService.getOpeningMessage(book);
-          if (openingMessage) {
-            await StorageService.saveMessages([openingMessage], book.id);
-            if (requestId !== bookLoadRequestRef.current) return;
-            setMessages([openingMessage]);
-            setCurrentPage(1);
-            return;
-          }
+      if (book.story?.status === 'ready') {
+        const openingMessage = StoryPreparationService.getOpeningMessage(book);
+        if (openingMessage && !savedMessages.some(message => message.id === openingMessage.id)) {
+          const restoredMessages = [openingMessage, ...savedMessages];
+          await StorageService.saveMessages(restoredMessages, book.id);
+          if (requestId !== bookLoadRequestRef.current) return;
+          setMessages(restoredMessages);
+          setCurrentPage(Math.ceil(restoredMessages.length / 2) || 1);
+          return;
         }
+      }
+
+      if (savedMessages.length === 0) {
         if (!book.story && book.card.data.first_page) {
           const firstPageMessage: Message = {
             id: 'first_page',
