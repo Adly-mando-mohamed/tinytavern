@@ -712,7 +712,14 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                   />
                 </Card.Content>
               </Card>
-              
+              <Button
+                mode="contained"
+                onPress={saveSettings}
+                disabled={loading}
+                style={styles.saveButton}
+              >
+                Save Library Settings
+              </Button>
           </ScrollView>
           )}
         </View>
