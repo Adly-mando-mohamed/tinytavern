@@ -52,7 +52,7 @@ const extractionScript = `
   }
 })();
 true;
-`;;
+`;
 
 const isHttpImageUrl = (value: string): boolean => {
   try {
