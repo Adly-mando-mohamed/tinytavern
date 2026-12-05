@@ -21,11 +21,11 @@ Current integration scope: built-in character conversation systems, local data, 
 | Area | Required coverage | Current source status | Device verification |
 |---|---|---|---|
 | Home | Greeting, character/book previews, navigation, built-in conversation-mode notice | Present; no provider setup prompts | Pending |
-| Character chat | Character selection, per-character history, greetings, reply matching, message edit/delete, attachments | Built-in reply path retained; no model-provider imports | Pending |
+| Character chat | Character selection, per-character history, greetings, reply matching, message edit/delete, attachments | Local replies; natural fallback on miss; no inline teaching/search form; edited fallback becomes private pending-review suggestion | Pending |
 | Reply factory | Shared/private scopes, draft/pending/approved/disabled/archived lifecycle, review and edit behavior | Present; behavioral coverage requires validation | Pending |
 | Conversation library | Openings, return greetings, timing, character isolation | Present | Pending |
 | Conversation question bank | Matching and response priority | Present | Pending |
-| Teaching question bank | Unknown-question capture, suggested answer review, approval | Present | Pending |
+| Teaching question bank | Manage teaching prompt templates and review suggestions outside live chat | Factory management/review surfaces remain; no live-chat teaching interruption | Pending |
 | Character management | List, create, edit, detail, delete, search/filter, PNG import/export | Present | Pending |
 | Character cards browser | Browse, pagination, detail, import as character/book | Present; server URL is configurable | Pending; requires a valid user-provided server |
 | Books | List, create, edit, detail, delete, import/export, cover handling | Present | Pending |
