@@ -861,3 +861,23 @@ This section records the user's explicit clarification for the future image/GIF 
 - Internal source/provenance may be retained only in volatile request state for safety and diagnostics; it is not exposed as a chat link and must not be persisted or logged with private conversation content.
 
 This is a product/UI and data-lifecycle decision only. It does not override the security gate in Section 15: automated remote image discovery and arbitrary page extraction remain blocked until their browser-origin, navigation, and request-isolation guarantees are concretely established. No build, tests, type checks, or device checks are authorized by this section.
+
+
+## 19. Source-of-truth correction — existing WebResearchBridge (2026-12-05)
+
+A later read-only inspection of the actual integration branch found that the statements in the historical Section 15 claiming there is no WebView dependency or chat research component are stale. The current source contains:
+
+- react-native-webview 13.13.5 in package.json;
+- src/components/WebResearchBridge.tsx;
+- ChatScreen integration that passes the current factual question through sanitizeWebResearchQuery and receives extracted text;
+- a persistent MessageAttachment model and renderer that save and reload attachment URIs with chat messages.
+
+This correction does not approve or endorse the current browser bridge as a secure foundation for image discovery. Source-level review identified unresolved trust-boundary issues: the bridge accepts page messages after checking event.nativeEvent.url against an allowlist, but that alone does not prove the message came from a trusted top-level document/frame; the injected extraction code and message payload do not establish a cryptographically or platform-enforced origin/frame boundary; and JavaScript hostname checks cannot prove isolation from DNS rebinding, subresource requests, or private-network destinations. The current bridge also sanitizes the supplied factual question rather than using a separately reviewed image-intent query contract.
+
+Therefore:
+- Preserve the existing code and user data; do not remove or broadly rewrite the factual bridge as part of the image feature.
+- Do not treat the existing bridge as a validated security boundary or reuse it unchanged for image discovery.
+- The image feature remains unimplemented. Its future browser/search transport requires a concrete, platform-appropriate threat model and a fail-closed decision. If safe automatic discovery cannot be established, do not silently weaken the boundary.
+- The current MessageAttachment flow is persistent and must not be used for transient remote media; Section 18 is the controlling presentation/data-lifecycle decision.
+
+This section is a source-level correction only. No build, tests, type checks, device checks, or Actions were run.
