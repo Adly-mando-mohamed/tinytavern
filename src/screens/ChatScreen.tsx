@@ -440,7 +440,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           await appendConversationSearchMessage(
             requestId,
             characterId,
-            response + `\n\n<المصدر العام: ${candidate.hostname}>`
+            response + `\n\nالمصدر: ${candidate.hostname}`
           );
         })();
         return;
@@ -481,6 +481,32 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     searchCandidateRef.current = null;
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
+      const supportCategory = searchSupportCategoryRef.current;
+      if (supportCategory) {
+        const triggerByCategory: Record<ConversationSupportCategory, string> = {
+          stress: 'قلقان', sadness: 'متضايق', anger: 'متضايق',
+          confusion: 'مش عارف', loneliness: 'حاسس بالوحدة',
+          encouragement: 'محتاج تشجيع',
+        };
+        void ReplyFactoryService.findReply(
+          characterId,
+          triggerByCategory[supportCategory],
+          selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy'
+        ).then(match => appendConversationSearchMessage(
+          requestId,
+          characterId,
+          match
+            ? replaceCharacterVariables(
+                match.reply.text,
+                selectedCharacter?.name || '',
+                userProfileRef.current?.name || 'User',
+                selectedCharacter?.card.data.botGender || 'female',
+                selectedCharacter?.card.data.userAddressGender || 'neutral'
+              )
+            : 'البحث اتأخر، ومش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟'
+        ));
+        return;
+      }
       const candidate = searchCandidateRef.current;
       const fallback = candidate?.snippet
         ? `ملخص النتيجة المتاحة: ${candidate.snippet}\n\nالمصدر: ${candidate.hostname}`
@@ -1239,6 +1265,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               {selectedCharacter ? selectedCharacter.name : 'Chat'}
             </Title>
           </TouchableOpacity>
+          {conversationSearch && (conversationSearch.status === 'searching' || conversationSearch.status === 'reading') && (
+            <Paragraph style={styles.searchingIndicator}>بتبحث على الإنترنت</Paragraph>
+          )}
         </View>
         
         <View style={styles.headerRight}>
@@ -1498,6 +1527,11 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     // No additional styles needed
   },
+  searchingIndicator: {
+    fontSize: 10,
+    color: BookColors.onSurfaceVariant,
+    marginLeft: 6,
+  },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
@@ -1716,9 +1750,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   conversationSearchBrowser: {
-    height: 150,
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
     overflow: 'hidden',
-    borderRadius: 8,
   },
   loadingContainer: {
     flexDirection: 'row',
