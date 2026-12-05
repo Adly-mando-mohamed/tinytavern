@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppSettings, Message } from '../types';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
-import { CharacterLearningService } from '../services/characterLearning';
+import { EntityDeletionStorage } from '../services/entityDeletionStorage';
 
 const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
@@ -158,6 +158,9 @@ export const StorageService = {
       try {
         if (characterId && await AsyncStorage.getItem(`${DELETED_BOOK_MESSAGES_KEY_PREFIX}${characterId}`) === '1') {
           throw new Error('Cannot save chat history for a deleted book.');
+        }
+        if (characterId && await EntityDeletionStorage.isDeleted('character', characterId)) {
+          throw new Error('Cannot save chat history for a deleted character.');
         }
         const key = characterId ? `${MESSAGES_KEY}_${characterId}` : MESSAGES_KEY;
         await AsyncStorage.setItem(key, JSON.stringify(messages));
