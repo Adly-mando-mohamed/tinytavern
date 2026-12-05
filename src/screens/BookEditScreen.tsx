@@ -20,14 +20,9 @@ import {
   IconButton,
   ActivityIndicator,
   Chip,
-  Dialog,
-  Portal,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
 import { BookStorageService } from '../services/bookStorage';
-import { FileReferenceStorage } from '../services/fileReferenceStorage';
-import ImageGenerationService from '../services/imageGeneration';
 import { StoredBook, BookCard } from '../types';
 import { BookColors } from '../styles/theme';
 
@@ -40,15 +35,6 @@ interface Props {
     };
   };
 }
-
-const cleanupGeneratedBookCover = async (uri?: string | null): Promise<void> => {
-  const documentDirectory = FileSystem.documentDirectory;
-  const prefix = documentDirectory ? documentDirectory + 'generated_book_cover_' : '';
-  if (!uri || !documentDirectory || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
-  try { await FileReferenceStorage.deleteIfUnreferenced(uri, documentDirectory); } catch (error) {
-    console.warn('Generated book cover temporary cleanup failed:', error);
-  }
-};
 
 export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const { bookId } = route.params;
@@ -71,9 +57,6 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   const [coverUri, setCoverUri] = useState<string | null>(null);
-  const [generatingImage, setGeneratingImage] = useState(false);
-  const [promptDialogVisible, setPromptDialogVisible] = useState(false);
-  const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [storyIntention, setStoryIntention] = useState('');
   const [storyImageUri, setStoryImageUri] = useState<string | null>(null);
 
@@ -111,24 +94,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const showImageSourceChoice = () => {
-    Alert.alert(
-      'Choose Image Source',
-      'How would you like to add a cover for this book?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Generate Image',
-          onPress: () => generateCover(),
-        },
-        {
-          text: 'Upload from Gallery',
-          onPress: () => pickCoverFromGallery(),
-        },
-      ]
-    );
+    void pickCoverFromGallery();
   };
 
   const pickCoverFromGallery = async () => {
@@ -149,137 +115,11 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!result.canceled && result.assets && result.assets[0]) {
         const previousUri = coverUri;
         setCoverUri(result.assets[0].uri);
-        if (previousUri !== result.assets[0].uri) await cleanupGeneratedBookCover(previousUri);
       }
     } catch (error) {
       console.error('Error picking cover:', error);
       Alert.alert('Error', 'Failed to pick cover image');
     }
-  };
-
-  const generateCover = async () => {
-    try {
-      // Check if image generation is configured
-      const isConfigured = await ImageGenerationService.isConfigured();
-      if (!isConfigured) {
-        Alert.alert(
-          'Image Generator Not Configured',
-          'Please configure the image generator in Settings to use this feature.',
-          [
-            {
-              text: 'OK',
-            },
-            {
-              text: 'Go to Settings',
-              onPress: () => navigation.navigate('Settings'),
-            },
-          ]
-        );
-        return;
-      }
-
-      // Create a prompt based on book details
-      let prompt = '';
-      if (title.trim()) {
-        prompt = `book cover for "${title.trim()}"`;
-      }
-      if (genre.trim()) {
-        prompt += `, ${genre.trim()} genre`;
-      }
-      if (description.trim()) {
-        prompt += `, ${description.trim()}`;
-      }
-
-      // Fallback prompt if no details provided yet
-      if (!prompt) {
-        prompt = 'fantasy book cover, detailed artwork, professional design';
-      } else {
-        prompt += ', book cover design, detailed artwork';
-      }
-
-      // Show prompt review dialog
-      setGeneratedPrompt(prompt);
-      setPromptDialogVisible(true);
-    } catch (error) {
-      console.error('Error preparing cover generation:', error);
-      Alert.alert('Error', 'Failed to prepare cover generation');
-    }
-  };
-
-  const executeCoverGeneration = async () => {
-    try {
-      setPromptDialogVisible(false);
-      setGeneratingImage(true);
-
-      const base64Image = await ImageGenerationService.generateImage(generatedPrompt, 'vertical');
-      
-      // Convert base64 to file URI
-      const fileName = `generated_book_cover_${Date.now()}.png`;
-      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
-      
-      await FileSystem.writeAsStringAsync(fileUri, base64Image, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      const previousUri = coverUri;
-      setCoverUri(fileUri);
-      if (previousUri !== fileUri) await cleanupGeneratedBookCover(previousUri);
-      Alert.alert('Success', 'Book cover generated successfully!');
-    } catch (error) {
-      console.error('Error generating cover:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to generate cover');
-    } finally {
-      setGeneratingImage(false);
-    }
-  };
-
-  const pickStoryImage = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (permission.status !== 'granted') {
-        Alert.alert('محتاجين إذن الصور', 'اسمح للتطبيق بالوصول للصور علشان تختار صورة بداية القصة.');
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
-        quality: 0.85,
-      });
-      if (!result.canceled && result.assets?.[0]?.uri) setStoryImageUri(result.assets[0].uri);
-    } catch (error) {
-      Alert.alert('تعذر اختيار الصورة', error instanceof Error ? error.message : 'حصلت مشكلة أثناء اختيار الصورة.');
-    }
-  };
-
-  const saveStory = async () => {
-    if (!storyImageUri) {
-      Alert.alert('اختار صورة البداية', 'القصة الجديدة محتاجة صورة تكون مرجع بصري لبدايتها.');
-      return;
-    }
-    if (!storyIntention.trim()) {
-      Alert.alert('اكتب فكرة قصيرة', 'اكتب جملة بسيطة توضّح اتجاه القصة أو إحساسها.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const createdStory = await BookStorageService.createStory(storyIntention, storyImageUri);
-      navigation.replace('StoryPreparation', { bookId: createdStory.id });
-    } catch (error) {
-      Alert.alert('تعذر حفظ القصة', error instanceof Error ? error.message : 'القصة ما اتحفظتش. حاول مرة تانية.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const addTag = () => {
-    if (newTag.trim() && !tags.includes(newTag.trim())) {
-      setTags([...tags, newTag.trim()]);
-      setNewTag('');
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
   const validateForm = (): boolean => {
@@ -344,7 +184,6 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
           cover: finalCoverUri || undefined,
         });
         newlySavedCoverUri = undefined;
-        await cleanupGeneratedBookCover(coverUri);
 
         Alert.alert('Success', 'Book updated successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
@@ -365,7 +204,6 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
           cover: finalCoverUri,
         });
         newlySavedCoverUri = undefined;
-        await cleanupGeneratedBookCover(coverUri);
 
         Alert.alert('Success', 'Book created successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
@@ -500,31 +338,21 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 <TouchableOpacity 
                   onPress={showImageSourceChoice} 
                   style={styles.coverPicker}
-                  disabled={generatingImage}
                 >
                   {coverUri ? (
                     <Image source={{ uri: coverUri }} style={styles.coverPreview} />
                   ) : (
                     <View style={styles.coverPlaceholder}>
-                      {generatingImage ? (
-                        <>
-                          <ActivityIndicator size="large" color="#666" />
-                          <Paragraph style={styles.coverPlaceholderText}>
-                            Generating cover...
-                          </Paragraph>
-                        </>
-                      ) : (
-                        <>
-                          <IconButton icon="book" size={40} />
-                          <Paragraph style={styles.coverPlaceholderText}>
-                            Tap to select cover
-                          </Paragraph>
-                        </>
-                      )}
+                      <>
+                        <IconButton icon="book" size={40} />
+                        <Paragraph style={styles.coverPlaceholderText}>
+                          Tap to select cover
+                        </Paragraph>
+                      </>
                     </View>
                   )}
                 </TouchableOpacity>
-                {coverUri && !generatingImage && (
+                {coverUri && (
                   <TouchableOpacity 
                     onPress={showImageSourceChoice}
                     style={styles.changeCoverButton}
@@ -691,47 +519,6 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Prompt Review Dialog */}
-      <Portal>
-        <Dialog 
-          visible={promptDialogVisible} 
-          onDismiss={() => setPromptDialogVisible(false)}
-          style={styles.promptDialog}
-        >
-          <Dialog.Title style={styles.dialogTitle}>Review Generated Prompt</Dialog.Title>
-          <Dialog.Content>
-            <Paragraph style={styles.dialogDescription}>
-              Review and edit the AI prompt that will be used to generate your book cover:
-            </Paragraph>
-            <TextInput
-              label="AI Prompt"
-              value={generatedPrompt}
-              onChangeText={setGeneratedPrompt}
-              mode="outlined"
-              multiline
-              numberOfLines={4}
-              style={styles.promptInput}
-              placeholder="Enter prompt for AI image generation..."
-            />
-          </Dialog.Content>
-          <Dialog.Actions style={styles.dialogActions}>
-            <Button 
-              onPress={() => setPromptDialogVisible(false)}
-              style={styles.dialogButton}
-            >
-              Cancel
-            </Button>
-            <Button 
-              mode="contained" 
-              onPress={executeCoverGeneration}
-              style={styles.dialogButton}
-              disabled={!generatedPrompt.trim()}
-            >
-              Generate Cover
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
     </SafeAreaView>
   );
 };
