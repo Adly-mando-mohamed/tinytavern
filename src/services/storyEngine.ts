@@ -184,11 +184,14 @@ export class StoryEngineService {
     const character = characterBeats[tone][stableIndex(seed + ':character', characterBeats[tone].length)];
     const next = nextBeats[tone][stableIndex(seed + ':next', nextBeats[tone].length)];
     const previousChoice = safeHint(previousState?.lastChoice, 80);
-    const continuity = previousState?.unresolvedHook
+    const previousHook = safeHint(previousState?.unresolvedHook, 180);
+    const continuity = previousHook
       ? previousChoice
-        ? `اختيارك السابق («${previousChoice}») لسه مأثر على الموقف، والتفصيلة اللي اتفتحت قبل كده بدأت تغيّر شكله.`
-        : 'أثر اللحظة اللي فاتت لسه موجود، والتفصيلة اللي اتفتحت قبل كده بدأت تغيّر شكل الموقف.'
-      : '';
+        ? `اختيارك السابق («${previousChoice}») لسه مأثر على الموقف. والتفصيلة اللي كانت مفتوحة هي: «${previousHook}».`
+        : `أثر اللحظة اللي فاتت لسه موجود. التفصيلة اللي كانت مفتوحة هي: «${previousHook}».`
+      : previousChoice
+        ? `اختيارك السابق («${previousChoice}») لسه حاضر في تطور الحكاية.`
+        : '';
     const message: Message = {
       id: `story_scene_${book.id}_${(previousState?.sceneNumber || 1) + 1}_${Date.now()}`,
       role: 'assistant',
@@ -208,7 +211,7 @@ export class StoryEngineService {
 
   private static classifyChoice(value: string): ChoiceKind {
     const text = normalize(value);
-    if (/(مش\s*(?:بحبك|بحب|مشتاق|معجب)|مبحبش|مش\s*عايز\s*(?:اقرب|اكمل))/.test(text)) return 'refuse';
+    if (/(مش\s*(?:بحبك|بحب|مشتاق|معجب)|مبحبش|مش\s*عايز\s*(?:اقرب|اكمل)|مش\s*(?:مرتاح|موافق|عايز)|كفايه|وقف|سيبني|ابعد|متقربش|متلمسنيش|مش\s*حابه?)/.test(text)) return 'refuse';
     if (/(بحبك|بحب|وحشتني|وحشتك|معجب|مشتاق|بحس ناحيتك|احبك|احب)/.test(text)) return 'express';
     if (/(اسف|آسف|معلش|سامحني|اعتذر|حقك علي)/.test(text)) return 'apologize';
     if (/(واجه|الحقيقه|كدب|كذب|اعترف|انت السبب|ليه عملت|مش مصدق)/.test(text)) return 'confront';
