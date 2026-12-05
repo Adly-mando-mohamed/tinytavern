@@ -1067,3 +1067,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - The existing opening/legacy first-page restoration writes only to the book ID passed into that load. A stale request may finish a write to its own book before its post-await request guard returns, but it cannot write that content under the newly selected book's key. This behavior still needs rapid-switch device verification.
 - Book selection entry points in Books and Book Details pass an explicit `bookId`; the Home shortcut relies on the saved selected-book setting. Verify both paths, including reusing an existing BookChat route with a different ID and returning from Books while a prior load is still pending.
 - This was a static source change only. No build, tests, runtime, or device verification was performed.
+
+
+### Book deletion and late asynchronous writes
+
+- Deleting a book now writes a persistent per-book history tombstone while holding the same `FileReferenceStorage` lock used by message writes, then removes the book record. `StorageService.saveMessages` checks that tombstone inside its serialized write operation and rejects writes for that deleted book ID.
+- The tombstone is intentionally retained after `chat_messages_<bookId>` is cleared. A story-preparation continuation, BookChat save, or rollback that wakes up later must not recreate the deleted history. Book IDs are generated uniquely; a deleted ID is not reused.
+- If removing the book record fails after the tombstone is written, the tombstone is rolled back best-effort while still under the lock. If marker rollback itself fails, history writes remain conservatively blocked rather than risking resurrection.
+- The selected-book setting is cleared when it still points to the deleted ID. Failure to clear that convenience setting does not reverse the completed deletion; BookChat must still treat a missing book record as unavailable.
+- Story seed images and covers are cleaned only after the book record is removed and history cleanup completes. Existing reference scanning remains the authority: shared or uncertain media is retained. No character-history key or shared media is cascade-deleted.
+- Static review only; build, tests, runtime, and device checks remain unperformed.
