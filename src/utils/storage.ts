@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppSettings, Message } from '../types';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import { EntityDeletionStorage } from '../services/entityDeletionStorage';
+import { CharacterLearningService } from '../services/characterLearning';
 
 const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
