@@ -178,9 +178,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const result = StoryEngineService.continueStory(bookAtStart, bookAtStart.storyState, choice);
       const updatedMessages = [...messages, userMessage, result.message];
       await saveMessages(updatedMessages, bookId);
-      if (bookAtStart.story) {
-        await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
-      }
+      await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
         setMessages(updatedMessages);
         setInputText('');
@@ -216,6 +214,15 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
             try {
               await StorageService.clearMessages(bookId);
               if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+              await BookStorageService.updateBook(bookId, {
+                storyState: bookAtStart.story ? {
+                  version: 1,
+                  sceneNumber: 1,
+                  tone: StoryEngineService.classifyTone(bookAtStart.story.intention),
+                  unresolvedHook: bookAtStart.story.openingScene?.slice(-240),
+                  updatedAt: new Date().toISOString(),
+                } : undefined,
+              });
               const nextRequestId = ++bookLoadRequestRef.current;
               setMessages([]);
               setCurrentPage(1);
