@@ -5,6 +5,7 @@ import { FileReferenceStorage } from './fileReferenceStorage';
 
 const BOOKS_KEY = 'stored_books';
 const BOOK_IMAGES_DIR = `${FileSystem.documentDirectory}book_images/`;
+const STORY_SEED_IMAGES_DIR = `${FileSystem.documentDirectory}story_seed_images/`;
 
 export class BookStorageService {
   private static writeQueue: Promise<void> = Promise.resolve();
@@ -45,6 +46,10 @@ export class BookStorageService {
       const dirInfo = await FileSystem.getInfoAsync(BOOK_IMAGES_DIR);
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(BOOK_IMAGES_DIR, { intermediates: true });
+      }
+      const seedDirInfo = await FileSystem.getInfoAsync(STORY_SEED_IMAGES_DIR);
+      if (!seedDirInfo.exists) {
+        await FileSystem.makeDirectoryAsync(STORY_SEED_IMAGES_DIR, { intermediates: true });
       }
     } catch (error) {
       console.error('Error initializing book storage:', error);
@@ -89,6 +94,8 @@ export class BookStorageService {
     title: string;
     card: BookCard;
     cover?: string;
+    story?: StoredBook['story'];
+    storyState?: StoredBook['storyState'];
   }): Promise<StoredBook> {
     return this.enqueue(async () => {
       try {
@@ -99,6 +106,8 @@ export class BookStorageService {
           title: bookData.title,
           card: bookData.card,
           cover: bookData.cover,
+          story: bookData.story,
+          storyState: bookData.storyState,
           createdAt: now,
           updatedAt: now,
         };
@@ -110,6 +119,81 @@ export class BookStorageService {
         throw error;
       }
     });
+  }
+
+
+  static async saveStorySeedImage(storyId: string, imageUri: string): Promise<string> {
+    await this.initializeStorage();
+    const sourcePath = imageUri.split(/[?#]/)[0];
+    const sourceName = sourcePath.split('/').pop() || '';
+    const extension = sourceName.includes('.') ? sourceName.split('.').pop()!.toLowerCase() : 'jpg';
+    const safeExtension = /^[a-z0-9]{1,5}$/.test(extension) ? extension : 'jpg';
+    const fileName = `story_${storyId}_seed_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${safeExtension}`;
+    const destinationUri = `${STORY_SEED_IMAGES_DIR}${fileName}`;
+    await FileSystem.copyAsync({ from: imageUri, to: destinationUri });
+    return destinationUri;
+  }
+
+  private static ownsStorySeed(uri: string): boolean {
+    return FileReferenceStorage.ownsDirectChild(uri, STORY_SEED_IMAGES_DIR);
+  }
+
+  private static async deleteStorySeedIfUnreferenced(uri: string, books: StoredBook[]): Promise<void> {
+    if (!this.ownsStorySeed(uri) || books.some(book => book.story?.seedImageUri === uri)) return;
+    try {
+      await FileReferenceStorage.deleteIfUnreferencedLocked(uri, STORY_SEED_IMAGES_DIR);
+    } catch (error) {
+      console.warn('Story seed cleanup was skipped:', error);
+    }
+  }
+
+  static async discardStorySeedImageIfUnreferenced(uri: string): Promise<void> {
+    return this.enqueue(async () => {
+      const books = await this.readBooks();
+      await this.deleteStorySeedIfUnreferenced(uri, books);
+    });
+  }
+
+  static async createStory(intention: string, imageUri: string): Promise<StoredBook> {
+    const normalizedIntention = intention.trim();
+    if (!normalizedIntention) throw new Error('A short story intention is required.');
+    if (!imageUri.trim()) throw new Error('A starting image is required.');
+
+    const storyId = `story_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    let seedImageUri: string | undefined;
+    try {
+      seedImageUri = await this.saveStorySeedImage(storyId, imageUri);
+      const card: BookCard = {
+        spec: 'interactive_book_v1',
+        spec_version: '1.0',
+        data: {
+          title: 'قصة جديدة',
+          description: normalizedIntention,
+          author: 'Frog',
+          scenario: normalizedIntention,
+          first_page: '',
+          tags: ['قصة جديدة'],
+          summary: normalizedIntention,
+        },
+      };
+      return await this.createBook({
+        title: card.data.title,
+        card,
+        story: {
+          version: 1,
+          intention: normalizedIntention,
+          seedImageUri,
+          status: 'draft',
+          attemptId: `attempt_${storyId}`,
+          openingMessageId: `story_opening_${storyId}`,
+        },
+      });
+    } catch (error) {
+      if (seedImageUri) {
+        try { await FileReferenceStorage.deleteIfUnreferenced(seedImageUri, STORY_SEED_IMAGES_DIR); } catch { /* preserve uncertain files */ }
+      }
+      throw error;
+    }
   }
 
   private static ownsCover(uri: string): boolean {
@@ -140,6 +224,8 @@ export class BookStorageService {
     title?: string;
     card?: BookCard;
     cover?: string;
+    story?: StoredBook['story'];
+    storyState?: StoredBook['storyState'];
   }): Promise<StoredBook> {
     return this.enqueue(async () => {
       try {
@@ -148,6 +234,7 @@ export class BookStorageService {
         if (bookIndex === -1) throw new Error('Book not found');
 
         const previousCover = books[bookIndex].cover;
+        const previousSeed = books[bookIndex].story?.seedImageUri;
         const nextBook: StoredBook = {
           ...books[bookIndex],
           ...updates,
@@ -159,6 +246,9 @@ export class BookStorageService {
 
         if (previousCover && previousCover !== nextBook.cover) {
           await this.deleteCoverIfUnreferenced(previousCover, books);
+        }
+        if (previousSeed && previousSeed !== nextBook.story?.seedImageUri) {
+          await this.deleteStorySeedIfUnreferenced(previousSeed, books);
         }
         return nextBook;
       } catch (error) {
@@ -177,8 +267,12 @@ export class BookStorageService {
         if (!book) return;
         await this.writeBooks(books.filter(item => item.id !== bookId));
 
+        const remainingBooks = books.filter(item => item.id !== bookId);
         if (book.cover) {
-          await this.deleteCoverIfUnreferenced(book.cover, books.filter(item => item.id !== bookId));
+          await this.deleteCoverIfUnreferenced(book.cover, remainingBooks);
+        }
+        if (book.story?.seedImageUri) {
+          await this.deleteStorySeedIfUnreferenced(book.story.seedImageUri, remainingBooks);
         }
       } catch (error) {
         console.error('Error deleting book:', error);
