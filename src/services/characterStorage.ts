@@ -137,11 +137,15 @@ export class CharacterStorageService {
         const character = characters.find(char => char.id === id);
         if (!character) return false;
 
-        // Persist the tombstone before changing the visible list. Message writes
-        // share the same reference lock, so stale async replies cannot recreate
-        // this character's transcript after deletion. Existing history, learning,
-        // and media are intentionally retained rather than permanently erased.
-        await EntityDeletionStorage.markDeleted('character', id);
+        // Keep a recoverable copy of the character card before hiding it.
+        // The tombstone is written next, before the visible list changes.
+        await EntityDeletionStorage.saveDeletedSnapshot('character', id, character);
+        try {
+          await EntityDeletionStorage.markDeleted('character', id);
+        } catch (markerError) {
+          await EntityDeletionStorage.clearDeletedSnapshot('character', id);
+          throw markerError;
+        }
         const updatedCharacters = characters.filter(char => char.id !== id);
         try {
           await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
@@ -150,8 +154,9 @@ export class CharacterStorageService {
           // removed, keep the tombstone even if settings cleanup later fails.
           try {
             await EntityDeletionStorage.clearDeleted('character', id);
+            await EntityDeletionStorage.clearDeletedSnapshot('character', id);
           } catch (markerError) {
-            console.warn('Character deletion marker rollback was skipped:', markerError);
+            console.warn('Character deletion rollback was incomplete:', markerError);
           }
           throw error;
         }
@@ -165,6 +170,33 @@ export class CharacterStorageService {
         console.error('Error deleting character:', error);
         throw error;
       }
+    });
+  }
+
+  // Restore a previously deleted character without touching its chat or learning data.
+  static async restoreDeletedCharacter(id: string): Promise<StoredCharacter | null> {
+    return this.enqueue(async () => {
+      const archived = await EntityDeletionStorage.getDeletedSnapshot<StoredCharacter>('character', id);
+      if (!archived || archived.id !== id) return null;
+
+      const raw = await AsyncStorage.getItem(CHARACTERS_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) throw new Error('Stored character data is not a list.');
+      const records = parsed as StoredCharacter[];
+      const existing = records.find(character => character.id === id);
+      if (!existing) {
+        records.push(archived);
+        await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(records));
+      }
+
+      // Keep the tombstone if marker removal fails; a later retry can finish safely.
+      await EntityDeletionStorage.clearDeleted('character', id);
+      await EntityDeletionStorage.clearDeletedSnapshot('character', id);
+      return {
+        ...(existing || archived),
+        createdAt: new Date((existing || archived).createdAt),
+        updatedAt: new Date((existing || archived).updatedAt),
+      };
     });
   }
 
