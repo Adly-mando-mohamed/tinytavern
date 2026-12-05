@@ -8,12 +8,6 @@ export type ConversationSearchIntent =
   | { eligible: true; kind: 'public_information'; query: string; reason: 'public_question' | 'time_sensitive' }
   | { eligible: false; kind: 'local_only'; reason: 'empty' | 'personal_or_sensitive' | 'not_a_public_question' | 'too_long' };
 
-const PERSONAL_CONTEXT_PATTERN =
-  /(?:\b(?:i|me|my|mine|you|your|yours|we|our|us)\b|\b(?:about me|about you|remember me|know me|love me|like me)\b)/i;
-
-const ARABIC_PERSONAL_CONTEXT_PATTERN =
-  /(?:^|[\s،,.!?؟])(?:أنا|انا|أنت|انت|أنتِ|انتي|إنت|إنتي|عندي|معايا|ليا|لي|بتاعي|بتاعتي|فاكرني|فاكر|عارفني|بتحبني|بيحبني|بحبني|حياتي|اسمي|شخصيتي|علاقتي|مشاعري|مشاعرها|مشاعره|بيننا|بيني)(?=$|[\s،,.!?؟])/i;
-
 const PRIVATE_DATA_PATTERN =
   /(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|https?:\/\/\S+|(?:\+?\d[\d\s().-]{7,}\d)|\b\d{9,}\b)/i;
 
