@@ -41,12 +41,16 @@ Current integration scope: built-in character conversation systems, local data, 
 | RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Not proven; verify on device | Pending |
 | Android packaging | Android 16, ARM64-only APK, embedded JS bundle, localhost network policy | CI workflow defines these checks; no current verification run | Pending |
 | Privacy | No model API traffic, no Termux commands, character-memory separation | Source paths removed; runtime network behavior still needs device verification | Pending |
+| Deletion integrity | Character/book record deletion, private history retention, retry-safe cleanup, shared-media references | Current code removes primary records but does not cascade-delete private histories; safer cleanup design is pending | Pending |
 
 ## Data-integrity findings to resolve deliberately
 
-- `CharacterStorageService.deleteCharacter` removes the character record and attempts avatar cleanup, but does not currently remove that character's `chat_messages_<characterId>` history or `character_learned_replies_<characterId>` data and learning attachments. This can leave orphaned private data.
-- `BookStorageService.deleteBook` removes the book record and attempts cover cleanup, but does not currently clear the book's `chat_messages_<bookId>` history.
-- Do not add automatic cascade deletion until retention and confirmation behavior are explicitly designed. A deletion must not silently destroy learning or conversation data.
+- `CharacterStorageService.deleteCharacter` currently removes the character record and attempts avatar cleanup. It does not currently remove that character's `chat_messages_<characterId>` history or `character_learned_replies_<characterId>` data and learning attachments. This can leave orphaned private data.
+- `BookStorageService.deleteBook` currently removes the book record and attempts cover cleanup, but does not currently clear the book's `chat_messages_<bookId>` history.
+- The private-review branch's character-deletion sequence removes private replies/learning and transcript data before writing the updated character list. If the final character-list write fails, private data may already be lost while the character record remains. Do not transplant this sequence.
+- The private-review branch's book-deletion implementation includes story-specific tombstone and preparation behavior. Do not copy the whole service into the current scope; story continuation remains paused.
+- Deletion policy remains conservative: do not silently cascade-delete conversations or learned knowledge. Preserve associated data until a separately reviewed, retry-safe retention policy is implemented.
+- Any future cleanup must be idempotent, scoped to the exact character/book ID, protected against stale writes, and must preserve shared media still referenced elsewhere.
 - Import rollback is best-effort. Exercise failures after file creation and before metadata persistence.
 - Do not merge character-specific knowledge into the shared reply library automatically.
 - Do not delete old gallery, character, book, or story-image files as part of removing generation. Some are referenced by saved records and must remain readable.
@@ -65,6 +69,8 @@ Current integration scope: built-in character conversation systems, local data, 
 - Verify no model-provider network calls occur when opening Settings, opening character chat, or entering BookChat.
 - Verify the app does not request Termux permissions, inspect Termux status, or issue Termux commands.
 - Verify character A's history and private replies never appear under character B.
+- Verify a failed character/book record write does not destroy its existing private history or learning data.
+- Verify deletion cleanup, when later implemented, cannot remove shared media referenced by another character, book, reply, or gallery item.
 - Verify failed imports do not leave broken records or files.
 
 ## Automated checks and known limits
