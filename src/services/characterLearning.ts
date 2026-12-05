@@ -61,7 +61,8 @@ export class CharacterLearningService {
       uri: string;
       fileName?: string | null;
       mimeType?: string | null;
-    }>
+    }>,
+    lockHeld = false
   ): Promise<MessageAttachment[]> {
     const documentDirectory = FileSystem.documentDirectory;
     if (!documentDirectory) throw new Error('App document storage is unavailable.');
@@ -103,7 +104,11 @@ export class CharacterLearningService {
     } catch (error) {
       await Promise.all(createdPaths.map(async uri => {
         try {
-          await FileReferenceStorage.deleteIfUnreferenced(uri, directory);
+          if (lockHeld) {
+            await FileReferenceStorage.deleteIfUnreferencedLocked(uri, directory);
+          } else {
+            await FileReferenceStorage.deleteIfUnreferenced(uri, directory);
+          }
         } catch {
           // Preserve the original copy error and retain uncertain files.
         }
@@ -112,7 +117,11 @@ export class CharacterLearningService {
     }
   }
 
-  static async copyAttachmentsToShared(attachments: MessageAttachment[], newlyCreatedOutput: MessageAttachment[] = []): Promise<MessageAttachment[]> {
+  static async copyAttachmentsToShared(
+    attachments: MessageAttachment[],
+    newlyCreatedOutput: MessageAttachment[] = [],
+    lockHeld = false
+  ): Promise<MessageAttachment[]> {
     if (attachments.length === 0) return [];
     const documentDirectory = FileSystem.documentDirectory;
     if (!documentDirectory) throw new Error('App document storage is unavailable.');
@@ -130,7 +139,7 @@ export class CharacterLearningService {
           uri: attachment.uri,
           fileName: attachment.fileName,
           mimeType: attachment.mimeType,
-        }]);
+        }], lockHeld);
         copied.push(saved);
         newlyCreated.push(saved);
       }
@@ -139,7 +148,11 @@ export class CharacterLearningService {
     } catch (error) {
       await Promise.all(newlyCreated.map(async attachment => {
         try {
-          await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, sharedDirectory);
+          if (lockHeld) {
+            await FileReferenceStorage.deleteIfUnreferencedLocked(attachment.uri, sharedDirectory);
+          } else {
+            await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, sharedDirectory);
+          }
         } catch {
           // Preserve the original copy error and retain uncertain files.
         }
