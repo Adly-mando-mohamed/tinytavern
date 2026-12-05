@@ -72,6 +72,28 @@ export class CharacterStorageService {
     });
   }
 
+  private static ownsAvatar(uri: string): boolean {
+    return uri.startsWith(CHARACTER_IMAGES_DIR) &&
+      uri.slice(CHARACTER_IMAGES_DIR.length).length > 0 &&
+      !uri.slice(CHARACTER_IMAGES_DIR.length).includes('/');
+  }
+
+  private static async deleteAvatarIfUnreferenced(uri: string, characters: StoredCharacter[]): Promise<void> {
+    if (!this.ownsAvatar(uri) || characters.some(char => char.avatar === uri)) return;
+    try {
+      await FileSystem.deleteAsync(uri, { idempotent: true });
+    } catch (error) {
+      console.warn('Character avatar cleanup failed:', error);
+    }
+  }
+
+  static async discardAvatarIfUnreferenced(uri: string): Promise<void> {
+    return this.enqueue(async () => {
+      const characters = await this.readCharacters();
+      await this.deleteAvatarIfUnreferenced(uri, characters);
+    });
+  }
+
   // Update a character
   static async updateCharacter(id: string, updates: Partial<Pick<StoredCharacter, 'name' | 'card' | 'avatar'>>): Promise<StoredCharacter | null> {
     return this.enqueue(async () => {
@@ -79,6 +101,7 @@ export class CharacterStorageService {
         const characters = await this.readCharacters();
         const characterIndex = characters.findIndex(char => char.id === id);
         if (characterIndex === -1) return null;
+        const previousAvatar = characters[characterIndex].avatar;
 
         characters[characterIndex] = {
           ...characters[characterIndex],
@@ -86,6 +109,9 @@ export class CharacterStorageService {
           updatedAt: new Date(),
         };
         await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(characters));
+        if (previousAvatar && previousAvatar !== characters[characterIndex].avatar) {
+          await this.deleteAvatarIfUnreferenced(previousAvatar, characters);
+        }
         return characters[characterIndex];
       } catch (error) {
         console.error('Error updating character:', error);
@@ -106,12 +132,7 @@ export class CharacterStorageService {
         await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
 
         if (character.avatar) {
-          try {
-            const avatarInfo = await FileSystem.getInfoAsync(character.avatar);
-            if (avatarInfo.exists) await FileSystem.deleteAsync(character.avatar);
-          } catch (avatarError) {
-            console.warn('Character was deleted, but avatar cleanup failed:', avatarError);
-          }
+          await this.deleteAvatarIfUnreferenced(character.avatar, updatedCharacters);
         }
         return true;
       } catch (error) {
