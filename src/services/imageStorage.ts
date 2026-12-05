@@ -8,7 +8,7 @@ export class ImageStorageService {
   private static metadataQueue: Promise<void> = Promise.resolve();
 
   private static enqueueMetadata<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.metadataQueue.then(operation, operation);
+    const result = this.metadataQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
     this.metadataQueue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -61,7 +61,7 @@ export class ImageStorageService {
         return imageData;
       } catch (error) {
         if (createdFilePath) {
-          try { await FileReferenceStorage.deleteIfUnreferenced(createdFilePath, this.IMAGES_DIR); } catch { /* preserve uncertain files */ }
+          try { await FileReferenceStorage.deleteIfUnreferencedLocked(createdFilePath, this.IMAGES_DIR); } catch { /* preserve uncertain files */ }
         }
         console.error('Error saving image:', error);
         throw new Error('Failed to save image');
@@ -122,7 +122,7 @@ export class ImageStorageService {
           // deleted file referenced by the gallery index.
           await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedImages));
           try {
-            await FileReferenceStorage.deleteIfUnreferenced(imageToDelete.uri, this.IMAGES_DIR);
+            await FileReferenceStorage.deleteIfUnreferencedLocked(imageToDelete.uri, this.IMAGES_DIR);
           } catch (fileError) {
             // Keep the file if reference scanning or filesystem cleanup fails.
             console.warn('Image metadata was removed, but safe file cleanup was skipped:', fileError);
@@ -147,7 +147,7 @@ export class ImageStorageService {
         }
 
         try {
-          await FileReferenceStorage.deleteIfUnreferenced(uri, this.IMAGES_DIR);
+          await FileReferenceStorage.deleteIfUnreferencedLocked(uri, this.IMAGES_DIR);
         } catch (fileError) {
           // A failed scan is treated as "possibly referenced": never force deletion.
           console.warn('Image metadata was updated, but safe file cleanup was skipped:', fileError);
@@ -179,7 +179,7 @@ export class ImageStorageService {
         await AsyncStorage.removeItem(this.STORAGE_KEY);
         for (const image of images) {
           try {
-            await FileReferenceStorage.deleteIfUnreferenced(image.uri, this.IMAGES_DIR);
+            await FileReferenceStorage.deleteIfUnreferencedLocked(image.uri, this.IMAGES_DIR);
           } catch (fileError) {
             // A failed reference scan means the file must be preserved.
             console.warn('Gallery image cleanup was skipped:', fileError);
