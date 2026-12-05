@@ -105,3 +105,13 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Confirm each history persists under its own `chat_messages_<bookId>` key, including legacy first-page restoration and prepared-story opening restoration.
 - Navigate away while a story turn is saving, then open another book; confirm the completed write remains associated only with the original book and does not appear in the newly selected book.
 - These are pending manual/device checks; source review does not prove runtime race behavior.
+
+
+### Book deletion and in-flight work checks
+
+- Start a story preparation attempt, delete that book from Book Details or the Books list, then allow the old WebView/preparation continuation to finish; confirm no book record or `chat_messages_<bookId>` history is recreated.
+- Start a BookChat story turn, then delete the book before its save/state update completes; confirm the delayed save and any rollback are rejected by the deleted-book tombstone and no orphaned history key reappears.
+- Repeat with a pending legacy first-page/opening restoration and with message edit/delete/restart saves; all late writes for the deleted ID must remain blocked.
+- Confirm deletion clears `selectedBook` when it points to the deleted ID, and the Home shortcut does not reopen a deleted book.
+- Confirm only the deleted book's message key is cleared. Reused cover/seed/illustration URIs referenced by another record must remain on disk and in any still-valid gallery index.
+- These are pending manual/device checks. No build, automated tests, runtime, or device verification was run for this change.
