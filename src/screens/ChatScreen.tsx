@@ -693,11 +693,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const response = teachingResponse.trim();
       if (replyScope === 'character') {
         await ReplyFactoryService.addCharacterReply(targetCharacterId, prompt, response);
+        Alert.alert('تم حفظ الاقتراح للمراجعة', 'الرد مش هيظهر للشخصية دي إلا بعد اعتماده من قسم «مقترحات تحتاج مراجعة»، وهيفضل خاص بيها.');
       } else {
         await ReplyFactoryService.addReply(prompt, response, [], 'phrase', 'user_taught', 'pending_review');
-      }
-
-      if (replyScope === 'shared') {
         Alert.alert('تم إرسال الاقتراح للمراجعة', 'مش هيظهر في ردود الشخصيات إلا بعد اعتماده من قسم «مقترحات تحتاج مراجعة».');
       }
 
