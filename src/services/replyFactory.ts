@@ -295,6 +295,7 @@ export class ReplyFactoryService {
           updatedAt?: string;
           useCount?: number;
           lastUsedAt?: string;
+          status?: FactoryContentStatus;
         }>) {
           if (!legacy.prompt?.trim()) continue;
           const attachments = Array.isArray(legacy.attachments) ? legacy.attachments : [];
