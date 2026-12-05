@@ -36,12 +36,14 @@ import { WebResearchBridge, WebResearchRequest, WebResearchResult } from '../com
 const isLikelyResearchQuestion = (value: string): boolean => {
   const text = value.trim();
   if (!text || text.length < 5) return false;
-  const questionLike = /[؟?]/.test(text) ||
-    /^(ما|ماذا|مين|من|متى|أين|اين|فين|ازاي|كيف|ليه|لماذا|كم|هل|ايه|إيه|what|who|when|where|why|how)\b/i.test(text);
+  const startsWithQuestion = /^(ما|ماذا|مين|من|متى|أين|اين|فين|ازاي|كيف|ليه|لماذا|كم|هل|ايه|إيه)(?:\s|$)/i.test(text) ||
+    /^(what|who|when|where|why|how)\b/i.test(text);
+  const directRequest = /^(عايز|عايزة|ممكن|ابحث|دور|هات|اعرف|معلومات|find|search)(?:\s|$)/i.test(text);
+  const questionLike = /[؟?]/.test(text) || startsWithQuestion || directRequest;
   const informationLike = /(النهارده|اليوم|دلوقتي|حاليًا|حاليا|آخر|اخر|تاريخ|سعر|نتيجة|مباراة|ماتش|أخبار|اخبار|خبر|معلومة|معلومات|عاصمة|رئيس|قانون|موعد|طقس|weather|today|latest|price|score|news|capital|president|history)/i.test(text);
   const personalConversation = /(مين انت|من انت|عاملة ايه|عامل ايه|بتحبني|بتحب|بتحبي|وحشتني|وحشتك|حاسس|حاسه|زعلان|مبسوط)/i.test(text);
   if (personalConversation) return false;
-  return questionLike && (informationLike || /^(ما|ماذا|مين|من|متى|أين|اين|فين|كيف|هل|what|who|when|where|why|how)\b/i.test(text));
+  return questionLike && (informationLike || startsWithQuestion || directRequest);
 };
 
 const buildResearchReply = (
