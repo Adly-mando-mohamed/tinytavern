@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppSettings, Message } from '../types';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
+import { CharacterLearningService } from '../services/characterLearning';
 
 const SETTINGS_KEY = 'app_settings';
 const MESSAGES_KEY = 'chat_messages';
@@ -84,6 +85,24 @@ export const StorageService = {
     const next = await validateSelectedBook({ ...current, ...updates });
     await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     return next;
+  },
+
+  // Call only while FileReferenceStorage.withReferenceLock is already held.
+  // Remove the selected character's transcript, while retaining any media still
+  // referenced by shared replies, another character, a book, or the gallery.
+  async deleteCharacterMessagesWhileLocked(characterId: string): Promise<void> {
+    if (!characterId.trim()) return;
+    const key = `${MESSAGES_KEY}_${characterId}`;
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('بيانات محادثة الشخصية غير صالحة؛ لم يتم حذفها.');
+    const attachments: Message['attachments'] = [];
+    for (const message of parsed as Message[]) {
+      if (Array.isArray(message?.attachments)) attachments.push(...message.attachments);
+    }
+    await AsyncStorage.removeItem(key);
+    await CharacterLearningService.discardAttachmentsIfUnreferenced(attachments, true);
   },
 
   async clearSelectedBookIfMatches(bookId: string): Promise<void> {
