@@ -1014,6 +1014,7 @@ This section records the implementation work on `work/frog-story-mode-implementa
 
 - Manual book creation remains available separately from the new image-plus-intention story flow. Existing edit/import behavior is not replaced by the new form.
 - The active Gallery is now a local viewer/manager for already saved images; the remote image-generation entry point was removed from the gallery and app navigation. Book cover selection remains local-gallery-only.
-- Legacy image-generation source files and the old illustration modal are retained but are no longer connected through the reviewed BookChat, BookEdit, Gallery, or app navigation paths. They must not be described as removed until a repository-wide caller audit confirms they are unreachable.
+- Removed the unreachable `ImageGenerationScreen`, `IllustrationGenerationModal`, `ImageGenerationService`, and their request/response types after removing their reviewed active call paths. Existing generated image files, gallery metadata, and BookChat rendering/deletion of already saved illustrations remain intact.
+- Legacy image-generator settings may still exist in previously saved settings objects; the current UI no longer loads or exposes them, and the new story flow does not call them.
 - LLM provider settings and service source files are still retained for compatibility; the current settings screen keeps LLM calls gated off. Their eventual removal/retirement requires a separate complete caller and stored-credential review.
 - The Character Cards Library browser still uses its configured `/api/v1/cards` HTTP endpoint. This is outside the new story-preparation WebView flow and remains an explicit legacy API dependency to review before claiming that the entire app is API-free.
