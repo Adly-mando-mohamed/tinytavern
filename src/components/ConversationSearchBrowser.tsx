@@ -123,6 +123,7 @@ export const ConversationSearchBrowser: React.FC<Props> = ({
       onShouldStartLoadWithRequest={handleShouldStartLoad}
       onNavigationStateChange={handleNavigationStateChange}
       onMessage={handleMessage}
+      injectedJavaScript={PAGE_EXTRACTION_SCRIPT}
       onLoadEnd={() => onLoadEnd?.(currentUrlRef.current)}
       onError={() => onError?.()}
       javaScriptEnabled
