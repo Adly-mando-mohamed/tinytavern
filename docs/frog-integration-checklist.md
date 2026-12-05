@@ -15,7 +15,7 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - The current story WebView implementation is limited: it is a preparation-screen workflow, not yet a reusable chat research bridge, not a complete general-purpose answer engine, and not an image/GIF search pipeline.
 - The story branch's `StoryResearchService` builds search queries and extracts simple motif/setting hints. It does not itself fetch web pages.
 - The story branch's `StoryEngineService` is deterministic and template-based. It is a fallback narrative engine, not a general semantic language model.
-- The story branch's `StoryPreparationService` relies on story metadata and BookStorage APIs that do not exist in the integration branch yet.
+- Story metadata types, story-seed storage, story creation, and attempt-safe preparation storage APIs have now been added to the integration branch. The preparation UI/navigation and story chat flow are still not wired in.
 - The integration branch has existing local book cover/image persistence and message attachments. Those must remain intact. New web-sourced images/GIFs must be rendered by remote URI only and must not be downloaded or persisted.
 - The integration branch's Character Cards library is a separately configured remote library. Preserve its screens, service, URL setting, and import flows; do not confuse that feature with the direct WebView research browser.
 
@@ -75,9 +75,10 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [x] Confirmed current integration branch pauses interactive story continuation.
 - [x] Confirmed the story branch cannot be copied wholesale because required story metadata/storage APIs are absent.
 - [x] Recorded the no-server WebView architecture and privacy boundaries.
-- [ ] Extract and integrate a reusable WebView research bridge for chat and stories.
+- [ ] Extract and integrate a reusable WebView research bridge for chat and stories (the current WebView remains scoped to story preparation).
 - [ ] Integrate contextual image/GIF search and remote-only rendering.
-- [ ] Restore story metadata/storage safely without weakening deletion tombstones or file-reference locking.
+- [x] Restore story metadata/storage primitives while retaining deletion tombstones and the shared file-reference lock.
+- [x] Port local story engine, research hint extraction, and preparation lifecycle services (UI not yet connected).
 - [ ] Restore story preparation/navigation and adapt continuity to the current local reply engine.
 - [ ] Complete selective branch-by-branch audit and device test matrix.
 - [ ] Request separate authorization before any build/tests/type-check/APK/Actions.
