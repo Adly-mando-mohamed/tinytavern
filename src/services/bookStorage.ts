@@ -255,7 +255,7 @@ export class BookStorageService {
         await this.appendBook(newBook);
         return newBook;
       } catch (saveError) {
-        try { await FileSystem.deleteAsync(coverUri, { idempotent: true }); } catch { /* best-effort rollback */ }
+        try { await FileReferenceStorage.deleteIfUnreferenced(coverUri, BOOK_IMAGES_DIR); } catch { /* preserve uncertain files */ }
         throw saveError;
       }
     } catch (error) {
