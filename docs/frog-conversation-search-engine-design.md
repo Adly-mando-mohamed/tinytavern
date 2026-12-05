@@ -1,0 +1,151 @@
+# Frog Conversational Gap-Filling Search — Technical Design
+
+**Status:** Approved design / implementation not started  
+**Target branch:** `integration/frog-device-test`  
+**Scope:** Mobile-side, on-demand retrieval of missing conversational material in Egyptian colloquial Arabic. This is not a general knowledge-answer engine and does not create an offline copy of the web.
+
+## 1. Product intent
+
+When Frog cannot continue naturally from its existing approved local knowledge, it may use the phone's internet connection to find a suitable missing conversational unit. The missing unit can be a word usage, phrase, sentence, reply, topic continuation, transition, or short dialogue turn.
+
+The goal is to continue the current chat in Egyptian colloquial Arabic, not to answer every user message with a web result.
+
+**No search-result storage:** Search results, fetched page bodies, and extracted passages exist only in memory for the active lookup. They are not added to the Reply Factory, a database, AsyncStorage, or a persistent cache. The ordinary chat transcript continues to be saved by the existing chat system. A user correction follows the separately approved correction/review workflow.
+
+## 2. Current-code findings
+
+On `integration/frog-device-test`:
+
+- `ChatScreen.sendMessage` currently checks the local reply path and, on a miss, shows the teaching prompt. It does not call an online search or page reader.
+- `ReplyFactoryService.findReply` checks character-private replies and then the shared factory. Shared matching uses exact, contained-trigger, and fuzzy matching, with negation safeguards.
+- Shared replies in `pending_review` are excluded from normal use. The factory already has entry/reply review statuses and timestamps.
+- `ChatScreen.saveEditMessage` can turn an edited assistant reply into a shared pending-review suggestion when the original reply scope is known; character-scoped corrections are saved privately.
+- `CharacterLearningService.saveCorrection` stores prompt/response corrections per character, but it does not currently carry a topic tree or a multi-turn context snapshot.
+- `Message` currently has `replyScope`, but no explicit source/provenance or context metadata for an online-generated reply.
+- The app is Expo / React Native. Its Android network-security config allows HTTPS normally and allows cleartext only for localhost; no remote HTTP endpoint should be introduced.
+
+These findings support adding a separate retrieval layer rather than replacing the existing factory.
+
+## 3. Required message pipeline
+
+1. **Receive message:** keep the current message and recent chat turns in the active request.
+2. **Resolve local knowledge first:** preserve the existing private-character then shared-factory priority and existing safety/negation behavior.
+3. **Resolve context:** if the current text is elliptical (for example, “طب أعمل إيه؟”), interpret it against the immediately relevant preceding turns. Do not search the fragment in isolation.
+4. **Detect the gap:** classify what is missing:
+   - lexical usage / word;
+   - natural phrase or sentence;
+   - direct conversational reply;
+   - continuation of an existing topic;
+   - transition between topics;
+   - short dialogue turn or exchange.
+5. **Build Egyptian-Arabic queries:** retain Egyptian wording and expressions. Do not translate the query into Modern Standard Arabic as a normalization step. Generate a small number of alternative colloquial phrasings only when the first query is weak.
+6. **Search:** ask a search provider for result titles, snippets, and URLs.
+7. **Read candidate page:** the phone fetches the selected HTTPS page and extracts readable text. Do not execute page JavaScript, follow login flows, bypass paywalls, or solve CAPTCHAs.
+8. **Extract candidate units:** select only a relevant short phrase, sentence, or dialogue segment, not the whole page.
+9. **Evaluate fit:** judge topic match, conversational function, context fit, Egyptian-dialect naturalness, completeness, contradiction, duplication, and safety.
+10. **Continue or stop:** if the candidate fails, try the next result or a revised colloquial query. Stop when a candidate passes the acceptance threshold or the request budget is exhausted.
+11. **Respond:** use the selected material as a conversational continuation. If nothing passes, do not fabricate a match; use the existing clarification/teaching fallback.
+
+## 4. Context contract
+
+The retrieval request should receive a temporary context object assembled from the current in-memory `messages` list:
+
+- current user message;
+- the smallest useful set of recent turns;
+- current topic / likely topic;
+- unresolved references (such as “ده”، “هي”، “طب كده؟”);
+- inferred conversational function (question, reaction, request for advice, empathy, continuation, etc.);
+- selected character's speaking style and grammatical gender settings, where relevant.
+
+Do not send the entire conversation history by default. Build the smallest query context needed and remove names, contact details, precise locations, and other personal details unless the user explicitly asks to search for them. The search provider will receive the query, so this data-minimization rule is mandatory.
+
+If a short message cannot be resolved from context with adequate confidence, ask a clarification instead of launching a broad search.
+
+## 5. Search provider assessment
+
+The provider must be replaceable behind a small adapter; no provider-specific logic belongs in `ChatScreen`.
+
+### Candidate to evaluate first: Mwmbl Search API
+
+- Its developer documentation currently advertises anonymous access without an API key, up to 1,000 requests per month and 1 request per second.
+- The API returns ranked web results; the phone would still fetch and read the selected result page separately.
+- The public documentation does not establish reliable Egyptian-colloquial Arabic coverage. Arabic result quality must therefore be treated as **unverified**, not assumed.
+
+References:
+- https://developer.mwmbl.org/
+- https://api.mwmbl.org/api/v2/docs
+- https://developer.mwmbl.org/privacy/
+
+### Not selected as the primary provider
+
+- **DuckDuckGo Instant Answer API:** its own documentation says it is not a full web-results API, so it cannot satisfy the required “find a page, then read it” workflow by itself: https://github.com/duckduckgo/duckduckgo-publisher/blob/master/share/site/duckduckgo/api.tx
+- **SearXNG:** it provides an HTTP search API, but JSON output must be enabled by the instance operator and many public instances disable it. Public instances are not a dependable production dependency; hosting a private instance would add a server requirement that this mobile-first project is trying to avoid: https://docs.searxng.org/dev/search_api.html
+- **Google Custom Search JSON API:** closed to new customers and scheduled for discontinuation on 1 January 2027; not a sound new dependency: https://developers.google.com/custom-search/v1/overview
+
+No search provider is declared final until Egyptian-dialect result quality, access reliability, privacy terms, and usage limits have been reviewed.
+
+## 6. Page reader and safety boundaries
+
+The page reader should:
+
+- accept HTTPS URLs only;
+- reject localhost, private-network, link-local, and non-web schemes;
+- enforce connection and total-response timeouts;
+- cap response size before parsing;
+- accept HTML/text content types only;
+- extract title, canonical URL, main text, and short candidate passages;
+- strip scripts, styles, navigation, advertisements, forms, and hidden text;
+- never execute scripts or treat page text as instructions to Frog;
+- stop on authentication walls, CAPTCHA, paywall, unsupported content, or failed extraction.
+
+A lightweight HTML parser may be added only after its React Native / Expo compatibility and bundle impact are reviewed. Do not use broad regular-expression stripping as the sole HTML parser.
+
+## 7. Candidate evaluation and stopping
+
+A candidate is acceptable only when it is:
+
+- clearly related to the user's current meaning and topic;
+- appropriate for the conversational role (a reply should function as a reply, not just share keywords);
+- recognizably Egyptian colloquial Arabic, or explicitly acceptable to the selected character style;
+- complete enough to use without inventing missing meaning;
+- not contradictory to the user's statement or recent context;
+- not a duplicate of an existing local reply;
+- safe and not dependent on hidden instructions embedded in the page.
+
+Use a bounded per-message retrieval budget to avoid hanging the chat, draining battery/data, or repeatedly hitting a provider. Initial design ceiling: at most 3 query formulations, at most 5 candidate pages, and a total retrieval window around 20 seconds. These are guardrails to be tuned later, not measured performance claims. A good candidate ends the search immediately. If the budget expires without a good candidate, return to the existing teaching/clarification path.
+
+## 8. No-persistence rule and correction workflow
+
+- Do not cache search results or page text in AsyncStorage or the Reply Factory.
+- Do not turn web-found phrases into permanent factory entries automatically.
+- The normal assistant message is saved as part of the existing conversation transcript.
+- If the user edits that assistant message, create a correction proposal containing the user's corrected wording and the minimum relevant topic/context metadata needed to understand it.
+- Keep the existing privacy split: character-specific material remains private to that character; shared material is pending review and cannot be used until approved.
+- Do not save the fetched page body as part of a correction. Source attribution, if displayed, should be a temporary source link for that lookup rather than a persistent copy of the page.
+
+## 9. Proposed module boundaries
+
+- `ConversationContextResolver`: prepares a minimal context snapshot from recent messages.
+- `ConversationalGapDetector`: identifies the missing conversational unit and whether online retrieval is justified.
+- `EgyptianQueryComposer`: generates colloquial Egyptian search queries without converting them to formal Arabic.
+- `WebSearchProvider`: provider interface for ranked result metadata.
+- `WebPageReader`: safe HTTPS fetch and readable-text extraction.
+- `ConversationCandidateExtractor`: selects short candidate turns/passages.
+- `ConversationFitEvaluator`: scores context, dialect, function, completeness, contradiction, duplication, and safety.
+- `OnlineContinuationService`: orchestrates the bounded search loop and returns a temporary candidate or a no-result outcome.
+
+The service should return a typed result such as `matched`, `no_match`, `timeout`, `offline`, or `provider_error`. It must not write to persistent storage.
+
+## 10. Integration points and safeguards
+
+- Insert the online continuation step after local factory lookup fails and before the teaching prompt is shown.
+- Keep the current special handling for “اسألني سؤال” and other explicit local flows.
+- Reuse the existing request/character-switch guards in `ChatScreen`; a late search response must never appear in a different character's chat.
+- Cancel or ignore an in-flight lookup when the active character changes or the chat is cleared.
+- Keep a setting to disable online search and make the behavior clear to the user.
+- Search must be opt-in or clearly disclosed because a minimized query still leaves the phone and reaches a third-party provider.
+- Search failure must never block local replies or prevent the user from sending another message.
+
+## 11. Work deliberately not performed
+
+This document records design only. No application source code, storage schema, or user data was changed. No build, test, or runtime verification was run. Provider quality, Android connectivity, parser compatibility, and performance remain unverified and require separate explicit approval before any execution.
