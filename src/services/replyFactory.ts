@@ -62,10 +62,12 @@ export class ReplyFactoryService {
         throw new Error('بيانات صور ردود الشخصية غير صالحة؛ لم يتم تغييرها.');
       }
       const map = parsed as Record<string, { mode?: string; attachments?: MessageAttachment[] }>;
+      const previousAttachments = map[replyId]?.attachments || [];
       map[replyId] = mode === 'none'
         ? { mode: 'none' }
         : { mode: 'custom', attachments: attachments.map(item => ({ ...item })) };
       await AsyncStorage.setItem(key, JSON.stringify(map));
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
     });
   }
 
@@ -81,8 +83,11 @@ export class ReplyFactoryService {
       }
       const map = parsed as Record<string, unknown>;
       if (!Object.prototype.hasOwnProperty.call(map, replyId)) return;
+      const previousValue = map[replyId] as { attachments?: MessageAttachment[] } | undefined;
+      const previousAttachments = Array.isArray(previousValue?.attachments) ? previousValue.attachments : [];
       delete map[replyId];
       await AsyncStorage.setItem(key, JSON.stringify(map));
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
     });
   }
 
@@ -716,7 +721,8 @@ export class ReplyFactoryService {
 
       // Chat edits may originate in a character-private media directory.
       // Shared replies must own a copy in shared storage so they never depend on that character's files.
-      reply.attachments = await CharacterLearningService.copyAttachmentsToShared(attachments);
+      const newlyCreatedAttachments: MessageAttachment[] = [];
+      reply.attachments = await CharacterLearningService.copyAttachmentsToShared(attachments, newlyCreatedAttachments);
 
       if (entry) {
         entry.replies.push(reply);
@@ -739,7 +745,12 @@ export class ReplyFactoryService {
         entries.unshift(entry);
       }
 
-      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+      try {
+        await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+      } catch (error) {
+        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments);
+        throw error;
+      }
       return entry;
     });
   }
@@ -1059,9 +1070,11 @@ export class ReplyFactoryService {
       const reply = entry.replies.find(item => item.id === replyId);
       if (!reply) throw new Error('الرد المطلوب لم يعد موجودًا.');
 
+      const newlyCreatedAttachments: MessageAttachment[] = [];
+      const previousAttachments = reply.attachments || [];
       const nextAttachments = attachments
-        ? await CharacterLearningService.copyAttachmentsToShared(attachments.slice(0, 5))
-        : (reply.attachments || []);
+        ? await CharacterLearningService.copyAttachmentsToShared(attachments.slice(0, 5), newlyCreatedAttachments)
+        : previousAttachments;
       const now = new Date().toISOString();
       const isApproved = reply.status === undefined || reply.status === 'approved';
 
@@ -1093,7 +1106,13 @@ export class ReplyFactoryService {
         };
       }
 
-      await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+      try {
+        await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
+      } catch (error) {
+        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments);
+        throw error;
+      }
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
     });
   }
 
@@ -1148,6 +1167,7 @@ export class ReplyFactoryService {
         replies: entry.replies.filter(reply => reply.id !== replyId),
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(targetReply?.attachments || []);
     });
   }
 
@@ -1160,6 +1180,8 @@ export class ReplyFactoryService {
         this.ENTRIES_KEY,
         JSON.stringify(entries.filter(item => item.id !== entryId))
       );
+      const removedAttachments = targetEntry?.replies.flatMap(reply => reply.attachments || []) || [];
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(removedAttachments);
     });
   }
 
