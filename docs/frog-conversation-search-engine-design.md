@@ -39,7 +39,7 @@ These findings support adding a separate retrieval layer rather than replacing t
    - transition between topics;
    - short dialogue turn or exchange.
 5. **Build Egyptian-Arabic queries:** retain Egyptian wording and expressions. Do not translate the query into Modern Standard Arabic as a normalization step. Generate a small number of alternative colloquial phrasings only when the first query is weak.
-6. **Search:** ask a search provider for result titles, snippets, and URLs.
+6. **Search:** navigate the embedded browser to an ordinary public search-engine website and inspect its rendered results page.
 7. **Read candidate page:** the phone fetches the selected HTTPS page and extracts readable text. Do not execute page JavaScript, follow login flows, bypass paywalls, or solve CAPTCHAs.
 8. **Extract candidate units:** select only a relevant short phrase, sentence, or dialogue segment, not the whole page.
 9. **Evaluate fit:** judge topic match, conversational function, context fit, Egyptian-dialect naturalness, completeness, contradiction, duplication, and safety.
@@ -57,7 +57,7 @@ The retrieval request should receive a temporary context object assembled from t
 - inferred conversational function (question, reaction, request for advice, empathy, continuation, etc.);
 - selected character's speaking style and grammatical gender settings, where relevant.
 
-Do not send the entire conversation history by default. Build the smallest query context needed and remove names, contact details, precise locations, and other personal details unless the user explicitly asks to search for them. The search provider will receive the query, so this data-minimization rule is mandatory.
+Do not send the entire conversation history by default. Build the smallest query context needed and remove names, contact details, precise locations, and other personal details unless the user explicitly asks to search for them. The search website will receive the query, so this data-minimization rule is mandatory.
 
 If a short message cannot be resolved from context with adequate confidence, ask a clarification instead of launching a broad search.
 
@@ -66,6 +66,8 @@ If a short message cannot be resolved from context with adequate confidence, ask
 **User requirement:** Frog must search the public web the way a person using a free mobile browser would. Do not use a search-provider API, SDK, API key, paid endpoint, or hosted search service.
 
 ### Proposed implementation: embedded browser using Android WebView
+
+This is the closest practical in-app approach that lets Frog both browse and inspect rendered pages without a search API. It is not identical to controlling the user's full Chrome app. If the requirement later becomes literal control of Chrome itself, that would require a separate Android accessibility-based design, explicit user-enabled Accessibility permission, and a new privacy/security review; it is not silently included in this proposal.
 
 - Use an embedded browser surface based on `react-native-webview` (Expo documents this library as supported for Expo apps).
 - Navigate to ordinary public search-engine website pages (for example, Google or Bing web search pages) using a normal HTTPS URL and a human-readable Egyptian-Arabic query.
@@ -149,13 +151,13 @@ Use a bounded per-message retrieval budget to avoid hanging the chat, draining b
 - `ConversationalGapDetector`: identifies the missing conversational unit and whether online retrieval is justified.
 - `ContextAwareReplyResolver`: ranks existing private/shared factory candidates against the current dialogue before deciding that the factory lacks a suitable continuation.
 - `EgyptianQueryComposer`: generates colloquial Egyptian search queries without converting them to formal Arabic.
-- `WebSearchProvider`: provider interface for ranked result metadata.
+- `BrowserNavigationController`: controls search-page navigation, result selection, page reading, and backtracking through the WebView.
 - `WebPageReader`: safe HTTPS fetch and readable-text extraction.
 - `ConversationCandidateExtractor`: selects short candidate turns/passages.
 - `ConversationFitEvaluator`: scores context, dialect, function, completeness, contradiction, duplication, and safety.
 - `OnlineContinuationService`: orchestrates the bounded search loop and returns a temporary candidate or a no-result outcome.
 
-The service should return a typed result such as `matched`, `no_match`, `timeout`, `offline`, or `provider_error`. It must not write to persistent storage.
+The service should return a typed result such as `matched`, `no_match`, `timeout`, `offline`, `blocked`, or `navigation_error`. It must not write to persistent storage.
 
 ## 10. Integration points and safeguards
 
@@ -169,7 +171,7 @@ The service should return a typed result such as `matched`, `no_match`, `timeout
 
 ## 11. Work deliberately not performed
 
-This document records design only. No application source code, storage schema, or user data was changed. No build, test, or runtime verification was run. Provider quality, Android connectivity, parser compatibility, and performance remain unverified and require separate explicit approval before any execution.
+This document records design only. No application source code, storage schema, or user data was changed. No build, test, or runtime verification was run. Search-site compatibility, Android connectivity, WebView page extraction, and performance remain unverified and require separate explicit approval before any execution.
 
 
 ## 12. Implementation sequence (when implementation is explicitly authorized)
