@@ -259,8 +259,6 @@ export const CharacterManagementScreen: React.FC<Props> = ({ navigation }) => {
 
   const selectCharacter = async (character: StoredCharacter) => {
     try {
-      // Save selected character to settings
-      const { StorageService } = require('../utils/storage');
       const settings = await StorageService.getSettings();
       if (settings) {
         await StorageService.saveSettings({
@@ -268,17 +266,17 @@ export const CharacterManagementScreen: React.FC<Props> = ({ navigation }) => {
           selectedCharacter: character.id,
         });
       }
-      
-      Alert.alert('Character Selected', `${character.name} is now active for chat!`, [
-        { text: 'OK', onPress: () => navigation.navigate('Chat') }
-      ]);
+
+      // Pass the exact character ID to Chat; the route parameter is authoritative.
+      navigation.navigate('Chat', { characterId: character.id });
     } catch (error) {
-      Alert.alert('Error', 'Failed to select character');
+      console.error('Error selecting character:', error);
+      Alert.alert('تعذر فتح الشخصية', 'حصلت مشكلة أثناء اختيار الشخصية. حاول مرة تانية.');
     }
   };
 
   const renderCharacterCard = ({ item }: { item: CharacterWithLastChat }) => (
-    <TouchableOpacity onPress={() => navigation.navigate('Chat', { characterId: item.id })} style={styles.characterCard}>
+    <TouchableOpacity onPress={() => selectCharacter(item)} style={styles.characterCard}>
       <View style={styles.cardContent}>
         {item.avatar ? (
           <Image 
