@@ -22,6 +22,8 @@ The goal is a lively, natural conversation rather than a repetitive question-and
 
 Both styles should retain variety, context relevance, and the character's independent conversation history. A style selection alone does not create new language knowledge or authorize fabricated replies. Where no suitable approved response exists, retain the existing clarification/learning fallback rather than inventing content.
 
+The first chat integration passes the selected character's style into reply selection. It gives a modest preference to already-approved reply variants whose Egyptian-Arabic wording contains a small set of style-associated cues; when no matching cue exists, the existing reply pool remains eligible. This is a lightweight heuristic, not semantic understanding or a guarantee that every response will sound different. The same rule applies to private character replies, and pending/unapproved learning content remains excluded.
+
 ## Two separate image systems
 
 1. **Expressive conversation images:** Frog may select an already available, context-matching image to complement a message and the character's temperament. The text reply must remain complete and understandable if no image is available.
