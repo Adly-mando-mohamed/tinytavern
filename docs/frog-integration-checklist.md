@@ -18,6 +18,8 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - Story metadata types, story-seed storage, story creation, attempt-safe preparation storage APIs, preparation UI/navigation, and local story chat flow are now present on the integration branch. This is source-level integration only; no build or device verification has been run.
 - The integration branch has existing local book cover/image persistence and message attachments. Those must remain intact. New web-sourced images/GIFs must be rendered by remote URI only and must not be downloaded or persisted.
 - `src/components/WebResearchBridge.tsx` now provides a hidden direct WebView bridge for selected factual chat questions. It sanitizes the outgoing query, restricts HTTPS navigation to an allowlist, extracts bounded search/article text, times out, and returns source attribution. It does not provide images/GIFs or guarantee that every site can be extracted.
+- The story-creation screen currently requires a user-selected local seed image and a short intention, then stores the image through the existing book storage. The current preparation/research/scene engine uses the text intention and does not actually interpret the image's visual contents yet; do not claim image-aware story generation is complete.
+- The reviewed search-engine design distinguishes explicit user-requested image retrieval from optional, restrained non-explicit conversational accompaniment. Both use the in-app browser flow; neither should turn every romantic/adult text exchange into an image search. The online accompaniment path is opt-in, and explicit image requests are a separate intent path.
 - The integration branch's Character Cards library is a separately configured remote library. Preserve its screens, service, URL setting, and import flows; do not confuse that feature with the direct WebView research browser.
 
 ## Required architecture
@@ -77,7 +79,8 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [x] Confirmed the story branch cannot be copied wholesale because required story metadata/storage APIs are absent.
 - [x] Recorded the no-server WebView architecture and privacy boundaries.
 - [x] Add a reusable direct WebView research bridge for factual chat questions; the story preparation screen continues using its original visible WebView workflow.
-- [ ] Integrate contextual image/GIF search and remote-only rendering.
+- [ ] Implement the two separate image paths from the reviewed design: explicit user-requested retrieval, and opt-in restrained non-explicit accompaniment; keep image URLs/previews transient and remote-only.
+- [ ] Decide and implement a lightweight, privacy-preserving way to make the story seed image influence story preparation; current story engine reads the intention text only.
 - [x] Restore story metadata/storage primitives while retaining deletion tombstones and the shared file-reference lock.
 - [x] Port local story engine, research hint extraction, and preparation lifecycle services (UI not yet connected).
 - [x] Restore story creation and WebView preparation navigation.
