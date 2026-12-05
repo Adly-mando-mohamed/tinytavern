@@ -914,6 +914,13 @@ This is the current product decision for Frog's chat image/GIF feature. It super
 - On character switch, chat clear, message deletion, topic change, cancellation, or stale request completion, discard the associated transient media without affecting saved text or user-picked attachments.
 - If an image/GIF is unavailable or fails to load, leave the character's text reply intact and omit the media. Never fall back to a URL.
 
+### WebView bridge finding — scoped path without changing text research
+
+- The AndroidX WebView messaging API exposes both the sender's source origin and an isMainFrame flag to native code. This gives the Android layer enough information to reject messages from child frames and unexpected origins before they reach JavaScript.
+- The declared React Native WebView dependency is 13.13.5. In its Android RNCWebView implementation, the WebMessageListener callback receives sourceOrigin and isMainFrame, but the current wrapper forwards only message data and sourceOrigin; it registers the listener for all origins. The isMainFrame value is currently discarded.
+- A possible isolated implementation is a narrowly scoped native/config-plugin patch that adds per-WebView allowed message origins and a main-frame-only requirement for the new image bridge. Leave the default behavior untouched so the existing WebResearchBridge continues to work exactly as it does now. If the secure AndroidX listener is unavailable, the image bridge must fail closed rather than fall back to the all-frame JavaScript interface.
+- This solves only message provenance. It does not by itself prove that every subresource or remote image request avoids private/link-local destinations; navigation and remote-media host validation still require a separate review.
+
 ### Implementation boundaries
 
 - Current integration baseline: ChatScreen renders persisted Message.attachments using React Native Image; MessageAttachment is a local/app-owned media record. A separate transient media map/component is required.
