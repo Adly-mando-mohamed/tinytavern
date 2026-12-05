@@ -22,7 +22,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BookStorageService } from '../services/bookStorage';
 import { StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
-import { StoryPreparationService } from '../services/storyPreparation';
 
 interface Props {
   navigation: any;
@@ -37,7 +36,6 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const [book, setBook] = useState<StoredBook | null>(null);
   const [loading, setLoading] = useState(true);
   const [menuVisible, setMenuVisible] = useState(false);
-  const [retryingStory, setRetryingStory] = useState(false);
   const { bookId } = route.params;
 
   useEffect(() => {
@@ -117,22 +115,9 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const retryStoryPreparation = async () => {
-    if (!book?.story || retryingStory) return;
-    setRetryingStory(true);
-    try {
-      const updated = await StoryPreparationService.retry(book.id);
-      setBook(updated);
-      if (updated.story?.status === 'ready') {
-        Alert.alert('القصة جاهزة', 'تم تجهيز بداية القصة. تقدر تبدأ القراءة دلوقتي.');
-      }
-    } catch (error) {
-      const refreshed = await BookStorageService.getBookById(book.id);
-      if (refreshed) setBook(refreshed);
-      Alert.alert('تعذر تجهيز القصة', error instanceof Error ? error.message : 'حصلت مشكلة. تقدر تحاول تاني.');
-    } finally {
-      setRetryingStory(false);
-    }
+  const retryStoryPreparation = () => {
+    if (!book?.story) return;
+    navigation.navigate('StoryPreparation', { bookId: book.id });
   };
 
   if (loading) {
@@ -328,8 +313,8 @@ export const BookDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                   ابدأ القصة
                 </Button>
               ) : (
-                <Button mode="outlined" onPress={retryStoryPreparation} loading={retryingStory} disabled={retryingStory} icon="refresh">
-                  {retryingStory ? 'جاري إعادة التجهيز' : 'إعادة تجهيز القصة'}
+                <Button mode="outlined" onPress={retryStoryPreparation} disabled={book.story.status === 'researching'} icon="refresh">
+                  إعادة تجهيز القصة
                 </Button>
               )}
             </Card.Content>
