@@ -202,7 +202,7 @@ These fixtures define expected behavior only. They are not evidence of search qu
 - `ContextAwareReplyResolver`: ranks existing private/shared factory candidates against the current dialogue before deciding that the factory lacks a suitable continuation.
 - `EgyptianQueryComposer`: generates colloquial Egyptian search queries without converting them to formal Arabic.
 - `BrowserNavigationController`: controls search-page navigation, result selection, page reading, and backtracking through the WebView.
-- `WebPageReader`: safe HTTPS fetch and readable-text extraction.
+- `RenderedPageExtractor`: reads visible readable text and navigation metadata from the already-rendered WebView DOM; it does not fetch article bodies independently.
 - `ConversationCandidateExtractor`: selects short candidate turns/passages.
 - `ConversationFitEvaluator`: scores context, dialect, function, completeness, contradiction, duplication, and safety.
 - `OnlineContinuationService`: orchestrates the bounded search loop and returns a temporary candidate or a no-result outcome.
@@ -340,7 +340,7 @@ This is a version-selection finding from published metadata, not a claim that th
 - Keep the current special handling for “اسألني سؤال” and other explicit local flows.
 - Reuse the existing request/character-switch guards in `ChatScreen`; a late search response must never appear in a different character's chat.
 - Cancel or ignore an in-flight lookup when the active character changes or the chat is cleared.
-- Keep a setting to disable online search and make the behavior clear to the user.
+- Keep a locally stored setting to enable/disable online search; default it to disabled and disclose the external query flow before first use.
 - Search must be opt-in or clearly disclosed because a minimized query still leaves the phone and reaches a third-party provider.
 - Search failure must never block local replies or prevent the user from sending another message.
 
