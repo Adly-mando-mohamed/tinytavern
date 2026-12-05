@@ -733,7 +733,7 @@ export const ReplyFactoryPanel: React.FC = () => {
                     <IconButton icon={reply.isEnabled === false ? 'play-circle-outline' : 'pause-circle-outline'} size={17} onPress={() => manageReply(entry.id, reply.id, reply.isEnabled === false ? 'enable' : 'disable')} />
                     <IconButton icon="arrow-up" size={17} disabled={entry.replies[0]?.id === reply.id} onPress={() => manageReply(entry.id, reply.id, 'up')} />
                     <IconButton icon="arrow-down" size={17} disabled={entry.replies[entry.replies.length - 1]?.id === reply.id} onPress={() => manageReply(entry.id, reply.id, 'down')} />
-                    <IconButton icon="pencil-outline" size={17} onPress={() => setEditingReply({ entryId: entry.id, replyId: reply.id, text: reply.text })} />
+                    <IconButton icon="pencil-outline" size={17} onPress={() => setEditingReply({ entryId: entry.id, replyId: reply.id, text: reply.text, attachments: reply.attachments || [] })} />
                     <IconButton icon="delete-outline" size={17} onPress={() => Alert.alert('حذف الرد', 'تحذف الرد ده بس؟', [
                       { text: 'إلغاء', style: 'cancel' },
                       { text: 'حذف', style: 'destructive', onPress: async () => {
