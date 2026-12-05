@@ -555,30 +555,40 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onPress: async () => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
             try {
-              // Remove the image markdown from the message
-              const updatedMessages = messageSnapshot.map(msg => {
-                if (msg.id === messageId) {
-                  const imageMarkdown = `![Story Illustration](${imageUri})`;
-                  const newContent = msg.content.replace(imageMarkdown, '').replace(/\n\n+/g, '\n\n').trim();
-                  return {
+              // Match the actual alt text instead of assuming every illustration
+              // uses the same caption. Escape the URI because it is device data.
+              const escapedUri = imageUri.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
+              const imageMarkdownRegex = new RegExp(`!\\[[^\\]]*\\]\\(${escapedUri}\\)`, 'g');
+              const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
+              if (!targetMessage || !imageMarkdownRegex.test(targetMessage.content)) {
+                throw new Error('The illustration reference is no longer present in this message.');
+              }
+              imageMarkdownRegex.lastIndex = 0;
+              const updatedMessages = messageSnapshot.map(msg => msg.id === messageId
+                ? {
                     ...msg,
-                    content: newContent
-                  };
-                }
-                return msg;
-              });
+                    content: msg.content.replace(imageMarkdownRegex, '').replace(/\\n\\n+/g, '\\n\\n').trim(),
+                  }
+                : msg
+              );
 
+              // Persist the message change before asking storage to clean up the file.
               await saveMessages(updatedMessages, bookId);
               if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
                 setMessages(updatedMessages);
                 setIllustrationMenuVisible(null);
               }
 
-              // Delete the image file from storage
-              try {
-                await ImageStorageService.deleteImageByUri(imageUri);
-              } catch (error) {
-                console.warn('Failed to delete image file:', error);
+              // Keep the gallery entry and file when another message in this
+              // book still uses the same URI. The shared reference scanner remains
+              // the final guard for references in other persisted app data.
+              const stillUsedInBook = updatedMessages.some(msg => msg.content.includes(imageUri));
+              if (!stillUsedInBook) {
+                try {
+                  await ImageStorageService.deleteImageByUri(imageUri);
+                } catch (error) {
+                  console.warn('Failed to delete image file:', error);
+                }
               }
             } catch (error) {
               console.error('Error deleting illustration:', error);
