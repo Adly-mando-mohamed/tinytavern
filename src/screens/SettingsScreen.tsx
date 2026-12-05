@@ -313,8 +313,8 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         systemPrompt: systemPrompt.trim() || 'You are a helpful AI assistant.',
       };
 
-      await StorageService.saveSettings(newSettings);
-      setSettings(newSettings);
+      const savedSettings = await StorageService.updateSettings(newSettings);
+      setSettings(savedSettings);
       Alert.alert('Success', 'Settings saved successfully!', [
         { text: 'OK', onPress: () => navigation.navigate('Home') }
       ]);
