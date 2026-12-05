@@ -234,7 +234,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           <Card.Content>
             <Title>Built-in Conversation Mode</Title>
             <Paragraph>
-              Character conversations use Frog's saved reply and knowledge libraries. External and local language-model connections are paused in this version; your provider settings remain saved.
+              Frog's conversations use its built-in character memories, reviewed knowledge, and local reply library. Stories and conversations stay in their own spaces.
             </Paragraph>
           </Card.Content>
         </Card>
