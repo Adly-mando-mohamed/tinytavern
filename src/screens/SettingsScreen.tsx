@@ -368,7 +368,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             local: { baseUrl: localBaseUrl.trim(), apiKey: localApiKey.trim() || undefined }
           }),
           ...(characterCardsBaseUrl.trim() && {
-            characterCardsBrowser: { baseUrl: characterCardsBaseUrl.trim().replace(/\\/$/, '') }
+            characterCardsBrowser: { baseUrl: characterCardsBaseUrl.trim().replace(/\/$/, '') }
           }),
           ...(imageGenBaseUrl.trim() && {
             imageGenerator: {
