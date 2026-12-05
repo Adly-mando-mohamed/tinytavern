@@ -316,7 +316,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           selectedCharacter.card.data.botGender || 'female',
           selectedCharacter.card.data.userAddressGender || 'neutral'
         );
-        responseAttachments = learnedReply.reply.attachments || [];
+        responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
         replyScope = learnedReply.scope;
         if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
         if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
@@ -554,7 +554,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               selectedCharacter.card.data.botGender || 'female',
               selectedCharacter.card.data.userAddressGender || 'neutral'
             );
-            responseAttachments = learnedReply.reply.attachments || [];
+            responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
             replyScope = learnedReply.scope;
             setUnknownPrompt(null);
             setTeachingMessageId(null);
