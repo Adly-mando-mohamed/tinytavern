@@ -37,3 +37,13 @@ This ledger tracks selective feature reconciliation. It is not a whole-branch me
 - Preserve existing conversations, character learning, books/stories, saved images, gallery items, and legacy media references.
 - Do not run builds, tests, type checks, APK builds, or GitHub Actions until explicitly authorized.
 - All statuses above describe static source integration only; no runtime verification has been performed.
+
+## Recorded source commits
+
+- Image bridge and bounded media context: `82de083937c557817e12afe4580d78c7d5263b92`, `c4b78ac2f15dad8c85790265d39f32f4a6bdf1c5`
+- Dependency metadata: `5ef3ab7279acece63370759cb87d954e316750ab`, `7cc6287dec4f6d6d98ac652c65c42e274a1903ea`
+- Chat media integration and stale-result generation guard: `92cce00324f5399a7860dda1870dcc45cf6c3964`, `78d70afa710859ebc53a16d422811fd27cc6bbe6`, `5bde7c35a13fdafa4e58e93c864471305871aef6`
+- Bridge source cleanup: `f5023bfdcfb6a6d93758acfea3d5a08bb673319c`
+- Character deletion tombstone and stale-write protection: `c01038c7f5f5afdf5be596b929af2621d27d2ec7`, `6ca3a46c88adfab9fdc3f5c11943e0bb517dec20`, `7188d3761984f3e35116554adabc9b7fb7bb2778`, `a6181e041e1da3f6891ae52a75007e8889c4b28e`, `bceb6c0c8cae42c92c0dd6782626321101d6e108`
+- Ledger creation: `f63e4157298ef91897bb03b9b4629c5d57278752`
+
