@@ -286,17 +286,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   const saveSettings = async () => {
     // Validate inputs
-    if (provider === 'openrouter' && !apiKey.trim()) {
+    if (FROG_LLM_ENABLED && provider === 'openrouter' && !apiKey.trim()) {
       Alert.alert('Error', 'Please enter your OpenRouter API key.');
       return;
     }
 
-    if (provider === 'openai' && !openaiApiKey.trim()) {
+    if (FROG_LLM_ENABLED && provider === 'openai' && !openaiApiKey.trim()) {
       Alert.alert('Error', 'Please enter your OpenAI API key.');
       return;
     }
 
-    if (provider === 'local') {
+    if (FROG_LLM_ENABLED && provider === 'local') {
       try {
         new LocalModelService(localBaseUrl, localApiKey);
       } catch (error) {
@@ -305,7 +305,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       }
     }
 
-    if (provider === 'ollama') {
+    if (FROG_LLM_ENABLED && provider === 'ollama') {
       if (!ollamaHost.trim()) {
         Alert.alert('Error', 'Please enter Ollama host.');
         return;
@@ -342,7 +342,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       }
     }
 
-    if ((provider === 'local' && !selectedModel) || (!selectedModel && models.length > 0)) {
+    if (FROG_LLM_ENABLED && ((provider === 'local' && !selectedModel) || (!selectedModel && models.length > 0))) {
       Alert.alert('Error', 'Please connect to the server and select a model.');
       return;
     }
