@@ -104,9 +104,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
-        const previousUri = coverUri;
         setCoverUri(result.assets[0].uri);
-        
       }
     } catch (error) {
       console.error('Error picking cover:', error);
@@ -115,6 +113,7 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
 
+  const saveBook = async () => {
     if (!validateForm()) return;
 
     let newlySavedCoverUri: string | undefined;
@@ -246,13 +245,14 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Image source={{ uri: coverUri }} style={styles.coverPreview} />
                   ) : (
                     <View style={styles.coverPlaceholder}>
-                      
+                      <IconButton icon="book" size={40} />
+                      <Paragraph style={styles.coverPlaceholderText}>Tap to select cover</Paragraph>
                     </View>
                   )}
                 </TouchableOpacity>
                 {coverUri && (
                   <TouchableOpacity 
-                    onPress={showImageSourceChoice}
+                    onPress={pickCoverFromGallery}
                     style={styles.changeCoverButton}
                   >
                     <Paragraph style={styles.changeCoverText}>Change Cover</Paragraph>
