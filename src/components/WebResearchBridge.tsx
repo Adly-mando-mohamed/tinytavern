@@ -148,12 +148,12 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
       setSearchUrl(null);
       return;
     }
+    finishedRef.current = false;
     const query = sanitizeWebResearchQuery(request.query);
     if (query.length < 4) {
       finish(null);
       return;
     }
-    finishedRef.current = false;
     selectedSourceRef.current = null;
     selectedCandidateRef.current = null;
     setSearchUrl(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
