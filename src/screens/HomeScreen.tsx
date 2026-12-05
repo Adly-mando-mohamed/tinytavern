@@ -195,6 +195,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <Paragraph style={styles.bookAuthorPortrait} numberOfLines={1}>
               by {item.card.data.author}
             </Paragraph>
+            {item.story && (
+              <Paragraph style={styles.bookAuthorPortrait} numberOfLines={1}>
+                {item.story.status === 'ready' ? 'جاهزة للقراءة' :
+                  item.story.status === 'researching' ? 'قيد التجهيز' :
+                    item.story.status === 'needs_help' ? 'تحتاج إعادة تجهيز' : 'مسودة'}
+              </Paragraph>
+            )}
           </View>
         </Card.Content>
       </Card>
