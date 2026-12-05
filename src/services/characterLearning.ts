@@ -194,6 +194,7 @@ export class CharacterLearningService {
 
         const queryPairs = this.bigrams(normalized);
         let bestScore = 0;
+        let secondBestScore = 0;
         for (const candidate of replies) {
           const candidateTokens = new Set(candidate.normalizedPrompt.split(' ').filter(Boolean));
           if (candidateTokens.size < 2 || candidate.normalizedPrompt.length < 8) continue;
@@ -208,12 +209,15 @@ export class CharacterLearningService {
           const score = tokenScore * 0.75 + pairScore * 0.25;
 
           if (score > bestScore) {
+            secondBestScore = bestScore;
             bestScore = score;
             match = candidate;
+          } else if (score > secondBestScore) {
+            secondBestScore = score;
           }
         }
-        // Keep fuzzy matching conservative so similar but different questions do not share a reply.
-        if (bestScore < 0.84) return null;
+        // Abstain when the top two private memories are too close to distinguish safely.
+        if (bestScore < 0.84 || (secondBestScore > 0 && bestScore - secondBestScore < 0.08)) return null;
       }
 
       const usedAt = new Date().toISOString();
