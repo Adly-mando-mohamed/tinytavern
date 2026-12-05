@@ -379,6 +379,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const targetCharacterId = selectedCharacter?.id;
     const targetCharacterName = selectedCharacter?.name || 'current character';
     const requestId = characterLoadRequestRef.current;
+    const attachmentsBeingCleared = messages.flatMap(message => message.attachments || []);
     if (!targetCharacterId) return;
     if (sendInProgressRef.current) {
       Alert.alert('الرسالة لسه بتتحفظ', 'استنى إرسال الرد الحالي يكتمل قبل مسح المحادثة.');
@@ -401,6 +402,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             }
             try {
               await StorageService.clearMessages(targetCharacterId);
+              await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachmentsBeingCleared);
               if (requestId !== characterLoadRequestRef.current || selectedCharacter?.id !== targetCharacterId) return;
               setMessages([]);
               setUnknownPrompt(null);
@@ -441,8 +443,12 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
               return;
             }
             const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
+            const removedAttachments = messageSnapshot
+              .filter(msg => msg.id === messageId)
+              .flatMap(msg => msg.attachments || []);
             try {
               await saveMessages(updatedMessages, targetCharacterId);
+              await ReplyFactoryService.discardAttachmentsIfUnreferenced(removedAttachments);
               if (requestId === characterLoadRequestRef.current && selectedCharacter?.id === targetCharacterId) {
                 setMessages(updatedMessages);
               }
@@ -483,7 +489,10 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       }
 
       const savedAttachments = await ReplyFactoryService.saveCharacterPickedAttachments(targetCharacterId, selectedAssets);
-      if (requestId !== characterLoadRequestRef.current) return;
+      if (requestId !== characterLoadRequestRef.current) {
+        await ReplyFactoryService.discardAttachmentsIfUnreferenced(savedAttachments);
+        return;
+      }
       setEditingMessage(current => current
         ? { ...current, attachments: [...current.attachments, ...savedAttachments] }
         : current);
@@ -650,6 +659,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       }
     } catch (error) {
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(editingMessage.attachments);
       console.error('Could not update the edited chat message:', error);
       Alert.alert(
         'تعذر تحديث المحادثة',
