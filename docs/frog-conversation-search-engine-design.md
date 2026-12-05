@@ -842,3 +842,22 @@ This section supersedes earlier proposals in this document that would place sear
 - If online retrieval is reconsidered in a future release, it requires a separate product and privacy review. It must not interrupt the chat with repeated approvals; no automatic transmission is implied by this document.
 
 The previous sections are retained as historical threat-model/design research, not as current implementation requirements. No online search or WebView is implemented by this decision.
+
+
+## 18. Product decision — images appear as bot messages, never as links (2026-12-05)
+
+This section records the user's explicit clarification for the future image/GIF feature and supersedes any earlier suggestion to show source links in the conversation UI.
+
+- When a suitable image or GIF is found, display the media itself inline as a normal assistant/bot message, using the selected character's existing assistant identity/avatar and the same visual message-bubble treatment as other assistant messages.
+- Do not show a raw URL, clickable source link, search-result card, provider page, or “tap to open” link in the chat. The user should see the image/GIF itself, as if the character sent it.
+- A short natural text caption may accompany the media when useful, but the media is the visible content; do not replace it with a link or a textual URL.
+- The displayed media must be loaded directly from an approved remote HTTPS image URL. It must not be downloaded to app storage, copied into the gallery, or added to existing attachment/file ownership flows.
+- Search candidates, source-page metadata, source URLs, and remote media references are request-local and transient. Do not add them to Message.attachments, saved chat history, character learning, shared reply knowledge, or correction proposals.
+- The current MessageAttachment type and ChatScreen renderer are part of the persistent attachment flow: message attachments are saved with the transcript and participate in attachment ownership/cleanup. Do not reuse that path for remote transient results.
+- Implement transient media as a separate in-memory assistant presentation state/component. It may visually reuse the assistant message bubble, but it must be excluded from every StorageService.saveMessages call, edit/delete attachment cleanup, learning/correction flow, and transcript serialization. It disappears when the chat is reloaded, the request is canceled, the character changes, or the chat is cleared.
+- Keep the two image intents separate: (1) explicit user request to see a particular image, and (2) optional, restrained, non-explicit conversational accompaniment. Romantic or adult text alone never triggers image retrieval.
+- For GIFs, verify actual Android playback behavior before choosing the rendering primitive. If the existing React Native Image component does not reliably animate remote GIFs in the project's native configuration, use a narrowly scoped compatible renderer; do not convert GIFs into downloaded local files.
+- A media load failure, blocked host, invalid URL, unsupported format, or low-confidence match removes the transient media presentation and leaves the ordinary text conversation intact. Do not fall back to showing a link.
+- Internal source/provenance may be retained only in volatile request state for safety and diagnostics; it is not exposed as a chat link and must not be persisted or logged with private conversation content.
+
+This is a product/UI and data-lifecycle decision only. It does not override the security gate in Section 15: automated remote image discovery and arbitrary page extraction remain blocked until their browser-origin, navigation, and request-isolation guarantees are concretely established. No build, tests, type checks, or device checks are authorized by this section.
