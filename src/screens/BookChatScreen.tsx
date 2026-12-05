@@ -246,14 +246,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
               if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
 
               let resetBook = bookAtStart;
-              if (bookAtStart.story) {
+              if (bookAtStart.story || bookAtStart.storyState) {
                 try {
                   resetBook = await BookStorageService.updateBook(bookId, {
                     storyState: {
                       version: 1,
                       sceneNumber: 1,
-                      tone: StoryEngineService.classifyTone(bookAtStart.story.intention),
-                      unresolvedHook: bookAtStart.story.openingScene?.slice(-240),
+                      tone: StoryEngineService.classifyTone(bookAtStart.story?.intention || bookAtStart.card.data.description || ''),
+                      unresolvedHook: (bookAtStart.story?.openingScene || bookAtStart.card.data.first_page || '').slice(-240),
                       updatedAt: new Date().toISOString(),
                     },
                   });
@@ -278,6 +278,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const deleteMessage = async (messageId: string) => {
+    if (selectedBook?.story?.openingMessageId === messageId) {
+      Alert.alert('مشهد البداية محفوظ', 'مشهد البداية هو مرجع استمرار القصة؛ تقدر تعدّل نصه لكن مش هنحذفه.');
+      return;
+    }
     const bookId = selectedBook?.id;
     const requestId = bookLoadRequestRef.current;
     const messageSnapshot = messages;
@@ -295,10 +299,33 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-            const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
+            const targetIndex = messageSnapshot.findIndex(msg => msg.id === messageId);
+            const removeIds = new Set([messageId]);
+            if ((selectedBook?.story || selectedBook?.storyState) && targetIndex >= 0) {
+              const target = messageSnapshot[targetIndex];
+              if (target.role === 'user') {
+                const next = messageSnapshot[targetIndex + 1];
+                if (next?.role === 'assistant' && next.id.startsWith('story_scene_')) removeIds.add(next.id);
+              } else if (target.role === 'assistant' && target.id.startsWith('story_scene_')) {
+                const previous = messageSnapshot[targetIndex - 1];
+                if (previous?.role === 'user') removeIds.add(previous.id);
+              }
+            }
+            const updatedMessages = messageSnapshot.filter(msg => !removeIds.has(msg.id));
             try {
               await saveMessages(updatedMessages, bookId);
+              let updatedBook = selectedBook;
+              if (selectedBook && (selectedBook.story || selectedBook.storyState)) {
+                try {
+                  const storyState = StoryEngineService.rebuildContinuity(selectedBook, updatedMessages);
+                  updatedBook = await BookStorageService.updateBook(selectedBook.id, { storyState });
+                } catch (stateError) {
+                  await saveMessages(messageSnapshot, bookId);
+                  throw stateError;
+                }
+              }
               if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                if (updatedBook) setSelectedBook(updatedBook);
                 setMessages(updatedMessages);
                 setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
               }
@@ -329,6 +356,36 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
     try {
       await saveMessages(updatedMessages, bookId);
+      const editedOriginal = messageSnapshot.find(msg => msg.id === messageId);
+      if (selectedBook && editedOriginal?.role === 'user' && (selectedBook.story || selectedBook.storyState)) {
+        try {
+          const storyState = StoryEngineService.rebuildContinuity(selectedBook, updatedMessages);
+          const updatedBook = await BookStorageService.updateBook(selectedBook.id, { storyState });
+          if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+            setSelectedBook(updatedBook);
+          }
+        } catch (stateError) {
+          await saveMessages(messageSnapshot, bookId);
+          throw stateError;
+        }
+      }
+      if (selectedBook?.story && messageId === selectedBook.story.openingMessageId) {
+        try {
+          const editedOpening = editingMessage.content.trim();
+          const updatedBook = await BookStorageService.updateBook(selectedBook.id, {
+            story: { ...selectedBook.story, openingScene: editedOpening },
+            storyState: selectedBook.storyState
+              ? { ...selectedBook.storyState, unresolvedHook: editedOpening.slice(-240) }
+              : undefined,
+          });
+          if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+            setSelectedBook(updatedBook);
+          }
+        } catch (stateError) {
+          await saveMessages(messageSnapshot, bookId);
+          throw stateError;
+        }
+      }
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
         setMessages(updatedMessages);
         setEditingMessage(null);
