@@ -139,7 +139,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
       if (!latest?.story || latest.story.attemptId !== attemptIdRef.current) {
         throw new Error('محاولة التجهيز دي اتلغت أو اتبدلت.');
       }
-      await StoryPreparationService.prepare(book.id, hints, source);
+      await StoryPreparationService.prepare(book.id, hints, source, attemptIdRef.current || undefined);
       navigation.replace('BookDetail', { bookId: book.id });
     } catch (error) {
       completedRef.current = false;
@@ -228,7 +228,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left" onPress={cancelPreparation} disabled={finishing} />
+          <IconButton icon="arrow-left" onPress={() => navigation.goBack()} disabled={finishing} />
           <Title style={styles.headerTitle}>تجهيز القصة</Title>
           <View style={styles.headerSpacer} />
         </View>
