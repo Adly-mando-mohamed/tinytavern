@@ -69,7 +69,7 @@ const normalizeArabic = (value: string): string =>
 
 /**
  * Returns a fixed allow-listed query, never a query derived from user text.
- * Ambiguous or unrecognized messages return null and must stay local-only.
+ * Negated or mixed-category messages return null and must stay local-only.
  */
 export const classifyConversationSupportIntent = (
   message: string
@@ -77,12 +77,26 @@ export const classifyConversationSupportIntent = (
   if (typeof message !== 'string' || !message.trim() || message.length > 1200) return null;
 
   const normalized = normalizeArabic(message);
-  const match = CATEGORY_PATTERNS.find(item => item.pattern.test(normalized));
-  if (!match) return null;
+  const negationPattern = /(?:^|\\s)(?:مش|موش|مبقتش|مبقيتش|ماعدتش|لم|لن|بدون|غير)(?:\\s|$)/;
+  const matches = CATEGORY_PATTERNS.filter(item => {
+    const found = item.pattern.exec(normalized);
+    if (!found) return false;
+
+    // "مش عارف/مش فاهم" are positive confusion cues, not negated feelings.
+    if (item.category === 'confusion') return true;
+
+    const prefix = normalized.slice(Math.max(0, found.index - 24), found.index);
+    return !negationPattern.test(prefix);
+  });
+
+  // A message containing multiple distinct emotional categories is ambiguous.
+  // Do not let array order silently decide what the user feels.
+  if (matches.length !== 1) return null;
+  const category = matches[0].category;
 
   return {
-    category: match.category,
-    query: TOPIC_QUERIES[match.category],
+    category,
+    query: TOPIC_QUERIES[category],
   };
 };
 
