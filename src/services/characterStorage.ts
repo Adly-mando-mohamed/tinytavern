@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { StoredCharacter, CharacterCard } from '../types';
 import { CharacterCardService } from './characterCard';
+import { FileReferenceStorage } from './fileReferenceStorage';
 
 const CHARACTERS_KEY = 'stored_characters';
 const CHARACTER_IMAGES_DIR = `${FileSystem.documentDirectory}character_images/`;
@@ -81,9 +82,10 @@ export class CharacterStorageService {
   private static async deleteAvatarIfUnreferenced(uri: string, characters: StoredCharacter[]): Promise<void> {
     if (!this.ownsAvatar(uri) || characters.some(char => char.avatar === uri)) return;
     try {
-      await FileSystem.deleteAsync(uri, { idempotent: true });
+      await FileReferenceStorage.deleteIfUnreferenced(uri, CHARACTER_IMAGES_DIR);
     } catch (error) {
-      console.warn('Character avatar cleanup failed:', error);
+      // Keep the avatar if cross-feature reference scanning fails.
+      console.warn('Character avatar cleanup was skipped:', error);
     }
   }
 
