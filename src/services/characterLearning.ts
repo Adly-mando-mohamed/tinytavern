@@ -70,6 +70,7 @@ export class CharacterLearningService {
     await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
 
     const saved: MessageAttachment[] = [];
+    const createdPaths: string[] = [];
     try {
       for (let index = 0; index < assets.length; index += 1) {
         const asset = assets[index];
@@ -87,6 +88,7 @@ export class CharacterLearningService {
         const id = Date.now() + '_' + index + '_' + Math.random().toString(36).slice(2, 8);
         const fileName = id + '.' + extension;
         const destination = directory + fileName;
+        createdPaths.push(destination);
 
         await FileSystem.copyAsync({ from: asset.uri, to: destination });
         saved.push({
@@ -99,9 +101,9 @@ export class CharacterLearningService {
       }
       return saved;
     } catch (error) {
-      await Promise.all(saved.map(async attachment => {
+      await Promise.all(createdPaths.map(async uri => {
         try {
-          await FileReferenceStorage.deleteIfUnreferenced(attachment.uri, directory);
+          await FileReferenceStorage.deleteIfUnreferenced(uri, directory);
         } catch {
           // Preserve the original copy error and retain uncertain files.
         }
