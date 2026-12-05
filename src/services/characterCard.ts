@@ -680,6 +680,7 @@ export class CharacterCardService {
     tags?: string[];
     botGender?: 'female' | 'male';
     userAddressGender?: 'masculine' | 'feminine' | 'neutral';
+    conversationStyle?: 'shy' | 'bold';
   }): CharacterCardV3 {
     return {
       spec: 'chara_card_v3',
@@ -701,6 +702,7 @@ export class CharacterCardService {
         talkativeness: 0.5,
         botGender: data.botGender || 'female',
         userAddressGender: data.userAddressGender || 'neutral',
+        conversationStyle: data.conversationStyle || 'shy',
       }
     };
   }
