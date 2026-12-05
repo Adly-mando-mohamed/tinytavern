@@ -114,6 +114,11 @@ export class CharacterStorageService {
         if (previousAvatar && previousAvatar !== characters[characterIndex].avatar) {
           await this.deleteAvatarIfUnreferenced(previousAvatar, characters);
         }
+        try {
+          await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
+        } catch (cleanupError) {
+          console.warn('Character avatar sweep was skipped:', cleanupError);
+        }
         return characters[characterIndex];
       } catch (error) {
         console.error('Error updating character:', error);
@@ -135,6 +140,11 @@ export class CharacterStorageService {
 
         if (character.avatar) {
           await this.deleteAvatarIfUnreferenced(character.avatar, updatedCharacters);
+        }
+        try {
+          await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
+        } catch (cleanupError) {
+          console.warn('Character avatar sweep was skipped:', cleanupError);
         }
         return true;
       } catch (error) {
@@ -287,15 +297,7 @@ export class CharacterStorageService {
         const dirInfo = await FileSystem.getInfoAsync(CHARACTER_IMAGES_DIR);
         if (!dirInfo.exists) return;
 
-        const filenames = await FileSystem.readDirectoryAsync(CHARACTER_IMAGES_DIR);
-        for (const filename of filenames) {
-          const uri = `${CHARACTER_IMAGES_DIR}${filename}`;
-          try {
-            await FileReferenceStorage.deleteIfUnreferenced(uri, CHARACTER_IMAGES_DIR);
-          } catch (cleanupError) {
-            console.warn('Character avatar was retained because safe cleanup failed:', cleanupError);
-          }
-        }
+        await FileReferenceStorage.deleteUnreferencedDirectChildren(CHARACTER_IMAGES_DIR);
       } catch (error) {
         console.error('Error clearing characters:', error);
         throw error;
