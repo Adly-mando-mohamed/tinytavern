@@ -31,6 +31,34 @@ import * as ImagePicker from 'expo-image-picker';
 import { ReplyFactoryService } from '../services/replyFactory';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
+import { WebResearchBridge, WebResearchRequest, WebResearchResult } from '../components/WebResearchBridge';
+
+const isLikelyResearchQuestion = (value: string): boolean => {
+  const text = value.trim();
+  if (!text || text.length < 5) return false;
+  const questionLike = /[؟?]/.test(text) ||
+    /^(ما|ماذا|مين|من|متى|أين|اين|فين|ازاي|كيف|ليه|لماذا|كم|هل|ايه|إيه|what|who|when|where|why|how)\\b/i.test(text);
+  const informationLike = /(النهارده|اليوم|دلوقتي|حاليًا|حاليا|آخر|اخر|تاريخ|سعر|نتيجة|مباراة|ماتش|أخبار|اخبار|خبر|معلومة|معلومات|عاصمة|رئيس|قانون|موعد|طقس|weather|today|latest|price|score|news|capital|president|history)/i.test(text);
+  return questionLike && (informationLike || /^(ما|ماذا|مين|من|متى|أين|اين|فين|كيف|what|who|when|where|why|how)\\b/i.test(text));
+};
+
+const buildResearchReply = (
+  result: WebResearchResult,
+  style: 'shy' | 'bold'
+): string => {
+  const cleaned = result.text
+    .replace(/https?:\\/\\/\\S+/gi, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+  const sentences = cleaned.split(/(?<=[.!؟?])\\s+/)
+    .map(part => part.trim())
+    .filter(part => part.length > 35 && !/(cookie|subscribe|sign in|privacy policy|skip to content|menu)/i.test(part));
+  const summary = (sentences.slice(0, 2).join(' ') || result.snippet || cleaned).slice(0, 650);
+  const intro = style === 'bold'
+    ? 'دورت لك ولقيت المعلومة دي:'
+    : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
+  return `${intro}\\n\\n${summary}\\n\\nالمصدر: ${result.title}\\n${result.url}`;
+};
 
 const buildNaturalUnknownReply = (
   style: 'shy' | 'bold',
@@ -76,6 +104,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const characterLoadRequestRef = useRef(0);
   const characterSelectionRequestRef = useRef(0);
   const sendInProgressRef = useRef(false);
+  const [researchRequest, setResearchRequest] = useState<WebResearchRequest | null>(null);
+  const researchResolverRef = useRef<((result: WebResearchResult | null) => void) | null>(null);
+
 
   useEffect(() => {
     loadSettings(route?.params?.characterId || undefined);
@@ -278,6 +309,26 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  const requestWebResearch = (query: string): Promise<WebResearchResult | null> => {
+    return new Promise(resolve => {
+      if (researchResolverRef.current) {
+        resolve(null);
+        return;
+      }
+      const request = { id: `research_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, query };
+      researchResolverRef.current = resolve;
+      setResearchRequest(request);
+    });
+  };
+
+  const handleWebResearchResult = (requestId: string, result: WebResearchResult | null) => {
+    if (!researchRequest || researchRequest.id !== requestId) return;
+    const resolve = researchResolverRef.current;
+    researchResolverRef.current = null;
+    setResearchRequest(null);
+    resolve?.(result);
+  };
+
   const sendMessage = async () => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
     sendInProgressRef.current = true;
@@ -321,18 +372,29 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         responseAttachments = await ReplyFactoryService.resolveReplyAttachments(learnedReply.reply, selectedCharacter.id);
         replyScope = learnedReply.scope;
       } else if (!responseContent) {
-        const normalized = ReplyFactoryService.normalize(userMessage.content);
-        const tokens = normalized.split(' ').filter(Boolean);
-        const ambiguous = normalized.length <= 2 ||
-          (tokens.length === 1 && normalized.length <= 3) ||
-          /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
-        if (ambiguous) {
-          responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
-        } else {
-          responseContent = buildNaturalUnknownReply(
-            selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
-            selectedCharacter.card.data.botGender || 'female'
-          );
+        const conversationStyle = selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy';
+        if (isLikelyResearchQuestion(userMessage.content)) {
+          const researchResult = await requestWebResearch(userMessage.content);
+          if (requestId !== characterLoadRequestRef.current) return;
+          if (researchResult) {
+            responseContent = buildResearchReply(researchResult, conversationStyle);
+          }
+        }
+
+        if (!responseContent) {
+          const normalized = ReplyFactoryService.normalize(userMessage.content);
+          const tokens = normalized.split(' ').filter(Boolean);
+          const ambiguous = normalized.length <= 2 ||
+            (tokens.length === 1 && normalized.length <= 3) ||
+            /^(ده|دي|دا|هو|هي|اه|آه|لا|طيب|كده|هناك|هنا)$/.test(normalized);
+          if (ambiguous) {
+            responseContent = 'ممكن توضحلي تقصد إيه؟ اديني تفاصيل أكتر عشان أفهمك وأرد عليك بشكل مناسب.';
+          } else {
+            responseContent = buildNaturalUnknownReply(
+              conversationStyle,
+              selectedCharacter.card.data.botGender || 'female'
+            );
+          }
         }
       }
 
@@ -1038,6 +1100,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         title={selectedAvatarName ? `${selectedAvatarName}'s Avatar` : 'Avatar'}
         onClose={closeAvatarViewer}
       />
+      <WebResearchBridge request={researchRequest} onResult={handleWebResearchResult} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
