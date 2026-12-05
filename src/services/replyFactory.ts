@@ -1077,7 +1077,7 @@ export class ReplyFactoryService {
       const newlyCreatedAttachments: MessageAttachment[] = [];
       const previousAttachments = reply.attachments || [];
       const nextAttachments = attachments
-        ? await CharacterLearningService.copyAttachmentsToShared(attachments.slice(0, 5), newlyCreatedAttachments)
+        ? await CharacterLearningService.copyAttachmentsToShared(attachments.slice(0, 5), newlyCreatedAttachments, true)
         : previousAttachments;
       const now = new Date().toISOString();
       const isApproved = reply.status === undefined || reply.status === 'approved';
