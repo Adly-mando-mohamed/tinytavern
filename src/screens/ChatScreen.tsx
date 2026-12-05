@@ -49,6 +49,8 @@ const isLikelyResearchQuestion = (value: string): boolean => {
 const buildResearchReply = (
   result: WebResearchResult,
   style: 'shy' | 'bold',
+  characterName: string,
+  userName: string,
   botGender: 'female' | 'male',
   userAddressGender: 'masculine' | 'feminine' | 'neutral'
 ): string => {
@@ -62,29 +64,27 @@ const buildResearchReply = (
   const summary = (sentences.slice(0, 2).join(' ') || result.snippet || cleaned).slice(0, 650);
   const intro = style === 'bold'
     ? 'دورت لك ولقيت المعلومة دي:'
-    : botGender === 'female'
-      ? 'بحثت شوية ولقيت معلومة ممكن تفيدك:'
-      : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
+    : 'بحثت شوية ولقيت معلومة ممكن تفيدك:';
   const sourceLabel = result.title.replace(/https?:\\/\\/\\S+/gi, '').replace(/[\\r\\n]+/g, ' ').trim();
   const body = summary || 'ملقتش نص كفاية أقدر أعتمد عليه من نتيجة البحث دي.';
   const reply = sourceLabel
     ? `${intro}\\n\\n${body}\\n\\nالمصدر: ${sourceLabel}`
     : `${intro}\\n\\n${body}`;
-  return replaceCharacterVariables(reply, '{{char}}', '{{user}}', botGender, userAddressGender);
+  return replaceCharacterVariables(reply, characterName, userName, botGender, userAddressGender);
 };
 
 const buildResearchFailureReply = (
   style: 'shy' | 'bold',
-  botGender: 'female' | 'male'
+  characterName: string,
+  userName: string,
+  botGender: 'female' | 'male',
+  userAddressGender: 'masculine' | 'feminine' | 'neutral'
 ): string => {
-  if (style === 'bold') {
-    return 'حاولت أدور لك، بس مظهرليش مصدر أقدر أعتمد عليه دلوقتي. ممكن نجرب صياغة تانية للسؤال؟';
-  }
-  return botGender === 'female'
-    ? 'دورت شوية، لكن ملقتش نتيجة واضحة أقدر أأكدها. تحب نجرب السؤال بطريقة تانية؟'
-    : 'دورت شوية، لكن ملقتش نتيجة واضحة أقدر أأكدها. تحب نجرب السؤال بطريقة تانية؟';
+  const reply = style === 'bold'
+    ? 'حاولت أدور لك، بس {{char:ملقتش|ملقتش}} مصدر أقدر أعتمد عليه دلوقتي. {{user:حابب|حابة|حابب}} نجرب صياغة تانية للسؤال؟'
+    : 'دورت شوية، لكن {{char:ملقتش|ملقتش}} نتيجة واضحة أقدر أأكدها. {{user:حابب|حابة|حابب}} نجرب السؤال بطريقة تانية؟';
+  return replaceCharacterVariables(reply, characterName, userName, botGender, userAddressGender);
 };
-
 const buildNaturalUnknownReply = (
   style: 'shy' | 'bold',
   botGender: 'female' | 'male'
@@ -420,13 +420,18 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             responseContent = buildResearchReply(
               researchResult,
               conversationStyle,
+              selectedCharacter.name,
+              userProfile?.name || 'User',
               selectedCharacter.card.data.botGender || 'female',
               selectedCharacter.card.data.userAddressGender || 'neutral'
             );
           } else {
             responseContent = buildResearchFailureReply(
               conversationStyle,
-              selectedCharacter.card.data.botGender || 'female'
+              selectedCharacter.name,
+              userProfile?.name || 'User',
+              selectedCharacter.card.data.botGender || 'female',
+              selectedCharacter.card.data.userAddressGender || 'neutral'
             );
           }
         }
