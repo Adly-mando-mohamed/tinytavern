@@ -105,7 +105,7 @@ export const CharacterDetailScreen: React.FC<Props> = ({ navigation, route }) =>
         });
       }
       
-      navigation.navigate('Chat');
+      navigation.navigate('Chat', { characterId: character.id });
     } catch (error) {
       Alert.alert('Error', 'Failed to select character');
     }
