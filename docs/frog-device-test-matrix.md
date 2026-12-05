@@ -2,7 +2,7 @@
 
 Branch: `integration/frog-device-test`  
 Baseline: `c83e562764e344a4fbdc53d72f9d78f06ec0f1ce`  
-Current integration scope: preserve every existing screen and stored feature while disabling language-model execution in this Frog build.
+Current integration scope: preserve Frog's local conversation, learning, story, and saved-media features while removing model-provider and remote-library integrations.
 
 ## Runtime contract
 
@@ -10,9 +10,9 @@ Current integration scope: preserve every existing screen and stored feature whi
 - New stories are created from a local starting image plus a short intention. Saving starts preparation automatically; BookChat opens only after a locally composed opening scene is saved.
 - Story research uses a visible WebView on an HTTPS host allowlist. It reviews a safe search-ranked candidate, extracts only bounded transient hints, and falls back locally on empty results, errors, or the 20-second limit. It must not call a search API or send the full user intention or image to a service.
 - BookChat story continuation uses the deterministic local story engine. Per-story history and continuity remain isolated; imported legacy books keep their `first_page` behavior.
-- Provider settings and saved credentials remain stored and visible for compatibility. They are dormant: no automatic model discovery, connection test, generation request, or Termux Ollama start/stop command is permitted.
+- Provider credentials, model endpoints, image-generator configuration, and Termux model-control integration are removed from app settings and source. Existing app preferences are migrated while preserving the selected character and book.
 - Remote image generation and its active navigation paths have been removed. Existing saved illustrations remain viewable; Gallery is local-only and book covers use local image selection.
-- Character-card browsing remains visible and uses an explicitly configured legacy library endpoint; it is separate from story research.
+- Remote character-card browsing is removed. Local Character Card PNG import/export remains supported.
 - The old ImageGeneration screen/modal/service were removed; StoryPreparation is a new route.
 
 ## Screen and feature inventory
@@ -26,7 +26,7 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Conversation question bank | Matching and response priority | Present | Pending |
 | Teaching question bank | Unknown-question capture, suggested answer review, approval | Present | Pending |
 | Character management | List, create, edit, detail, delete, search/filter, PNG import/export | Present | Pending |
-| Character cards browser | Browse, pagination, detail, import as character/book | Present; server URL is now configurable | Pending; requires a valid user-provided server |
+| Character cards | Import/export local Character Card PNG files | Present; local import/export remains | Pending |
 | Books | List, create, edit, detail, delete, import/export, cover handling | Present | Pending |
 | Story creation | Local starting image, short intention, separate story record, manual-book path preserved | Implemented in source; no device verification | Pending |
 | Story preparation | Visible WebView, HTTPS host allowlist, relevant-candidate gate, message-origin checks, 20-second bound, local fallback, cancel/resume | Implemented in source; no runtime verification | Pending |
@@ -36,8 +36,8 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Book illustrations | Preserve and render already saved illustrations; safe deletion | Existing saved illustrations remain; new remote generation controls removed | Pending |
 | Gallery | Local saved-image list, preview, share/delete, save to device media library | Local viewer/manager only; no generation entry point | Pending; Android media permission behavior must be checked |
 | Image generation | No active remote image-generation workflow | Screen, modal, service, and request/response types removed; existing saved image files retained | Not applicable; verify no reachable call paths |
-| Settings | Dormant language-model provider fields; configurable Character Cards Library URL | LLM discovery/tests disabled; image-provider configuration removed; library settings retained | Pending |
-| Termux Ollama controls | Existing UI and setup explanation | UI retained but status polling and start/stop/model actions disabled | Pending |
+| Settings | Local Frog preferences only | Provider and remote-library settings removed; selected character/book preferences retained | Pending |
+| Termux model controls | No in-app model or Termux control surface | Native module, service, and UI removed; Termux remains only a build environment | Pending |
 | Profile | User profile and avatar persistence | Present | Pending |
 | Navigation | Stack routes, bottom navigation, StoryPreparation route | StoryPreparation added; ImageGeneration route removed | Pending |
 | Storage | AsyncStorage settings/messages/profile; separate book covers and story seed images | Versioned optional story metadata and app-owned seed-image directory added | Pending |
@@ -45,7 +45,7 @@ Current integration scope: preserve every existing screen and stored feature whi
 | Animated media | GIF build flag; APNG and Animated WebP rendering | GIF packaging configured; device rendering not proven; APNG/WebP unverified | Pending |
 | RTL/layout | Arabic RTL, directional spacing, safe areas, keyboard resizing | Static review found no explicit app-wide I18nManager policy; story-specific Arabic text direction improved; legacy physical left/right margins and row layouts remain | Pending |
 | Android packaging | Android 16, ARM64-only APK, embedded JS bundle, localhost network policy | CI workflow validates ARM64 and embedded bundle when build completes | Pending |
-| Privacy | No API-key logging, no LLM network traffic, character memory separation | LLM paths disabled in current build; verify runtime network behavior | Pending |
+| Privacy | Character memory separation, local settings migration, visible public-web research | Model-provider and remote-library paths removed at source level; verify remaining network behavior | Pending |
 
 ## Data-integrity findings to resolve deliberately
 
@@ -68,9 +68,9 @@ Current integration scope: preserve every existing screen and stored feature whi
 - Test image picker and Gallery media permissions on Android 13+ and Android 16.
 - Test image save, file access, large images, app restart, and storage persistence.
 - Test GIF playback and explicitly record APNG/Animated WebP as unsupported until proven.
-- Verify no LLM-provider network calls occur when opening Settings, switching providers, entering BookChat, or pressing disabled controls.
+- Verify no model-provider or remote character-library requests can be initiated from any screen.
 - Verify story research uses only the visible WebView allowlist and never sends image bytes, full user intention, or copied page text to an API.
-- Verify no image-generation endpoint is called; character-card browsing remains the only documented custom library API path.
+- Verify saved gallery images and old book attachments remain visible, and no image-generation or remote card-library path remains reachable.
 - Verify character A's history and private replies never appear under character B.
 - Verify failed imports do not leave broken records or files.
 
