@@ -225,21 +225,50 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
+            const previousMessages = messages;
+            const openingMessage = bookAtStart.story
+              ? StoryPreparationService.getOpeningMessage(bookAtStart)
+              : bookAtStart.card.data.first_page
+                ? {
+                    id: 'first_page',
+                    role: 'assistant' as const,
+                    content: bookAtStart.card.data.first_page,
+                    timestamp: new Date(),
+                  }
+                : null;
+            const resetMessages = openingMessage ? [openingMessage] : [];
+
             try {
-              await StorageService.clearMessages(bookId);
+              if (resetMessages.length > 0) {
+                await saveMessages(resetMessages, bookId);
+              } else {
+                await StorageService.clearMessages(bookId);
+              }
               if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-              const resetBook = await BookStorageService.updateBook(bookId, {
-                storyState: bookAtStart.story ? {
-                  version: 1,
-                  sceneNumber: 1,
-                  tone: StoryEngineService.classifyTone(bookAtStart.story.intention),
-                  unresolvedHook: bookAtStart.story.openingScene?.slice(-240),
-                  updatedAt: new Date().toISOString(),
-                } : undefined,
-              });
-              setSelectedBook(resetBook);
-              setMessages([]);
-              setCurrentPage(1);
+
+              let resetBook = bookAtStart;
+              if (bookAtStart.story) {
+                try {
+                  resetBook = await BookStorageService.updateBook(bookId, {
+                    storyState: {
+                      version: 1,
+                      sceneNumber: 1,
+                      tone: StoryEngineService.classifyTone(bookAtStart.story.intention),
+                      unresolvedHook: bookAtStart.story.openingScene?.slice(-240),
+                      updatedAt: new Date().toISOString(),
+                    },
+                  });
+                } catch (stateError) {
+                  await saveMessages(previousMessages, bookId);
+                  throw stateError;
+                }
+              }
+
+              if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                setSelectedBook(resetBook);
+                setMessages(resetMessages);
+                setCurrentPage(resetMessages.length > 0 ? 1 : 1);
+              }
             } catch (error) {
               Alert.alert('Unable to restart story', error instanceof Error ? error.message : 'The story could not be cleared.');
             }
