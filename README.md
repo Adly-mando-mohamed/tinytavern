@@ -61,7 +61,7 @@ The local story engine is deterministic and rule-based. It uses curated themes, 
 - Story creation never uploads the selected starting image.
 - The user's full intention is not sent as a search query. The app builds a bounded query from curated topic terms.
 - Browser research is visible, limited to allowlisted HTTPS hosts, and bounded to 20 seconds.
-- Extracted page text and candidate metadata are transient; only curated hints and the app-authored opening scene are saved.
+- Extracted page text and candidate metadata are transient. The app stores the user's own intention and starting image locally, minimal preparation/continuity metadata, and the app-authored opening scene; it does not persist copied web pages.
 - No OpenAI, OpenRouter, Ollama, local-model, image-generation, or search API request is part of the active story flow.
 - The Character Cards Library browser remains a separate legacy feature that uses a user-configured `/api/v1/cards` endpoint. It is not used by story preparation.
 
