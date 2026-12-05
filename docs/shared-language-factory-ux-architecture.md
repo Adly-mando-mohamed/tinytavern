@@ -1,4 +1,6 @@
 # Read my mind! 📚 — UX and Architecture Notes
+> **Historical design note:** The current Frog integration branch no longer includes the interactive-book model path or image-generation integration. Existing saved book content and images remain available; story continuation and image generation are inactive.
+
 
 Status: design baseline for `feature/shared-reply-factory`.
 Scope: ordinary character chat and shared language factory only. Interactive books remain on their existing model path. Image generation remains independent.
