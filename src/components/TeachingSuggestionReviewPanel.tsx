@@ -38,7 +38,7 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
         characterName: character.name,
         duplicateWarning: false,
       })));
-      const all = [...shared, ...privateItems];
+      const all: PendingSuggestion[] = [...shared, ...privateItems];
       setItems(all.map(item => ({
         ...item,
         duplicateWarning: all.some(other =>
