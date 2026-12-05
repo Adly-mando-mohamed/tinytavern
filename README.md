@@ -21,21 +21,21 @@ _Character selection, character details, character editing, and provider setting
 
 ## Features
 
-### 🤖 AI Character Chat
+### 💬 Character Conversations
 
-- Engage in conversations with customizable AI characters
+- Chat with customizable characters using the built-in reply and knowledge libraries
 - Character Card v2/v3 support (PNG import/export)
-- Per-character conversation history
+- Per-character conversation history and private reply scope
 - Variable replacement system ({{char}}, {{user}})
 - Search and filter characters by name and tags
 
-### 📚 Interactive Books
+### 📚 Books and Reading
 
-- AI-powered choose-your-own-adventure stories
+- Book creation, editing, import/export, and page-style reading
 - Convert character cards into interactive books
 - Page-style reading interface with book covers
 - Template variables for personalized storytelling
-- Story continuation based on your choices
+- Saved reading progress is preserved; interactive continuation is paused in the current Frog build
 - **AI-generated illustrations** to enhance storytelling experience
 - Insert custom artwork during story progression
 
@@ -51,7 +51,7 @@ _Character selection, character details, character editing, and provider setting
 ### 🛠️ Technical Features
 
 - **Cross-Platform**: iOS, Android, and Web support
-- **Multiple LLM Providers**: OpenRouter and Ollama integration
+- **LLM providers**: screens and saved settings are retained, but language-model connections are disabled in the current Frog build
 - **AI Image Generation**: Stable Diffusion WebUI API compatible services
 - **Beautiful UI**: Book-inspired theme with serif fonts and warm colors
 - **Profile System**: Personalized experience with user profiles
@@ -113,7 +113,7 @@ _Character selection, character details, character editing, and provider setting
 
 ## Configuration
 
-### Setting up LLM Providers
+### Legacy LLM Provider Notes (inactive in the current Frog build)
 
 #### OpenRouter
 
@@ -132,7 +132,7 @@ _Character selection, character details, character editing, and provider setting
 
 **Note**: For cloud deployments, just enter your domain (like `https://ollama.yourdomain.com`) and leave the port field empty.
 
-### Ollama on Android with Termux
+### Ollama on Android with Termux (controls paused in the current Frog build)
 
 TinyTavern can start the Ollama server already installed in Termux without opening the Termux terminal each time.
 
