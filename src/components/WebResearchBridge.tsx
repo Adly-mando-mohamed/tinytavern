@@ -188,11 +188,11 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
         if (!selectedSource || messageUrl.hostname.toLowerCase() !== selectedSource.hostname.toLowerCase()) return;
         const candidate = selectedCandidateRef.current;
         const text = String(data.text || '').replace(/\\s+/g, ' ').trim().slice(0, 5000);
-        if (!candidate || text.length < 80) {
+        if (!candidate || (text.length < 80 && candidate.snippet.length < 35)) {
           finish(null);
           return;
         }
-        finish({ ...candidate, text });
+        finish({ ...candidate, text: text.length >= 80 ? text : candidate.snippet });
       }
     } catch {
       finish(null);
@@ -227,8 +227,14 @@ export const WebResearchBridge: React.FC<Props> = ({ request, onResult }) => {
         onShouldStartLoadWithRequest={onShouldStartLoad}
         onLoadEnd={onLoadEnd}
         onMessage={handleWebMessage}
-        onError={() => finish(null)}
-        onHttpError={() => finish(null)}
+        onError={() => {
+          const candidate = selectedCandidateRef.current;
+          finish(candidate && candidate.snippet.length > 35 ? { ...candidate, text: candidate.snippet } : null);
+        }}
+        onHttpError={() => {
+          const candidate = selectedCandidateRef.current;
+          finish(candidate && candidate.snippet.length > 35 ? { ...candidate, text: candidate.snippet } : null);
+        }}
         javaScriptEnabled
         javaScriptCanOpenWindowsAutomatically={false}
         setSupportMultipleWindows={false}
