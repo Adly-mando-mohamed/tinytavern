@@ -43,7 +43,7 @@ interface Props {
   };
 }
 
-export const ChatScreen: React.FC<Props> = ({ navigation }) => {
+export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
