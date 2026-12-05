@@ -1185,6 +1185,10 @@ export class ReplyFactoryService {
     });
   }
 
+  static discardAttachmentsIfUnreferenced(attachments: MessageAttachment[]): Promise<void> {
+    return CharacterLearningService.discardAttachmentsIfUnreferenced(attachments);
+  }
+
   static savePickedAttachments(
     assets: Array<{ uri: string; fileName?: string | null; mimeType?: string | null }>
   ): Promise<MessageAttachment[]> {
