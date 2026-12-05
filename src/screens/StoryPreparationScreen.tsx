@@ -116,7 +116,6 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
   const [book, setBook] = useState<StoredBook | null>(null);
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<SearchCandidate[]>([]);
-  const [selectedCandidate, setSelectedCandidate] = useState<SearchCandidate | null>(null);
   const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
   const [statusText, setStatusText] = useState('بنجهز بحث مناسب لبداية القصة…');
@@ -252,8 +251,6 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
     const parsed = safePublicHttpsUrl(candidate.url);
     if (!parsed || !book || finishing) return;
     selectedSourceRef.current = parsed.toString();
-    setSelectedCandidate(candidate);
-    setCandidates([]);
     setErrorText('');
     setStatusText('بنراجع صفحة عامة ظاهرة قدامك، ومش هنحفظ نص الصفحة.');
     webViewRef.current?.injectJavaScript(`window.location.href = ${JSON.stringify(parsed.toString())}; true;`);
