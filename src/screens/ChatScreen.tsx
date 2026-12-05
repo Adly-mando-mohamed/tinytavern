@@ -526,7 +526,6 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const content = composeConversationSearchReply({
         userMessage: latestUserMessage?.content || searchQueryRef.current,
         recentMessages: messagesRef.current.slice(-8),
-        characterName: character.name,
         style: character.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
         botGender: character.card.data.botGender || 'female',
         title: candidate.title,
