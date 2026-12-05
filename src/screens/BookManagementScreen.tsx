@@ -225,9 +225,6 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
           {item.cover && item.cover !== 'default_book_asset' ? (
             <Image source={{ uri: item.cover }} style={styles.coverImage} resizeMode="cover"
               accessibilityLabel={`صورة غلاف ${item.title}`} />
-          ) : item.story?.seedImageUri ? (
-            <Image source={{ uri: item.story.seedImageUri }} style={styles.coverImage} resizeMode="cover"
-              accessibilityLabel={`الصورة المرجعية لقصة ${item.title}`} />
           ) : item.cover === 'default_book_asset' ? (
             <Image source={require('../../assets/default.png')} style={styles.coverImage} resizeMode="cover" />
           ) : (
