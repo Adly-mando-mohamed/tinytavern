@@ -68,8 +68,6 @@ export class ReplyFactoryService {
         : { mode: 'custom', attachments: attachments.map(item => ({ ...item })) };
       await AsyncStorage.setItem(key, JSON.stringify(map));
       await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
-      await CharacterLearningService.cleanupUnreferencedAttachments();
-      await CharacterLearningService.cleanupUnreferencedAttachments();
     });
   }
 
@@ -948,7 +946,6 @@ export class ReplyFactoryService {
       }
       await AsyncStorage.setItem(key, JSON.stringify(entries));
       await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
-      await CharacterLearningService.cleanupUnreferencedAttachments();
       return entry;
     });
   }
@@ -1119,7 +1116,6 @@ export class ReplyFactoryService {
         throw error;
       }
       await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
-      await CharacterLearningService.cleanupUnreferencedAttachments();
     });
   }
 
@@ -1175,7 +1171,6 @@ export class ReplyFactoryService {
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
       await CharacterLearningService.discardAttachmentsIfUnreferenced(targetReply?.attachments || []);
-      await CharacterLearningService.cleanupUnreferencedAttachments();
     });
   }
 
@@ -1190,7 +1185,6 @@ export class ReplyFactoryService {
       );
       const removedAttachments = targetEntry?.replies.flatMap(reply => reply.attachments || []) || [];
       await CharacterLearningService.discardAttachmentsIfUnreferenced(removedAttachments);
-      await CharacterLearningService.cleanupUnreferencedAttachments();
     });
   }
 
