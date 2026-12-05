@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - integration/frog-device-test
+      - work/frog-interactive-release
 
 permissions:
   contents: read

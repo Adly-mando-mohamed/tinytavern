@@ -65,7 +65,7 @@ export const ConversationSearchBrowser: React.FC<Props> = ({
 
   const handleShouldStartLoad = useCallback((request: WebViewNavigation): boolean => {
     // Do not allow popups/new windows to escape the controlled browser.
-    if (request.hasTargetFrame === false) {
+    if ((request as WebViewNavigation & { hasTargetFrame?: boolean }).hasTargetFrame === false) {
       onBlockedNavigation?.(request.url);
       return false;
     }

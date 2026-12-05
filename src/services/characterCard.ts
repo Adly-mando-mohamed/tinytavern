@@ -681,6 +681,7 @@ export class CharacterCardService {
     botGender?: 'female' | 'male';
     userAddressGender?: 'masculine' | 'feminine' | 'neutral';
     conversationStyle?: 'shy' | 'bold';
+    adultContentEnabled?: boolean;
   }): CharacterCardV3 {
     return {
       spec: 'chara_card_v3',
@@ -703,6 +704,7 @@ export class CharacterCardService {
         botGender: data.botGender || 'female',
         userAddressGender: data.userAddressGender || 'neutral',
         conversationStyle: data.conversationStyle || 'shy',
+        adultContentEnabled: data.adultContentEnabled === true,
       }
     };
   }

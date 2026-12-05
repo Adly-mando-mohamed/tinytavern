@@ -26,7 +26,7 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
       ]);
       const shared = sharedEntries.flatMap(entry => entry.replies
         .filter(reply => reply.status === 'pending_review')
-        .map(reply => ({ entry, reply, scope: 'shared' as const })));
+        .map(reply => ({ entry, reply, scope: 'shared' as const, duplicateWarning: false })));
       const privateGroups = await Promise.all(characters.map(async character => ({
         character,
         suggestions: await ReplyFactoryService.getPendingCharacterReplies(character.id),
@@ -36,8 +36,9 @@ export const TeachingSuggestionReviewPanel: React.FC = () => {
         scope: 'character' as const,
         characterId: character.id,
         characterName: character.name,
+        duplicateWarning: false,
       })));
-      const all = [...shared, ...privateItems];
+      const all: PendingSuggestion[] = [...shared, ...privateItems];
       setItems(all.map(item => ({
         ...item,
         duplicateWarning: all.some(other =>

@@ -18,6 +18,9 @@ const VISUAL_CONTEXTS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\b(night)\b|ليل|ليلة|نجوم/i, label: 'night scene' },
   { pattern: /\b(coffee)\b|قهوة|كافيه|مقهى/i, label: 'cozy cafe' },
   { pattern: /\b(flower|flowers)\b|ورد|زهور/i, label: 'flowers' },
+  { pattern: /hug|حضن|احضن|حاضن/i, label: 'adult couple warm embrace, non-explicit' },
+  { pattern: /kiss|قبلة|بوسة|بوس/i, label: 'adult couple gentle romantic kiss, non-explicit' },
+  { pattern: /رومانسيه|رومانسي|حب|غرام|موعد/i, label: 'adult couple romantic date, non-explicit' },
   { pattern: /\b(dance|dancing)\b|رقص|ترقص/i, label: 'dancing' },
   { pattern: /\b(travel|trip)\b|سفر|رحلة/i, label: 'travel scene' },
   { pattern: /\b(hug|hugging)\b|حضن|احضن|حاضن/i, label: 'warm embrace' },
@@ -47,7 +50,7 @@ const EXPLICIT_SUBJECTS: Array<{ pattern: RegExp; label: string }> = [
 ];
 
 const hasExplicitMediaIntent = (value: string): boolean =>
-  /\b(image|picture|photo|gif|show me|send me a picture)\b|صورة|صور|صوره|صورلي|وريني|ابعتيلي|ابعتلي|GIF/i.test(value);
+  /image|picture|photo|gif|show me|send me a picture|صورة|صور|صوره|صورلي|وريني|ابعتيلي|ابعتلي|عايز اشوفك|عاوزه اشوفك/i.test(value);
 
 export const buildCharacterMediaQuery = (
   userText: string,
@@ -59,9 +62,13 @@ export const buildCharacterMediaQuery = (
   const explicitIntent = hasExplicitMediaIntent(userText);
 
   if (explicitIntent) {
+    if (/وريني شكلك|صورتك|صوره ليكي|صوره ليك|عايز اشوفك|عاوزه اشوفك|show me yourself|your photo/i.test(userText)) {
+      const portrait = botGender === 'female' ? 'fictional adult woman character portrait' : 'fictional adult man character portrait';
+      return `${portrait}, fully clothed, tasteful, non-explicit, natural lighting`.slice(0, 180);
+    }
     const requestedSubject = EXPLICIT_SUBJECTS.find(item => item.pattern.test(userText));
     if (!requestedSubject) return null;
-    return `${requestedSubject.label} photo, high quality, natural lighting`.slice(0, 180);
+    return `${requestedSubject.label} photo, adult subjects only, non-explicit, high quality, natural lighting`.slice(0, 180);
   }
 
   const matched = VISUAL_CONTEXTS

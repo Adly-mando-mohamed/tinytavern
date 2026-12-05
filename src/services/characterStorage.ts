@@ -237,6 +237,11 @@ export class CharacterStorageService {
     try {
       const characterData = characterCard.data;
       const characterName = characterData.name;
+      // Imported metadata cannot silently grant adult-content permission.
+      // The user must explicitly confirm the character in the editor.
+      const safeCharacterCard: CharacterCard = characterCard.spec === 'chara_card_v2'
+        ? { ...characterCard, data: { ...characterCard.data, adultContentEnabled: false } }
+        : { ...characterCard, data: { ...characterCard.data, adultContentEnabled: false } };
       
       // Save the original PNG as avatar
       const characterId = this.generateId();
@@ -245,7 +250,7 @@ export class CharacterStorageService {
       try {
         return await this.saveCharacter({
           name: characterName,
-          card: characterCard,
+          card: safeCharacterCard,
           avatar: avatarPath || undefined,
         });
       } catch (saveError) {

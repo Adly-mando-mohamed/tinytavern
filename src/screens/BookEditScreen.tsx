@@ -188,6 +188,19 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
     return true;
   };
 
+  const addTag = () => {
+    const value = newTag.trim();
+    if (!value) return;
+    if (!tags.some(tag => tag.toLowerCase() === value.toLowerCase())) {
+      setTags(current => [...current, value]);
+    }
+    setNewTag('');
+  };
+
+  const removeTag = (value: string) => {
+    setTags(current => current.filter(tag => tag !== value));
+  };
+
   const saveBook = async () => {
     if (!validateForm()) return;
 

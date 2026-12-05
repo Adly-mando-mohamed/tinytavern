@@ -19,6 +19,7 @@ import {
   IconButton,
   ActivityIndicator,
   SegmentedButtons,
+  Switch,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
@@ -66,6 +67,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [botGender, setBotGender] = useState<'female' | 'male'>('female');
   const [userAddressGender, setUserAddressGender] = useState<'masculine' | 'feminine' | 'neutral'>('neutral');
   const [conversationStyle, setConversationStyle] = useState<'shy' | 'bold'>('shy');
+  const [adultContentEnabled, setAdultContentEnabled] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         setBotGender(char.card.data.botGender || 'female');
         setUserAddressGender(char.card.data.userAddressGender || 'neutral');
         setConversationStyle(char.card.data.conversationStyle === 'bold' ? 'bold' : 'shy');
+        setAdultContentEnabled(char.card.data.adultContentEnabled === true);
         setAvatarUri(char.avatar || null);
       } else {
         Alert.alert('Error', 'Character not found');
@@ -177,6 +180,7 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         botGender,
         userAddressGender,
         conversationStyle,
+        adultContentEnabled,
       });
 
       if (isEditing && characterId) {
@@ -374,6 +378,29 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 الخجولة: رقيقة ومتدرجة في التعبير. الجريئة: واثقة ومرحة وأكثر مبادرة في الحوار.
                 الاختيار يحدد تفضيل الشخصية، ولا يفعّل صورًا صريحة تلقائيًا.
               </Paragraph>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <View style={{ flex: 1, marginRight: 12 }}>
+                  <Title style={{ fontSize: 16 }}>محتوى محادثات البالغين</Title>
+                  <Paragraph>فعّل الاختيار فقط بعد التأكد أن الشخصية خيالية وبالغة 18 سنة أو أكثر. يظل المحتوى الحميمي معتمدًا على الرضا والحدود الواضحة.</Paragraph>
+                </View>
+                <Switch
+                  value={adultContentEnabled}
+                  onValueChange={enabled => {
+                    if (!enabled) {
+                      setAdultContentEnabled(false);
+                      return;
+                    }
+                    Alert.alert(
+                      'تأكيد أن الشخصية بالغة',
+                      'هل تؤكد أن هذه الشخصية خيالية وبالغة 18 سنة أو أكثر، وأن أي تفاعل حميمي سيكون بين بالغين وبالتراضي؟',
+                      [
+                        { text: 'إلغاء', style: 'cancel' },
+                        { text: 'أؤكد', onPress: () => setAdultContentEnabled(true) },
+                      ]
+                    );
+                  }}
+                />
+              </View>
 
               <Title style={{ marginTop: 4, marginBottom: 8 }}>طريقة الكلام والمخاطبة</Title>
               <Paragraph style={{ marginBottom: 8 }}>جنس الشخصية في كلامها عن نفسها</Paragraph>

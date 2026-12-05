@@ -44,6 +44,8 @@ export interface CharacterCardV2Data {
   userAddressGender?: 'masculine' | 'feminine' | 'neutral';
   // Per-character conversational temperament; absent legacy values default to shy.
   conversationStyle?: 'shy' | 'bold';
+  // Explicit per-character confirmation that this fictional character is an adult.
+  adultContentEnabled?: boolean;
 }
 
 export interface CharacterCardV2 {

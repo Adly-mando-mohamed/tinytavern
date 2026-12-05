@@ -33,6 +33,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { WebImageSearchBridge } from '../components/WebImageSearchBridge';
 import { buildCharacterMediaQuery, CharacterMediaRequest, RemoteCharacterMedia } from '../utils/characterMediaContext';
 import { ReplyFactoryService } from '../services/replyFactory';
+import { getAdultConversationReply } from '../services/adultConversationEngine';
 import { ConversationQuestionBankService } from '../services/conversationQuestionBank';
 import { TeachingQuestionBankService } from '../services/teachingQuestionBank';
 import { ConversationLibraryService } from '../services/conversationLibrary';
@@ -658,7 +659,20 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
         if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
       } else {
-        const normalized = ReplyFactoryService.normalize(userMessage.content);
+        const adultReply = getAdultConversationReply({
+          userText: userMessage.content,
+          recentMessages: messages.slice(-8),
+          style: selectedCharacter.card.data.conversationStyle === 'bold' ? 'bold' : 'shy',
+          botGender: selectedCharacter.card.data.botGender || 'female',
+          adultContentEnabled: selectedCharacter.card.data.adultContentEnabled === true,
+        });
+        if (adultReply) {
+          responseContent = adultReply.text;
+          if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
+          if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
+          if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
+        } else {
+          const normalized = ReplyFactoryService.normalize(userMessage.content);
         const tokens = normalized.split(' ').filter(Boolean);
         const ambiguous = normalized.length <= 2 ||
           (tokens.length === 1 && normalized.length <= 3) ||
@@ -690,6 +704,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             needsTeaching = true;
             responseContent = await TeachingQuestionBankService.getRandomPrompt(userMessage.content) || 'ممكن تعلّمني أرد عليك بإيه؟';
           }
+        }
         }
       }
 
