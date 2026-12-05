@@ -13,7 +13,7 @@ Current integration scope: built-in character conversation systems, local data, 
 - Image generation, its service, settings, and generation screen are removed. Existing gallery records and files are retained for viewing and manual management.
 - Character and book images already saved by earlier versions remain readable. This change does not delete or migrate those files.
 - The optional Character Cards Library browser remains available and uses only an explicitly configured base URL.
-- Online conversation search is not yet integrated into this branch. It remains opt-in-only work pending a separate privacy and WebView security review.
+- Online conversation search is deferred and excluded from the current release. No search composer, per-request approval, WebView, or automatic external lookup should appear in the normal chat flow.
 - Termux is a build environment only. The app contains no Termux runtime module, status check, permission request, or command execution.
 
 ## Screen and feature inventory
@@ -33,7 +33,7 @@ Current integration scope: built-in character conversation systems, local data, 
 | Existing story illustrations | Display old attachments and allow manual deletion | Present; no insert/generate/regenerate UI or service | Pending |
 | Gallery | Display and manage previously saved gallery images | Present; no image generation or download-to-gallery action | Pending |
 | Settings | Character Cards Library base URL only | Present; model and image-generation provider settings removed | Pending |
-| Online conversation search | Optional public-information lookup with privacy and WebView protections | Not integrated; static security review has unresolved blockers | Not applicable until approved and hardened |
+| Online conversation search | Deferred; normal chat remains uninterrupted and local | Excluded from current release; no composer, approvals, WebView, or network lookup | Not applicable |
 | Termux runtime | No app-to-Termux interaction | Native module, controls, and service removed; Termux remains optional build environment | Confirm no runtime permission or command request |
 | Profile | User profile and avatar persistence | Present | Pending |
 | Navigation | Stack routes and bottom navigation | Existing app routes retained; generation route absent | Pending |
@@ -91,7 +91,7 @@ Current integration scope: built-in character conversation systems, local data, 
 Do not describe the APK as device-tested. Do not merge this branch to `main`. Before requesting user testing, require successful CI on the final source commit, verified APK artifact/checksum/ARM64 contents, and a clear list of device checks still awaiting the user's phone. Build, tests, CI, APK generation, and merge require separate explicit user approval.
 
 
-## Online-search security gate (2026-12-05)
+## Historical online-search security review (2026-12-05)
 
 Online conversation search remains **not implemented and not approved for integration**. The current Settings screen continues to expose the Character Cards Library URL only; preserve its existing `providerSettings.characterCardsBrowser.baseUrl` value and all Character Cards routes/screens.
 
@@ -115,3 +115,12 @@ No WebView dependency was added. The private branch lockfile was not copied beca
 - Query draft and approval are not persisted to chat, settings, or learning storage.
 
 These checks describe intended behavior from source review only. No automated or device tests were run. Network transmission and WebView behavior remain unimplemented.
+
+
+## Current chat UX decision (2026-12-05)
+
+- The local search composer and its approval control have been removed from ChatScreen.
+- The online-search preference has been removed from Settings and AppSettings; Settings remains focused on the existing Character Cards Library URL.
+- The unused manual query helper was removed. No search, WebView, or external network request was added.
+- A knowledge gap must not trigger a search form or repeated approval prompt. The current teaching/review workflow remains a separate feature and requires a later UX pass to ensure it does not repeatedly interrupt ordinary chat.
+- These are source changes only. No TypeScript check, automated test, build, APK, or GitHub Actions run was performed.
