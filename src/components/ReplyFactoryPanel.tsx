@@ -709,7 +709,17 @@ export const ReplyFactoryPanel: React.FC = () => {
           </Card.Content>
         </Card>
       ) : visibleEntries.map(entry => (
-        <Card key={entry.id} style={styles.entryCard} onPress={() => { setSelectedEntryId(entry.id); setTrigger(entry.trigger); setKind(entry.kind); setResponse(''); setAttachments([]); setEditingEntryId(null); setEditingReply(null); }}>
+        <Card key={entry.id} style={styles.entryCard} onPress={() => {
+            void ReplyFactoryService.discardAttachmentsIfUnreferenced(attachments);
+            if (editingReply) void ReplyFactoryService.discardAttachmentsIfUnreferenced(editingReply.attachments);
+            setSelectedEntryId(entry.id);
+            setTrigger(entry.trigger);
+            setKind(entry.kind);
+            setResponse('');
+            setAttachments([]);
+            setEditingEntryId(null);
+            setEditingReply(null);
+          }}>
           <Card.Content>
             <View style={styles.entryHeader}>
               <View style={styles.entryTitle}>
@@ -749,7 +759,10 @@ export const ReplyFactoryPanel: React.FC = () => {
                       style={styles.input}
                     />
                     <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                      <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
+                      <Button compact onPress={() => {
+                        if (editingReply) void ReplyFactoryService.discardAttachmentsIfUnreferenced(editingReply.attachments);
+                        setEditingReply(null);
+                      }}>إلغاء</Button>
                       <Button compact mode="contained" onPress={async () => {
                         try {
                           await ReplyFactoryService.updateReply(entry.id, reply.id, editingReply.text);
