@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
 import { CharacterMediaRequest, RemoteCharacterMedia } from '../utils/characterMediaContext';
+import { parseSafePublicHttpsUrl } from '../services/conversationSearchBrowser';
 
 interface Props {
   request: CharacterMediaRequest;
@@ -54,15 +55,8 @@ const extractionScript = `
 true;
 `;
 
-const isHttpImageUrl = (value: string): boolean => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' &&
-      !parsed.username && !parsed.password;
-  } catch {
-    return false;
-  }
-};
+const isHttpImageUrl = (value: string): boolean =>
+  parseSafePublicHttpsUrl(value) !== null;
 
 const isGifUrl = (value: string): boolean => /\.gif(?:$|[?#])/i.test(value);
 
