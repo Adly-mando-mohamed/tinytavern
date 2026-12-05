@@ -18,32 +18,41 @@ const SEARCH_HOST = 'www.bing.com';
 const extractionScript = `
 (function () {
   try {
-    var nodes = Array.prototype.slice.call(document.querySelectorAll('a.iusc')).slice(0, 24);
-    var results = nodes.map(function (node) {
-      var raw = node.getAttribute('m');
-      if (!raw) return null;
-      try {
-        var data = JSON.parse(raw);
-        return {
-          uri: data.murl || '',
-          title: data.t || data.desc || ''
-        };
-      } catch (_) {
-        return null;
+    var attempt = 0;
+    var maxAttempts = 10;
+    var timer = window.setInterval(function () {
+      attempt += 1;
+      var nodes = Array.prototype.slice.call(document.querySelectorAll('a.iusc')).slice(0, 24);
+      var results = nodes.map(function (node) {
+        var raw = node.getAttribute('m');
+        if (!raw) return null;
+        try {
+          var data = JSON.parse(raw);
+          return {
+            uri: data.murl || '',
+            title: data.t || data.desc || ''
+          };
+        } catch (_) {
+          return null;
+        }
+      }).filter(function (item) {
+        return item && /^https?:\\/\\//i.test(item.uri);
+      });
+
+      if (results.length || attempt >= maxAttempts) {
+        window.clearInterval(timer);
+        window.ReactNativeWebView.postMessage(JSON.stringify({
+          type: 'image_results',
+          results: results
+        }));
       }
-    }).filter(function (item) {
-      return item && /^https?:\\/\\//i.test(item.uri);
-    });
-    window.ReactNativeWebView.postMessage(JSON.stringify({
-      type: 'image_results',
-      results: results
-    }));
+    }, 450);
   } catch (_) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'image_results', results: [] }));
   }
 })();
 true;
-`;
+`;;
 
 const isHttpImageUrl = (value: string): boolean => {
   try {
