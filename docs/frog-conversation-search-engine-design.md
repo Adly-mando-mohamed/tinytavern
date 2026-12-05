@@ -1107,3 +1107,13 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - A process termination after a successful cover/seed copy but before book metadata is committed can still leave an unreferenced file. No automatic sweep is enabled without a durable staging journal; preserving uncertain files is safer than racing in-flight operations.
 - `saveBooks` remains a whole-list replacement API. No reviewed active caller uses it; future callers must prefer targeted mutations rather than submitting a stale snapshot.
 - Static source review only. No build, automated tests, runtime, or device verification was performed.
+
+### Book deletion, selection, and settings-write consistency
+
+- Book selection is now an atomic `BookStorageService.selectBook` operation: it checks the book against the latest stored list and updates `selectedBook` while holding the same shared reference lock used by book deletion. A delayed tap cannot persist a book ID after its record has been deleted.
+- Deletion clears `selectedBook` only if it still points to the deleted ID. If the user selects another book while deletion cleanup is running, that newer selection is preserved.
+- Settings writes are serialized through the shared reference lock. Partial updates merge into the latest settings record; legacy full-object saves preserve the latest selected-book ID and validate it against the current stored book list before writing. Stale IDs are cleared rather than resurrected.
+- Home, Books management, and Book Detail use the atomic selection method. Settings-screen saves merge settings instead of replacing a stale snapshot. Home character selection also uses a partial atomic update so it cannot overwrite a newer book selection.
+- BookChat now receives explicit book IDs from Home, refuses to silently open a different book if an explicit target was deleted, validates selection before committing it, and revalidates the selection whenever the screen regains focus. A stale saved selection with no explicit route target may fall back to the first remaining book; if no books remain, the stale selection is cleared.
+- No settings or book storage schema/key migration was introduced. `selectedBook` remains an optional existing field.
+- Static source review only. No build, automated tests, runtime, or device verification was performed.
