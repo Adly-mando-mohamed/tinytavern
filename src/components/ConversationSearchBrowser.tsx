@@ -56,6 +56,8 @@ export const ConversationSearchBrowser: React.FC<Props> = ({
   const handleNavigationStateChange = useCallback((state: WebViewNavigation) => {
     const parsed = parseSafePublicHttpsUrl(state.url);
     if (!parsed || !isAllowedConversationSearchNavigation(state.url, selected?.toString() || null)) {
+      // Never let a blocked navigation inherit the previous page's message context.
+      currentUrlRef.current = '';
       onBlockedNavigation?.(state.url);
       return;
     }
