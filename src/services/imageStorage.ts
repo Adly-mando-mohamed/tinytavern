@@ -14,35 +14,6 @@ export class ImageStorageService {
   }
   private static readonly IMAGES_DIR = `${FileSystem.documentDirectory}generated_images/`;
 
-  static async initializeImageDirectory(): Promise<void> {
-    try {
-      const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
-      if (!dirInfo.exists) {
-        await FileSystem.makeDirectoryAsync(this.IMAGES_DIR, { intermediates: true });
-      }
-    } catch (error) {
-      console.error('Error initializing image directory:', error);
-      throw new Error('Failed to initialize image directory');
-    }
-  }
-
-  static async saveImageMetadata(imageData: GeneratedImage): Promise<void> {
-    return this.enqueueMetadata(async () => {
-      try {
-        const existingImages = await this.getAllImages();
-        const updatedImages = [imageData, ...existingImages];
-
-        await AsyncStorage.setItem(
-          this.STORAGE_KEY,
-          JSON.stringify(updatedImages)
-        );
-      } catch (error) {
-        console.error('Error saving image metadata:', error);
-        throw new Error('Failed to save image metadata');
-      }
-    });
-  }
-
   static async getAllImages(): Promise<GeneratedImage[]> {
     try {
       const imagesJson = await AsyncStorage.getItem(this.STORAGE_KEY);
