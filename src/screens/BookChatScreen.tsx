@@ -178,8 +178,9 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const result = StoryEngineService.continueStory(bookAtStart, bookAtStart.storyState, choice);
       const updatedMessages = [...messages, userMessage, result.message];
       await saveMessages(updatedMessages, bookId);
-      await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
+      const updatedBook = await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
       if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setSelectedBook(updatedBook);
         setMessages(updatedMessages);
         setInputText('');
         setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
@@ -214,7 +215,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
             try {
               await StorageService.clearMessages(bookId);
               if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-              await BookStorageService.updateBook(bookId, {
+              const resetBook = await BookStorageService.updateBook(bookId, {
                 storyState: bookAtStart.story ? {
                   version: 1,
                   sceneNumber: 1,
@@ -224,9 +225,10 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 } : undefined,
               });
               const nextRequestId = ++bookLoadRequestRef.current;
+              setSelectedBook(resetBook);
               setMessages([]);
               setCurrentPage(1);
-              await loadMessagesWithFirstPage(bookAtStart, nextRequestId);
+              await loadMessagesWithFirstPage(resetBook, nextRequestId);
             } catch (error) {
               Alert.alert('Unable to restart story', error instanceof Error ? error.message : 'The story could not be cleared.');
             }
