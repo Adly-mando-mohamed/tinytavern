@@ -49,9 +49,9 @@ Current integration scope: preserve Frog's local conversation, learning, story, 
 
 ## Data-integrity findings to resolve deliberately
 
-- `CharacterStorageService.deleteCharacter` removes the character record and attempts avatar cleanup, but does not currently remove that character's `chat_messages_<characterId>` history or `character_learned_replies_<characterId>` data and learning attachments. This can leave orphaned private data.
+- `CharacterStorageService.deleteCharacter` now removes only the selected character's transcript, private learned replies, media overrides, pending prompt, and legacy learning record. Shared media files are retained while any saved record still references them; device verification remains pending.
 - `BookStorageService.deleteBook` now clears the book's isolated `chat_messages_<bookId>` history before rechecking media references for cleanup.
-- Character deletion still needs a separate retention review; do not silently cascade-delete character learning or conversation data.
+- Character deletion intentionally removes that character's private memory and transcript. Shared reply-library entries and other characters' histories are not deleted.
 - Import rollback is best-effort. Exercise failures after file creation and before metadata persistence.
 - Do not merge character-specific knowledge into the shared reply library automatically.
 
