@@ -271,13 +271,17 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         let finalAvatarUri: string | undefined = character?.avatar;
         
         if (avatarUri && avatarUri !== character?.avatar) {
-          finalAvatarUri = (await CharacterStorageService.saveCharacterAvatar(characterId, avatarUri)) ?? undefined;
+          const savedAvatarUri = await CharacterStorageService.saveCharacterAvatar(characterId, avatarUri);
+          if (!savedAvatarUri) {
+            throw new Error('تعذر حفظ الصورة الجديدة؛ احتفظنا بالصورة والبيانات القديمة بدون تغيير.');
+          }
+          finalAvatarUri = savedAvatarUri;
         }
 
         await CharacterStorageService.updateCharacter(characterId, {
           name: name.trim(),
           card: characterCard,
-          avatar: finalAvatarUri || undefined,
+          avatar: finalAvatarUri,
         });
 
         Alert.alert('Success', 'Character updated successfully!', [
