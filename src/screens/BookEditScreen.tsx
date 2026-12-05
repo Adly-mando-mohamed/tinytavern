@@ -113,6 +113,45 @@ export const BookEditScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
 
+  const validateForm = (): boolean => {
+    if (!title.trim()) {
+      Alert.alert('Missing title', 'Please enter a title for the book.');
+      return false;
+    }
+    if (!description.trim()) {
+      Alert.alert('Missing description', 'Please enter a description for the book.');
+      return false;
+    }
+    if (!author.trim()) {
+      Alert.alert('Missing author', 'Please enter an author for the book.');
+      return false;
+    }
+    if (!scenario.trim()) {
+      Alert.alert('Missing scenario', 'Please enter the book setting or scenario.');
+      return false;
+    }
+    if (!firstPage.trim()) {
+      Alert.alert('Missing first page', 'Please enter the opening page of the book.');
+      return false;
+    }
+    return true;
+  };
+
+  const addTag = () => {
+    const value = newTag.trim();
+    if (!value) return;
+    if (tags.some(tag => tag.toLocaleLowerCase() === value.toLocaleLowerCase())) {
+      Alert.alert('Duplicate tag', 'This tag has already been added.');
+      return;
+    }
+    setTags(current => [...current, value]);
+    setNewTag('');
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(current => current.filter(tag => tag !== tagToRemove));
+  };
+
   const saveBook = async () => {
     if (!validateForm()) return;
 
