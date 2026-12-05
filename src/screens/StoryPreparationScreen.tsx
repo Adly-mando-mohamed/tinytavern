@@ -193,6 +193,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         const hints: StoryResearchHints = {
           setting: sourceHints.setting || intentionHints.setting,
           motifs: [...(sourceHints.motifs || []), ...(intentionHints.motifs || [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 3),
+          narrativePattern: sourceHints.narrativePattern || intentionHints.narrativePattern,
         };
         const hasHints = !!sourceHints.setting || !!sourceHints.motifs?.length;
         finishPreparation(hints, hasHints ? 'browser' : 'local');
