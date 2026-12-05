@@ -18,8 +18,6 @@ import {
   Paragraph,
   IconButton,
   ActivityIndicator,
-  Dialog,
-  Portal,
   SegmentedButtons,
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
@@ -28,7 +26,6 @@ import { CharacterStorageService } from '../services/characterStorage';
 import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import { StorageService } from '../utils/storage';
 import { CharacterCardService } from '../services/characterCard';
-import ImageGenerationService from '../services/imageGeneration';
 import { StoredCharacter } from '../types';
 
 interface Props {
@@ -69,9 +66,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
   const [botGender, setBotGender] = useState<'female' | 'male'>('female');
   const [userAddressGender, setUserAddressGender] = useState<'masculine' | 'feminine' | 'neutral'>('neutral');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
-  const [generatingImage, setGeneratingImage] = useState(false);
-  const [promptDialogVisible, setPromptDialogVisible] = useState(false);
-  const [generatedPrompt, setGeneratedPrompt] = useState('');
 
   useEffect(() => {
     if (isEditing) {
@@ -122,22 +116,11 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         },
         {
           text: 'Generate Image',
-          onPress: () => generateAvatar(),
-        },
-        {
-          text: 'Upload from Gallery',
-          onPress: () => pickAvatarFromGallery(),
-        },
-      ]
-    );
+           const showImageSourceChoice = () => {
+    void pickAvatarFromGallery();
   };
 
-  const pickAvatarFromGallery = async () => {
-    try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please grant permission to access your photo library');
-        return;
+;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -155,82 +138,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
     } catch (error) {
       console.error('Error picking avatar:', error);
       Alert.alert('Error', 'Failed to pick avatar');
-    }
-  };
-
-  const generateAvatar = async () => {
-    try {
-      // Check if image generation is configured
-      const isConfigured = await ImageGenerationService.isConfigured();
-      if (!isConfigured) {
-        Alert.alert(
-          'Image Generator Not Configured',
-          'Please configure the image generator in Settings to use this feature.',
-          [
-            {
-              text: 'OK',
-            },
-            {
-              text: 'Go to Settings',
-              onPress: () => navigation.navigate('Settings'),
-            },
-          ]
-        );
-        return;
-      }
-
-      // Create a prompt based on character details
-      let prompt = '';
-      if (name.trim()) {
-        prompt = name.trim();
-      }
-      if (description.trim()) {
-        prompt += `, ${description.trim()}`;
-      }
-      if (personality.trim()) {
-        prompt += `, personality: ${personality.trim()}`;
-      }
-
-      // Fallback prompt if no details provided yet
-      if (!prompt) {
-        prompt = 'portrait of a character, fantasy style, detailed artwork';
-      } else {
-        prompt = `portrait of ${prompt}, detailed artwork, character design`;
-      }
-
-      // Show prompt review dialog
-      setGeneratedPrompt(prompt);
-      setPromptDialogVisible(true);
-    } catch (error) {
-      console.error('Error preparing avatar generation:', error);
-      Alert.alert('Error', 'Failed to prepare avatar generation');
-    }
-  };
-
-  const executeAvatarGeneration = async () => {
-    try {
-      setPromptDialogVisible(false);
-      setGeneratingImage(true);
-
-      const base64Image = await ImageGenerationService.generateImage(generatedPrompt, 'vertical');
-      
-      // Convert base64 to file URI
-      const fileName = `generated_avatar_${Date.now()}.png`;
-      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
-      
-      await FileSystem.writeAsStringAsync(fileUri, base64Image, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      const previousUri = avatarUri;
-      setAvatarUri(fileUri);
-      if (previousUri !== fileUri) await cleanupGeneratedAvatar(previousUri);
-      Alert.alert('Success', 'Avatar generated successfully!');
-    } catch (error) {
-      console.error('Error generating avatar:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to generate avatar');
-    } finally {
-      setGeneratingImage(false);
     }
   };
 
@@ -406,27 +313,19 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
                 <TouchableOpacity 
                   onPress={showImageSourceChoice} 
                   style={styles.avatarContainer}
-                  disabled={generatingImage}
                 >
                   {avatarUri ? (
                     <Image source={{ uri: avatarUri }} style={styles.avatar} />
                   ) : (
                     <View style={styles.avatarPlaceholder}>
-                      {generatingImage ? (
-                        <>
-                          <ActivityIndicator size="large" color="#666" />
-                          <Paragraph style={styles.avatarText}>Generating...</Paragraph>
-                        </>
-                      ) : (
-                        <>
-                          <IconButton icon="camera" size={32} />
-                          <Paragraph style={styles.avatarText}>Tap to add avatar</Paragraph>
-                        </>
-                      )}
+                      <>
+                        <IconButton icon="camera" size={32} />
+                        <Paragraph style={styles.avatarText}>Tap to add avatar</Paragraph>
+                      </>
                     </View>
                   )}
                 </TouchableOpacity>
-                {avatarUri && !generatingImage && (
+                {avatarUri && (
                   <TouchableOpacity 
                     onPress={showImageSourceChoice}
                     style={styles.changeAvatarButton}
@@ -555,47 +454,6 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Prompt Review Dialog */}
-      <Portal>
-        <Dialog 
-          visible={promptDialogVisible} 
-          onDismiss={() => setPromptDialogVisible(false)}
-          style={styles.promptDialog}
-        >
-          <Dialog.Title style={styles.dialogTitle}>Review Generated Prompt</Dialog.Title>
-          <Dialog.Content>
-            <Paragraph style={styles.dialogDescription}>
-              Review and edit the AI prompt that will be used to generate your character's avatar:
-            </Paragraph>
-            <TextInput
-              label="AI Prompt"
-              value={generatedPrompt}
-              onChangeText={setGeneratedPrompt}
-              mode="outlined"
-              multiline
-              numberOfLines={4}
-              style={styles.promptInput}
-              placeholder="Enter prompt for AI image generation..."
-            />
-          </Dialog.Content>
-          <Dialog.Actions style={styles.dialogActions}>
-            <Button 
-              onPress={() => setPromptDialogVisible(false)}
-              style={styles.dialogButton}
-            >
-              Cancel
-            </Button>
-            <Button 
-              mode="contained" 
-              onPress={executeAvatarGeneration}
-              style={styles.dialogButton}
-              disabled={!generatedPrompt.trim()}
-            >
-              Generate Avatar
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
     </SafeAreaView>
   );
 };
