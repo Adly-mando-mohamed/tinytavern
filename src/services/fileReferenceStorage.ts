@@ -1,0 +1,40 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system';
+
+/**
+ * Conservative file cleanup for app-owned media.
+ *
+ * All AsyncStorage values are scanned because media URIs can be referenced by
+ * chats, books, shared/private learning data, legacy records, or media indexes.
+ * If the scan fails, callers must leave the file untouched.
+ */
+export class FileReferenceStorage {
+  static ownsDirectChild(uri: string, directory: string): boolean {
+    if (!uri.startsWith(directory)) return false;
+    const filename = uri.slice(directory.length);
+    return filename.length > 0 &&
+      filename !== '.' &&
+      filename !== '..' &&
+      !/[\\/\\\\?#]/.test(filename);
+  }
+
+  static async isReferenced(uri: string): Promise<boolean> {
+    const keys = await AsyncStorage.getAllKeys();
+    if (keys.length === 0) return false;
+
+    const entries = await AsyncStorage.multiGet(keys);
+    return entries.some(([, value]) => typeof value === 'string' && value.includes(uri));
+  }
+
+  /**
+   * Delete only a direct child of the supplied app-owned directory, and only
+   * after confirming that no persisted app data still references its URI.
+   */
+  static async deleteIfUnreferenced(uri: string, directory: string): Promise<boolean> {
+    if (!this.ownsDirectChild(uri, directory)) return false;
+    if (await this.isReferenced(uri)) return false;
+
+    await FileSystem.deleteAsync(uri, { idempotent: true });
+    return true;
+  }
+}
