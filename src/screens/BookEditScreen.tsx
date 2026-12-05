@@ -40,9 +40,10 @@ interface Props {
 }
 
 const cleanupGeneratedBookCover = async (uri?: string | null): Promise<void> => {
-  const prefix = FileSystem.documentDirectory ? FileSystem.documentDirectory + 'generated_book_cover_' : '';
-  if (!uri || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
-  try { await FileReferenceStorage.deleteIfUnreferenced(uri, FileSystem.documentDirectory); } catch (error) {
+  const documentDirectory = FileSystem.documentDirectory;
+  const prefix = documentDirectory ? documentDirectory + 'generated_book_cover_' : '';
+  if (!uri || !documentDirectory || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
+  try { await FileReferenceStorage.deleteIfUnreferenced(uri, documentDirectory); } catch (error) {
     console.warn('Generated book cover temporary cleanup failed:', error);
   }
 };
