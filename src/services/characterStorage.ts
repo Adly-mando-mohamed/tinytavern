@@ -239,7 +239,7 @@ export class CharacterStorageService {
       const characterName = characterData.name;
       // Imported metadata cannot silently grant adult-content permission.
       // The user must explicitly confirm the character in the editor.
-      const safeCharacterCard: CharacterCard = {
+      const safeCharacterCard = {
         ...characterCard,
         data: { ...characterCard.data, adultContentEnabled: false },
       };
