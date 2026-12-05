@@ -1,6 +1,6 @@
 # Frog Conversational Gap-Filling Search — Technical Design
 
-**Status:** Approved design / implementation not started  
+**Status:** Deferred; superseded for the current release by the in-chat UX decision dated 2026-12-05  
 **Target branch:** `integration/frog-device-test`  
 **Scope:** Mobile-side, on-demand retrieval of missing conversational material in Egyptian colloquial Arabic. This is not a general knowledge-answer engine and does not create an offline copy of the web.
 
@@ -826,3 +826,17 @@ This milestone implements only local query preparation and review UI. It does **
 ### Remaining gate
 
 Before any future network connection, add a distinct per-request confirmation that explicitly names the destination and states what exact query will be transmitted. Revalidate the final query at the network boundary. The current local acknowledgement must not be reused as transmission consent. Automatic WebView/page reading remains blocked by Section 15.
+
+
+## 17. Product decision — keep the user in the conversation (2026-12-05)
+
+This section supersedes earlier proposals in this document that would place search composition, previews, per-request approvals, or browser activity in the normal chat flow.
+
+- Online conversational search is not part of the current integration/release scope. Do not add a search composer, query preview, per-request approval prompt, WebView activity panel, or external search action to ChatScreen.
+- Do not ask the user to type commands or construct search phrases when a character lacks a reply. The character should continue naturally using approved local knowledge and a conversational fallback, without pretending to know facts it does not know.
+- Do not transmit intimate dialogue, chat history, character-card content, profile data, private learning, or attachments to an external search service.
+- The Character Cards Library browser remains a separate existing feature with its own configured URL. Its setting, routes, screens, and behavior must be preserved.
+- This decision does not authorize deletion of existing chat history, private learning, saved media, or legacy settings. Remove only the abandoned search-composer code and its dedicated setting/type; preserve unrelated settings.
+- If online retrieval is reconsidered in a future release, it requires a separate product and privacy review. It must not interrupt the chat with repeated approvals; no automatic transmission is implied by this document.
+
+The previous sections are retained as historical threat-model/design research, not as current implementation requirements. No online search or WebView is implemented by this decision.
