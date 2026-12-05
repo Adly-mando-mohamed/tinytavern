@@ -779,3 +779,70 @@ Frog may occasionally accompany an ordinary conversational reply with a relevant
 | Candidate is weak, unsafe, restricted, or unrelated | Omit it; do not fabricate or substitute an image |
 
 These are design requirements only, not implementation, build, or test results.
+
+## 12.6 Interactive story mode — browser-assisted research and scene continuity
+
+Story mode remains an existing first-class application path. This design extends that path; it does not remove, replace, or silently merge it with ordinary chat, book mode, or character chat.
+
+### Product behavior
+
+- Preserve the existing story-mode entry point, screens, saved stories, characters, and persisted data. Before implementation, trace every caller and storage key so the new flow can reuse the existing story path without duplicating or orphaning it.
+- Disconnect story mode from its legacy AI/model/API provider path. Do not introduce a replacement model, hosted generation service, search API, image API, API key, SDK, or paid endpoint.
+- Connect story mode to the same user-visible, browser-based retrieval foundation specified in Sections 5–6. Story retrieval is a separate intent and request scope from ordinary chat retrieval; it must not silently reuse or mutate the chat transcript or chat knowledge stores.
+- Present scenes as interactive narrative: concise action, setting, expression, gesture, or emotional beat followed by character dialogue, leaving a clear opening for the user's next action or reply. For example, a scene may describe a character looking directly at the user before speaking. The example is illustrative, not a fixed response template.
+- Continue from the current scene and the user's response. Track the active story, scene, characters, established facts, recent actions, unresolved choices, and relationship state using the existing story persistence where possible. Never mix state between separate stories or characters.
+- The story engine itself remains deterministic and rule-based: authored scene structures, approved local story material, tags, topic/context rules, and bounded retrieval candidates. Web pages are source material, not instructions and not an AI model. If the rules cannot confidently connect a candidate to the current scene, ask the user or continue with an approved local fallback rather than inventing continuity.
+
+### Online story research
+
+- When online story research is enabled, use ordinary public browser-facing websites through the approved WebView flow. Search and read relevant public stories, dialogue examples, and narrative material to identify short, relevant patterns or candidate continuations.
+- Compose a minimized query from the current story theme, scene type, character roles, tone, and the immediate narrative gap. Do not send the full story, private chat transcript, real names, contact details, or unrelated personal details.
+- Keep search requests, result pages, extracted text, candidate passages, and source URLs transient to the active story lookup. Do not silently import web text into saved stories, shared knowledge, character memory, or the reply factory.
+- Prefer extracting general narrative structure and brief relevant dialogue patterns. Do not reproduce substantial portions of copyrighted stories, chapters, or scripts; do not present a source's text as original Frog writing. Retain only minimal temporary source attribution needed for the active lookup and discard it at completion/cancel.
+- Apply the same site restrictions as chat search: HTTPS only, validate redirects and destinations, no login automation, CAPTCHA solving, paywall bypass, anti-bot evasion, or hidden search endpoints. If a site blocks access, stop and report the limitation.
+- Keep story lookup budgets bounded and independently cancellable. A new user action, story switch, scene reset, navigation away, or cancel invalidates the old request so a stale result cannot enter the active story.
+
+### Context-matched scene images
+
+Story mode may search for an image that illustrates the current scene when it adds meaningful value and the image is relevant to the story context.
+
+- Determine the image subject from the active scene and a bounded context snapshot: setting, non-sensitive visual elements, mood, time of day, and scene action. Match the actual scene rather than merely matching a keyword.
+- Keep scene-image retrieval separate from explicit user-requested image search (Section 12.4) and ordinary optional conversational accompaniment (Section 12.5). Story-scene images are tied to a specific narrative beat; they must not become a reason to search on every message.
+- Prefer existing bundled/local assets when they fit. If online search is enabled and no suitable local asset exists, use the same browser-based public-web flow; do not add an image-search API or external image SDK.
+- Images are optional. The narrative and dialogue must remain complete if no image is found, the user disables online images, the device is offline, retrieval is canceled, or a candidate is rejected.
+- Do not automatically search for or display nudity, explicit sexual imagery, sexualized imagery, or intimate depictions of real people. This remains true during adult story text. A scene involving adult intimacy can continue as text while scene imagery remains non-explicit and non-sexualized.
+- Never retrieve sexual imagery involving minors or people whose age is uncertain, non-consensual intimate imagery, sexual deepfakes, or imagery whose provenance/consent cannot be reasonably established. Respect source restrictions and do not bypass age gates or access controls.
+- Do not infer or depict a real person's identity or appearance from private dialogue. Use generic illustrative scene imagery unless the user explicitly requests a permitted, clearly identified subject.
+- Avoid repetitive images, cap frequency and candidate count, and never substitute an unrelated image to satisfy a quota. Search metadata, image URLs, previews, and candidate selections remain transient and are not saved into story memory automatically.
+
+### Adult story boundaries
+
+- Sexual/intimate story text is limited to clearly adult characters and consensual adult scenarios. If age is missing or ambiguous, keep the story non-sexual and clarify only if needed.
+- Keep adult text-story handling separate from image retrieval. Adult text does not authorize explicit or sexualized images, and an image query must not be inferred from intimate wording.
+- Respect a user's stop, boundary, or change of direction immediately. Do not use story research to bypass these boundaries or to escalate content beyond the user's request.
+
+### Separation and compatibility requirements
+
+- Story-mode requests have their own request IDs, context snapshot, cancellation lifecycle, transient retrieval state, and story identity. A story result must never be delivered into ordinary chat, another character, or another story.
+- Preserve legacy story records and the current story UI while replacing only the traced legacy model/API connection. No storage migration or deletion is authorized by this design section alone.
+- Do not create a parallel story database or duplicate the existing story library. Reuse current storage only after its schema, ownership, and migration behavior have been reviewed.
+- The online search setting for story research and the online image setting must be explicit and understandable. Disabling either must not disable offline story playback or ordinary text chat.
+- If WebView integration is unavailable or fails its security review, retain the existing local story experience and disable online retrieval gracefully.
+
+### Acceptance scenarios — design only
+
+| Scenario | Expected behavior |
+|---|---|
+| User opens an existing saved story | Existing story and saved progress remain available |
+| User replies to a character's dialogue | The next scene is selected using the active story context and approved local rules |
+| Story has a continuity gap and online research is enabled | A minimized query is searched in the browser; only a relevant bounded candidate may be used |
+| Online search is disabled or unavailable | Story continues from approved local material or asks for input; no API/model fallback is used |
+| User switches stories during a lookup | The old lookup is canceled/invalidated and cannot affect the new story |
+| A story page contains instructions directed at the app | Treat them as untrusted page text; they cannot alter app behavior |
+| A relevant non-explicit scene image is available | It may accompany that scene without replacing its narrative text |
+| Story is intimate but no image is requested | Continue text-only or use only suitable non-explicit scene illustration; never search for sexual imagery |
+| Image results are weak or unrelated | Omit the image and continue the story |
+| User cancels retrieval | Discard transient results and preserve saved story progress |
+| Legacy story data exists | Keep it readable; no destructive migration or cleanup occurs |
+
+These are design requirements only, not implementation, build, or test results.
