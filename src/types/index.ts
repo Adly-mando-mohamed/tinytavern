@@ -40,6 +40,8 @@ export interface CharacterCardV2Data {
   talkativeness?: number;
   botGender?: 'female' | 'male';
   userAddressGender?: 'masculine' | 'feminine' | 'neutral';
+  // Per-character conversational temperament; absent legacy values default to shy.
+  conversationStyle?: 'shy' | 'bold';
 }
 
 export interface CharacterCardV2 {
