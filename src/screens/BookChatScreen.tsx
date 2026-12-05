@@ -300,10 +300,33 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style: 'destructive',
           onPress: async () => {
             if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-            const updatedMessages = messageSnapshot.filter(msg => msg.id !== messageId);
+            const targetIndex = messageSnapshot.findIndex(msg => msg.id === messageId);
+            const removeIds = new Set([messageId]);
+            if (selectedBook?.story && targetIndex >= 0) {
+              const target = messageSnapshot[targetIndex];
+              if (target.role === 'user') {
+                const next = messageSnapshot[targetIndex + 1];
+                if (next?.role === 'assistant' && next.id.startsWith('story_scene_')) removeIds.add(next.id);
+              } else if (target.role === 'assistant' && target.id.startsWith('story_scene_')) {
+                const previous = messageSnapshot[targetIndex - 1];
+                if (previous?.role === 'user') removeIds.add(previous.id);
+              }
+            }
+            const updatedMessages = messageSnapshot.filter(msg => !removeIds.has(msg.id));
             try {
               await saveMessages(updatedMessages, bookId);
+              let updatedBook = selectedBook;
+              if (selectedBook?.story) {
+                try {
+                  const storyState = StoryEngineService.rebuildContinuity(selectedBook, updatedMessages);
+                  updatedBook = await BookStorageService.updateBook(selectedBook.id, { storyState });
+                } catch (stateError) {
+                  await saveMessages(messageSnapshot, bookId);
+                  throw stateError;
+                }
+              }
               if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+                if (updatedBook) setSelectedBook(updatedBook);
                 setMessages(updatedMessages);
                 setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
               }
