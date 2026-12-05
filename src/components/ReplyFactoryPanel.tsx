@@ -77,6 +77,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   }, []);
 
   const openReplyMediaEditor = async (entryId: string, replyId: string) => {
+    void ReplyFactoryService.discardAttachmentsIfUnreferenced(mediaAttachments);
     setMediaReply({ entryId, replyId });
     setMediaAttachments([]);
     setMediaMode('inherit');
@@ -93,6 +94,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   };
 
   const selectMediaCharacter = async (characterId: string) => {
+    void ReplyFactoryService.discardAttachmentsIfUnreferenced(mediaAttachments);
     setMediaCharacterId(characterId);
     setMediaMode('inherit');
     setMediaAttachments([]);
@@ -144,7 +146,9 @@ export const ReplyFactoryPanel: React.FC = () => {
           mediaAttachments
         );
       }
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(mediaAttachments);
       setMediaReply(null);
+      setMediaAttachments([]);
       Alert.alert('تم الحفظ', 'تم حفظ اختيار الصور لهذه الشخصية فقط.');
     } catch (error) {
       Alert.alert('تعذر الحفظ', error instanceof Error ? error.message : 'لم يتم تغيير تخصيص الصور.');
@@ -284,6 +288,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         'editor_created',
         requiresMediaReview ? 'pending_review' : 'approved'
       );
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachments);
       setResponse('');
       setAttachments([]);
       await loadEntries();
@@ -293,6 +298,7 @@ export const ReplyFactoryPanel: React.FC = () => {
         Alert.alert('تم الحفظ', 'اتضاف الرد النصي للمصنع وأصبح متاحًا لكل الشخصيات.');
       }
     } catch (error) {
+      await ReplyFactoryService.discardAttachmentsIfUnreferenced(attachments);
       console.error('Could not save factory reply:', error);
       Alert.alert('خطأ', error instanceof Error ? error.message : 'تعذر حفظ الرد. البيانات السابقة لم يتم حذفها.');
     } finally {
@@ -329,7 +335,21 @@ export const ReplyFactoryPanel: React.FC = () => {
       {selectedEntry ? (
         <>
           <View style={styles.detailHeader}>
-            <IconButton icon="arrow-right" onPress={() => { setSelectedEntryId(null); setEditingReply(null); setTrigger(''); setResponse(''); setAttachments([]); setEditingEntryId(null); }} />
+            <IconButton icon="arrow-right" onPress={() => {
+              void ReplyFactoryService.discardAttachmentsIfUnreferenced([
+                ...attachments,
+                ...(editingReply?.attachments || []),
+                ...mediaAttachments,
+              ]);
+              setSelectedEntryId(null);
+              setEditingReply(null);
+              setMediaReply(null);
+              setMediaAttachments([]);
+              setTrigger('');
+              setResponse('');
+              setAttachments([]);
+              setEditingEntryId(null);
+            }} />
             <Title style={styles.detailTitle}>تفاصيل المدخل</Title>
           </View>
           <Card style={styles.card}>
@@ -375,7 +395,10 @@ export const ReplyFactoryPanel: React.FC = () => {
                   {attachments.map(item => (
                     <View key={item.id} style={styles.attachment}>
                       <Image source={{ uri: item.uri }} style={styles.preview} />
-                      <IconButton icon="close-circle" size={18} onPress={() => setAttachments(items => items.filter(value => value.id !== item.id))} />
+                      <IconButton icon="close-circle" size={18} onPress={() => {
+                        void ReplyFactoryService.discardAttachmentsIfUnreferenced([item]);
+                        setAttachments(items => items.filter(value => value.id !== item.id));
+                      }} />
                     </View>
                   ))}
                 </View>
@@ -426,12 +449,18 @@ export const ReplyFactoryPanel: React.FC = () => {
                       {editingReply.attachments.map(item => (
                         <View key={item.id} style={styles.attachment}>
                           <Image source={{ uri: item.uri }} style={styles.preview} />
-                          <IconButton icon="close-circle" size={18} onPress={() => setEditingReply(current => current ? { ...current, attachments: current.attachments.filter(value => value.id !== item.id) } : current)} />
+                          <IconButton icon="close-circle" size={18} onPress={() => {
+                            void ReplyFactoryService.discardAttachmentsIfUnreferenced([item]);
+                            setEditingReply(current => current ? { ...current, attachments: current.attachments.filter(value => value.id !== item.id) } : current);
+                          }} />
                         </View>
                       ))}
                     </View>
                     <View style={styles.replyActions}>
-                      <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
+                      <Button compact onPress={() => {
+                        if (editingReply) void ReplyFactoryService.discardAttachmentsIfUnreferenced(editingReply.attachments);
+                        setEditingReply(null);
+                      }}>إلغاء</Button>
                       <Button compact mode="contained" onPress={async () => {
                         try {
                           await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text, editingReply.attachments);
@@ -489,7 +518,10 @@ export const ReplyFactoryPanel: React.FC = () => {
                                     {mediaAttachments.map(item => (
                                       <View key={item.id} style={styles.attachment}>
                                         <Image source={{ uri: item.uri }} style={styles.preview} />
-                                        <IconButton icon="close-circle" size={18} onPress={() => setMediaAttachments(current => current.filter(value => value.id !== item.id))} />
+                                        <IconButton icon="close-circle" size={18} onPress={() => {
+                          void ReplyFactoryService.discardAttachmentsIfUnreferenced([item]);
+                          setMediaAttachments(current => current.filter(value => value.id !== item.id));
+                        }} />
                                       </View>
                                     ))}
                                   </View>
@@ -497,7 +529,11 @@ export const ReplyFactoryPanel: React.FC = () => {
                                 </>
                               )}
                               <View style={styles.replyActions}>
-                                <Button compact onPress={() => setMediaReply(null)}>إلغاء</Button>
+                                <Button compact onPress={() => {
+                                  void ReplyFactoryService.discardAttachmentsIfUnreferenced(mediaAttachments);
+                                  setMediaReply(null);
+                                  setMediaAttachments([]);
+                                }}>إلغاء</Button>
                                 <Button compact mode="contained" loading={savingMedia} disabled={savingMedia || (mediaMode === 'custom' && mediaAttachments.length === 0)} onPress={saveCharacterReplyMedia}>حفظ تخصيص الصور</Button>
                               </View>
                             </>
