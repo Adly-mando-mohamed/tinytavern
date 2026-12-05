@@ -86,6 +86,25 @@ export class ReplyFactoryService {
     });
   }
 
+
+  static async getCharacterReplyMediaOverride(
+    characterId: string,
+    replyId: string
+  ): Promise<{ mode: 'custom' | 'none'; attachments: MessageAttachment[] } | null> {
+    const raw = await AsyncStorage.getItem(this.CHARACTER_MEDIA_PREFIX + characterId);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('تعذر قراءة تخصيص صور ردود الشخصية.');
+    }
+    const value = (parsed as Record<string, { mode?: string; attachments?: MessageAttachment[] }>)[replyId];
+    if (!value || (value.mode !== 'custom' && value.mode !== 'none')) return null;
+    return {
+      mode: value.mode,
+      attachments: value.mode === 'custom' && Array.isArray(value.attachments) ? value.attachments.slice(0, 5) : [],
+    };
+  }
+
   static async resolveReplyAttachments(reply: FactoryReply, characterId: string): Promise<MessageAttachment[]> {
     const shared = Array.isArray(reply.attachments) ? reply.attachments : [];
     const raw = await AsyncStorage.getItem(this.CHARACTER_MEDIA_PREFIX + characterId);
