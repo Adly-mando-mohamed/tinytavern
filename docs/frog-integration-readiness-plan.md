@@ -46,7 +46,7 @@
 
 - The live-chat teaching panel has now been removed. Unknown messages receive a short in-character fallback; if the user chooses to edit that assistant reply, the correction is stored as a character-private pending-review suggestion and can be reviewed later in Factory. This source path has not been behaviorally tested.
 - Shy/bold currently influences selection through a small cue heuristic. It does not yet provide robust dialogue initiative, varied multi-turn behavior, or a complete adult-oriented conversation experience.
-- The adult-oriented conversation content itself needs a curated, versioned local content plan and coverage review; the style flag alone does not create the required dialogue.
+- The adult-oriented conversation content itself needs a curated, versioned local content bank and coverage review; the style flag alone does not create the required dialogue. Current app entry points and settings reviewed so far do not show a one-time adult age gate.
 - Image attachments and reply media exist, but context-aware expressive media, user-requested media behavior, adult-media controls, and format compatibility are not complete or device-verified. No image-generation feature is included.
 - Existing media must remain readable; do not delete old gallery or character/book/story image files as part of this work.
 - Physical-device behavior for RTL, keyboard/safe areas, Android 16 permissions, animated media, and data migration remains unverified.
@@ -98,18 +98,20 @@ Source-level implementation only; automated and device verification remain pendi
 
 ### Stage C — adult-oriented character conversation
 
-- Make the adult-only product boundary explicit in product flow and character data handling; all characters must be fictional adults.
-- Preserve each character's independent personality, scenario, history, and shy/bold setting.
-- Improve conversational variety and multi-turn continuity without inventing unsupported facts or repeating the same line.
-- Let bold characters be more expressive and proactive, and shy characters reveal themselves more gradually; neither style should force sexual content into unrelated topics.
-- Support consensual adult-oriented dialogue without inserting repetitive consent/approval dialogs into ordinary chat. Safety boundaries should be enforced by the product logic, not by constant interruptions.
+- [ ] Add a one-time adult age confirmation at first launch, with no repeated age/consent interruptions during ordinary chat.
+- [ ] Make the adult-only product boundary explicit in product flow and character data handling; all characters must be fictional adults.
+- [ ] Curate and version a local adult-oriented dialogue library; current romantic opening lines and shy/bold preference are not a substitute for this content.
+- [x] Preserve each character's independent personality, scenario, history, and shy/bold setting.
+- [ ] Improve conversational variety and multi-turn continuity without inventing unsupported facts or repeating the same line.
+- [ ] Let bold characters be more expressive and proactive, and shy characters reveal themselves more gradually; neither style should force sexual content into unrelated topics.
+- [ ] Support consensual adult-oriented dialogue without inserting repetitive consent/approval dialogs into ordinary chat. Safety boundaries should be enforced by the product logic, not by constant interruptions.
 
 ### Stage D — media experience
 
 - Preserve existing local image attachments, reply media, character avatars, book covers, gallery items, and old story illustrations.
-- Define separate behavior for media attached to a reply, contextual expressive media, and an explicit user-requested media action.
+- [ ] Define separate behavior for media attached to a reply, contextual expressive media, and an explicit user-requested media action.
 - Avoid repetitive or irrelevant images; text replies must remain complete without an image.
-- Design adult-media handling around adult fictional characters and consensual context; do not make bold temperament alone trigger explicit imagery.
+- [ ] Design adult-media handling around adult fictional characters and consensual context; do not make bold temperament alone trigger explicit imagery.
 - No image generation or online image retrieval is part of the current release. Reconsider either only through a separate product/security review.
 
 ### Stage E — selective branch integration
