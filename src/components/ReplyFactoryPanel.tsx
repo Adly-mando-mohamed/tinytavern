@@ -44,7 +44,7 @@ export const ReplyFactoryPanel: React.FC = () => {
   const [visibleCount, setVisibleCount] = useState(30);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string } | null>(null);
+  const [editingReply, setEditingReply] = useState<{ entryId: string; replyId: string; text: string; attachments: MessageAttachment[] } | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [characters, setCharacters] = useState<StoredCharacter[]>([]);
   const [mediaReply, setMediaReply] = useState<{ entryId: string; replyId: string } | null>(null);
@@ -398,11 +398,43 @@ export const ReplyFactoryPanel: React.FC = () => {
                 {editingReply?.entryId === selectedEntry.id && editingReply.replyId === reply.id ? (
                   <>
                     <TextInput value={editingReply.text} onChangeText={value => setEditingReply(current => current ? { ...current, text: value } : current)} mode="outlined" multiline style={styles.input} />
+                    <View style={styles.attachmentRow}>
+                      <Button compact mode="outlined" icon="image-plus" onPress={async () => {
+                        try {
+                          const result = await ImagePicker.launchImageLibraryAsync({
+                            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                            allowsMultipleSelection: true,
+                            allowsEditing: false,
+                            selectionLimit: 5,
+                            quality: 1,
+                          });
+                          if (result.canceled || !result.assets?.length) return;
+                          const remaining = Math.max(0, 5 - editingReply.attachments.length);
+                          if (!remaining) {
+                            Alert.alert('حد الصور', 'يمكن ربط خمس صور كحد أقصى بالرد.');
+                            return;
+                          }
+                          const saved = await ReplyFactoryService.savePickedAttachments(result.assets.slice(0, remaining));
+                          setEditingReply(current => current ? { ...current, attachments: [...current.attachments, ...saved] } : current);
+                        } catch (error) {
+                          Alert.alert('تعذر إضافة الصور', error instanceof Error ? error.message : 'حصل خطأ أثناء حفظ الصور.');
+                        }
+                      }}>إضافة صور مشتركة</Button>
+                      <Paragraph style={styles.attachmentCount}>{editingReply.attachments.length}/5</Paragraph>
+                    </View>
+                    <View style={styles.attachments}>
+                      {editingReply.attachments.map(item => (
+                        <View key={item.id} style={styles.attachment}>
+                          <Image source={{ uri: item.uri }} style={styles.preview} />
+                          <IconButton icon="close-circle" size={18} onPress={() => setEditingReply(current => current ? { ...current, attachments: current.attachments.filter(value => value.id !== item.id) } : current)} />
+                        </View>
+                      ))}
+                    </View>
                     <View style={styles.replyActions}>
                       <Button compact onPress={() => setEditingReply(null)}>إلغاء</Button>
                       <Button compact mode="contained" onPress={async () => {
                         try {
-                          await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text);
+                          await ReplyFactoryService.updateReply(selectedEntry.id, reply.id, editingReply.text, editingReply.attachments);
                           setEditingReply(null);
                           await loadEntries();
                         } catch (error) {
@@ -475,7 +507,7 @@ export const ReplyFactoryPanel: React.FC = () => {
                       </Card>
                     )}
                     <View style={styles.replyActions}>
-                      <Button compact icon="pencil-outline" onPress={() => setEditingReply({ entryId: selectedEntry.id, replyId: reply.id, text: reply.text })}>تعديل الرد</Button>
+                      <Button compact icon="pencil-outline" onPress={() => setEditingReply({ entryId: selectedEntry.id, replyId: reply.id, text: reply.text, attachments: reply.attachments || [] })}>تعديل الرد</Button>
                       <Button compact icon={reply.isFavorite ? 'star' : 'star-outline'} onPress={() => manageReply(selectedEntry.id, reply.id, 'favorite', !!reply.isFavorite)}>{reply.isFavorite ? 'مفضل' : 'تفضيل'}</Button>
                       <Button compact icon={reply.isEnabled === false ? 'play-circle-outline' : 'pause-circle-outline'} onPress={() => manageReply(selectedEntry.id, reply.id, reply.isEnabled === false ? 'enable' : 'disable')}>{reply.isEnabled === false ? 'تفعيل' : 'تعطيل'}</Button>
                       <IconButton size={18} icon="arrow-up" disabled={selectedEntry.replies[0]?.id === reply.id} onPress={() => manageReply(selectedEntry.id, reply.id, 'up')} />
