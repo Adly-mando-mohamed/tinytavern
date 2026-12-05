@@ -53,8 +53,10 @@ export class StoryPreparationService {
         unresolvedHook: opening.content.slice(-240),
         updatedAt: new Date().toISOString(),
       };
-      return await BookStorageService.updateBook(bookId, {
-        story: {
+      const readyBook = await BookStorageService.updateStoryPreparationForAttempt(
+        bookId,
+        attemptId,
+        {
           ...latestBook.story,
           status: 'ready',
           openingMessageId: openingId,
@@ -63,18 +65,22 @@ export class StoryPreparationService {
           preparedAt: new Date().toISOString(),
           lastErrorCode: undefined,
         },
-        storyState: state,
-      });
+        state
+      );
+      if (!readyBook) throw new Error('Story preparation was canceled or superseded.');
+      return readyBook;
     } catch (error) {
       const latestBook = await BookStorageService.getBookById(bookId);
       if (latestBook?.story?.attemptId === attemptId) {
-        await BookStorageService.updateBook(bookId, {
-          story: {
+        await BookStorageService.updateStoryPreparationForAttempt(
+          bookId,
+          attemptId,
+          {
             ...latestBook.story,
             status: 'needs_help',
             lastErrorCode: 'PREPARATION_FAILED',
-          },
-        });
+          }
+        );
       }
       throw error;
     }
