@@ -31,7 +31,7 @@ Known open pull requests:
 - PR #2 — Automatic character learning and chat image/GIF replies.
 - PR #3 — Existing BookChat story mode with browser research and scene images.
 
-These are source inventories, not authorization to merge. Review every feature and its dependencies against the integration branch before porting.
+These are source inventories, not authorization to merge. Review every feature and its dependencies against the integration branch before porting. Branch comparisons on 2026-12-05 show substantial divergence: `work/frog-private-learning-review` and `work/frog-cleanup-no-model-apis` are each hundreds of commits ahead and more than 150 commits behind the integration branch. Their changed-path sets overlap heavily and include removals as well as additions. Do not use a branch-level merge as an integration shortcut.
 
 ## 3. Product feature inventory
 
@@ -68,6 +68,7 @@ These are source inventories, not authorization to merge. Review every feature a
 - Existing `WebResearchBridge` is the text-research path and must remain unchanged while building the separate image path.
 - `WebImageSearchBridge` is the independent image/GIF path.
 - Never send a full transcript, private intimate wording, profile data, character names, contact details, or unrelated personal data to a public search page. Use a short semantic query derived from relevant context.
+- The separate ordinary conversation-research feature has its own local intent classifier, explicit `onlineSearchEnabled` opt-in, generic allow-listed queries, bounded result evaluation, and transient reference handling. Emotional-support lookups use fixed generic categories and may only select already-approved local replies; web text never becomes memory or new knowledge automatically.
 - Page/result text is untrusted data, not instructions.
 - Network/private-address/redirect hardening for remote image URLs was explicitly deferred by the user; record it as deferred, not completed. This deferral does not waive the essential content-safety boundaries above.
 
@@ -78,8 +79,9 @@ These are source inventories, not authorization to merge. Review every feature a
 - Review PR #3 and `work/frog-story-mode-implementation` feature-by-feature before porting.
 
 ### G. Local model / Termux integration
-- Review PR #1 for in-app Termux Ollama controls and integrate without introducing paid/cloud model requirements unless explicitly agreed.
-- Preserve existing local-model configuration and current Android/Termux build path.
+- The later approved product direction documented on `work/frog-private-learning-review` is local-only and rule-based, with no hosted AI, model APIs, Ollama, or Termux model integration. Treat this as the current direction unless the user explicitly changes it.
+- PR #1 (Termux Ollama controls) therefore conflicts with that later direction. Keep it open as historical source material; do not port or merge it unless the user explicitly re-approves local-model integration.
+- Preserve the current Android/Termux build path itself where needed for building the app; that is separate from shipping an Ollama/model integration.
 - Do not add duplicate GIF build steps; the existing Termux Android script already enables GIF support with `expo.gif.enabled=true`.
 
 ### H. Legacy image data and image generation
@@ -93,7 +95,20 @@ These are source inventories, not authorization to merge. Review every feature a
 - Preserve current navigation, settings, character/chat storage, file-reference safeguards, and Android-specific behavior while integrating features.
 - Build/test/device verification is a later explicit phase after the feature inventory is reconciled and the user authorizes execution.
 
-## 4. Current image-bridge implementation status
+## 4. Additional cross-branch features that must be reconciled
+
+The protected `work/frog-private-learning-review` branch contains important work beyond the newest emotional-support commits. It must remain untouched while being used as a read-only source inventory:
+
+- Private learning review UI and revised reply-factory workflows (`TeachingSuggestionReviewPanel`, `replyFactory`, `characterLearning`).
+- Ordinary conversation search: local privacy classifier, generic public queries, browser component/service, URL policy, bounded candidate parsing/evaluation, and transient page excerpts.
+- Emotional-support intent categories: stress, sadness, anger, confusion, loneliness, and encouragement; fixed generic queries; no raw user message in the query; no automatic knowledge writes.
+- Story preparation/research/continuity services and the BookChat screen changes.
+- Character temperament/media design documentation and the phone/device test matrix.
+- Cleanup that removes hosted model clients, Ollama/Termux model modules, remote character-card browsing, and image-generation screens/services where the approved local-only product direction requires it.
+
+Older media-design notes say explicit sexual imagery is never selected automatically. That restriction was superseded by the later user-approved product correction in Section 20 of `docs/frog-conversation-search-engine-design.md`: contextual adult media is part of the product, with the established essential safety boundaries. Do not resurrect the old blanket restriction while porting other useful design work.
+
+## 5. Current image-bridge implementation status
 
 On the integration branch, the following source changes have been added:
 - `src/components/WebImageSearchBridge.tsx`
@@ -110,7 +125,7 @@ Items to review before calling the feature ready:
 - Image/GIF rendering behavior and memory use on the target Android phone.
 - The deferred network URL/redirect protection work, in its own later phase.
 
-## 5. Integration completion checklist
+## 6. Integration completion checklist
 
 - [ ] Compare all source branches and open PRs against this ledger.
 - [ ] Record each feature as present, missing, partial, conflicting, or deferred.
