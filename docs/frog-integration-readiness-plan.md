@@ -44,7 +44,7 @@
 
 ### Important gaps — not yet release-ready
 
-- The current unknown-reply flow can still display an inline teaching prompt asking the user to provide and scope a reply. This must be redesigned so normal chat continues naturally and teaching/review is available outside the live conversation, without losing the pending-review safeguards.
+- The live-chat teaching panel has now been removed. Unknown messages receive a short in-character fallback; if the user chooses to edit that assistant reply, the correction is stored as a character-private pending-review suggestion and can be reviewed later in Factory. This source path has not been behaviorally tested.
 - Shy/bold currently influences selection through a small cue heuristic. It does not yet provide robust dialogue initiative, varied multi-turn behavior, or a complete adult-oriented conversation experience.
 - The adult-oriented conversation content itself needs a curated, versioned local content plan and coverage review; the style flag alone does not create the required dialogue.
 - Image attachments and reply media exist, but context-aware expressive media, user-requested media behavior, adult-media controls, and format compatibility are not complete or device-verified. No image-generation feature is included.
@@ -86,11 +86,15 @@ Selective review priorities:
 
 ### Stage B — uninterrupted chat UX
 
-- Replace the inline unknown-answer teaching interruption with a natural in-character fallback.
-- Keep unknown items locally available for optional later review/teaching, without repeatedly asking the user during conversation.
-- Keep all new learned content out of active reply selection until it passes the existing review policy.
-- Ensure no chat message, intimate dialogue, character card, profile, memory, or attachment is transmitted externally.
-- Preserve message editing and private/shared learning separation.
+- [x] Remove the search composer and local approval UI from the chat.
+- [x] Remove the inline unknown-answer teaching form; unknown messages now receive a short in-character fallback.
+- [x] Keep edited unknown/fallback replies character-private and pending review by default; shared corrections remain pending review.
+- [x] Keep teaching suggestions in the separate Factory review surface rather than interrupting live chat.
+- [x] Keep all new learned content out of active reply selection until it passes the existing review policy.
+- [x] Ensure no chat message, intimate dialogue, character card, profile, memory, or attachment is transmitted externally by the current chat flow.
+- [x] Preserve message editing and private/shared learning separation.
+
+Source-level implementation only; automated and device verification remain pending.
 
 ### Stage C — adult-oriented character conversation
 
