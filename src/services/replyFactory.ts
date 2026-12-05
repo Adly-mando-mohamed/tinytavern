@@ -977,17 +977,20 @@ export class ReplyFactoryService {
     return this.enqueue(async () => {
       const entries = await this.readStoredEntries(key);
       const existingEntry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
-      const previousAttachments = existingEntry?.replies.flatMap(item => item.attachments || []) || [];
       const now = new Date().toISOString();
       const reply: FactoryReply = {
         id: 'private_reply_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         text: cleanResponse,
         attachments,
         createdAt: now,
+        origin: 'user_taught',
+        status: 'pending_review',
+        sourceLabel: 'اقتراح خاص بالشخصية ينتظر المراجعة',
+        schemaVersion: 1,
       };
       let entry = entries.find(item => item.normalizedTrigger === normalizedTrigger);
       if (entry) {
-        entry.replies = [reply];
+        entry.replies = [...entry.replies, reply];
         entry.updatedAt = now;
       } else {
         entry = {
@@ -999,12 +1002,51 @@ export class ReplyFactoryService {
           createdAt: now,
           updatedAt: now,
           useCount: 0,
+          origin: 'user_taught',
+          status: 'approved',
+          sourceLabel: 'ذاكرة خاصة بالشخصية',
+          schemaVersion: 1,
         };
         entries.unshift(entry);
       }
       await AsyncStorage.setItem(key, JSON.stringify(entries));
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments, true);
       return entry;
+    });
+  }
+
+  static async getPendingCharacterReplies(characterId: string): Promise<Array<{ entry: FactoryEntry; reply: FactoryReply }>> {
+    const entries = await this.enqueue(() => this.readStoredEntries(this.privateKey(characterId)));
+    return entries.flatMap(entry => entry.replies
+      .filter(reply => reply.status === 'pending_review')
+      .map(reply => ({ entry, reply })));
+  }
+
+  static async setCharacterReplyStatus(
+    characterId: string,
+    entryId: string,
+    replyId: string,
+    status: FactoryContentStatus
+  ): Promise<void> {
+    const allowed: FactoryContentStatus[] = ['draft', 'pending_review', 'approved', 'disabled', 'archived'];
+    if (!allowed.includes(status)) throw new Error('حالة المحتوى غير صالحة.');
+    await this.enqueue(async () => {
+      const key = this.privateKey(characterId);
+      const entries = await this.readStoredEntries(key);
+      const entryIndex = entries.findIndex(entry => entry.id === entryId);
+      if (entryIndex < 0) throw new Error('مدخل ذاكرة الشخصية لم يعد موجودًا.');
+      const entry = entries[entryIndex];
+      if (!entry.replies.some(reply => reply.id === replyId)) throw new Error('اقتراح الشخصية لم يعد موجودًا.');
+      const now = new Date().toISOString();
+      entries[entryIndex] = {
+        ...entry,
+        updatedAt: now,
+        replies: entry.replies.map(reply => reply.id !== replyId ? reply : {
+          ...reply,
+          status,
+          ...(status === 'approved' ? { reviewedAt: now } : {}),
+        }),
+      };
+      await AsyncStorage.setItem(key, JSON.stringify(entries));
     });
   }
 
@@ -1017,13 +1059,16 @@ export class ReplyFactoryService {
 
     const privateEntries = await this.enqueue(() => this.readStoredEntries(this.privateKey(characterId)));
     const privateEntry = privateEntries.find(item =>
-      item.replies.length > 0 &&
+      item.replies.some(reply => (reply.status === undefined || reply.status === 'approved') && reply.isEnabled !== false) &&
       (item.normalizedTrigger === normalized ||
         ((' ' + normalized + ' ').includes(' ' + item.normalizedTrigger + ' ') &&
           !this.isNegatedOccurrenceInText(prompt, normalized, item.normalizedTrigger)))
     );
-    if (privateEntry?.replies.length) {
-      return { entry: privateEntry, reply: privateEntry.replies[0], scope: 'character' };
+    const privateReply = privateEntry?.replies.find(reply =>
+      (reply.status === undefined || reply.status === 'approved') && reply.isEnabled !== false
+    );
+    if (privateEntry && privateReply) {
+      return { entry: privateEntry, reply: privateReply, scope: 'character' };
     }
 
     const shared = await this.findSharedReply(prompt);
