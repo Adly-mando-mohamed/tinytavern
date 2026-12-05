@@ -202,7 +202,7 @@ export class StoryEngineService {
     const text = normalize(value);
     if (/(اقرب|اقترب|قرب|ادخل|اتقدم)/.test(text)) return 'approach';
     if (/(اسال|سؤال|ليه|ازاي|مين|فين|امتي)/.test(text)) return 'ask';
-    if (/(^|\\s)(لا|مش|ارفض|رفض)(\\s|$)/.test(text) || /(مش عايز|مش موافق)/.test(text)) return 'refuse';
+    if (/(^|\\s)لا(\\s|$)|ارفض|رفض|مش (?:عايز|موافق|هقبل|هدخل|هكمل)/.test(text)) return 'refuse';
     if (/(استني|استنى|انتظر|اصبر)/.test(text)) return 'wait';
     if (/(ساعد|اساعد|مساعده|عاون)/.test(text)) return 'help';
     if (/(امشي|اهرب|ابتعد|انسحب)/.test(text)) return 'leave';
