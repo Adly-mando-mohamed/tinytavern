@@ -387,6 +387,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!inputText.trim() || !selectedCharacter || sendInProgressRef.current) return;
     sendInProgressRef.current = true;
     setImageSearchRequests([]);
+    setRemoteCharacterMedia({});
     const requestId = characterLoadRequestRef.current;
     const characterId = selectedCharacter.id;
 
