@@ -112,7 +112,7 @@ export const ConversationSearchBrowser: React.FC<Props> = ({
     onPageMessage(message, current.toString());
   }, [onPageMessage, selected?.hostname]);
 
-  if (!initial || !isAllowedConversationSearchNavigation(initial.toString())) {
+  if (!initial || !isAllowedConversationSearchNavigation(initial.toString(), selected?.toString() || null)) {
     return null;
   }
 
