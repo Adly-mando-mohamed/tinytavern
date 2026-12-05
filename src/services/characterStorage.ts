@@ -136,6 +136,7 @@ export class CharacterStorageService {
         // Remove only this character's private replies, learning, pending prompt,
         // and media overrides before deleting its character record.
         await ReplyFactoryService.deleteCharacterDataWhileLocked(id);
+        await StorageService.deleteCharacterMessagesWhileLocked(id);
         await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
 
         const updatedCharacters = characters.filter(char => char.id !== id);
