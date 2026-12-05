@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MessageAttachment } from '../types';
 import { CharacterLearningService } from './characterLearning';
+import { FileReferenceStorage } from './fileReferenceStorage';
 
 export type FactoryEntryKind = 'phrase' | 'topic' | 'fact';
 export type FactoryContentOrigin = 'built_in' | 'user_taught' | 'editor_created' | 'imported' | 'legacy_unclassified';
@@ -67,7 +68,7 @@ export class ReplyFactoryService {
         ? { mode: 'none' }
         : { mode: 'custom', attachments: attachments.map(item => ({ ...item })) };
       await AsyncStorage.setItem(key, JSON.stringify(map));
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments, true);
     });
   }
 
@@ -87,7 +88,7 @@ export class ReplyFactoryService {
       const previousAttachments = Array.isArray(previousValue?.attachments) ? previousValue.attachments : [];
       delete map[replyId];
       await AsyncStorage.setItem(key, JSON.stringify(map));
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments, true);
     });
   }
 
@@ -261,7 +262,7 @@ export class ReplyFactoryService {
   }
 
   private static enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.writeQueue.then(operation, operation);
+    const result = this.writeQueue.then(() => FileReferenceStorage.withReferenceLock(operation), () => FileReferenceStorage.withReferenceLock(operation));
     this.writeQueue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -748,7 +749,7 @@ export class ReplyFactoryService {
       try {
         await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
       } catch (error) {
-        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments);
+        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments, true);
         throw error;
       }
       return entry;
@@ -945,7 +946,7 @@ export class ReplyFactoryService {
         entries.unshift(entry);
       }
       await AsyncStorage.setItem(key, JSON.stringify(entries));
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments, true);
       return entry;
     });
   }
@@ -1112,10 +1113,10 @@ export class ReplyFactoryService {
       try {
         await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(entries));
       } catch (error) {
-        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments);
+        await CharacterLearningService.discardAttachmentsIfUnreferenced(newlyCreatedAttachments, true);
         throw error;
       }
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(previousAttachments, true);
     });
   }
 
@@ -1170,7 +1171,7 @@ export class ReplyFactoryService {
         replies: entry.replies.filter(reply => reply.id !== replyId),
       });
       await AsyncStorage.setItem(this.ENTRIES_KEY, JSON.stringify(updated));
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(targetReply?.attachments || []);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(targetReply?.attachments || [], true);
     });
   }
 
@@ -1184,12 +1185,12 @@ export class ReplyFactoryService {
         JSON.stringify(entries.filter(item => item.id !== entryId))
       );
       const removedAttachments = targetEntry?.replies.flatMap(reply => reply.attachments || []) || [];
-      await CharacterLearningService.discardAttachmentsIfUnreferenced(removedAttachments);
+      await CharacterLearningService.discardAttachmentsIfUnreferenced(removedAttachments, true);
     });
   }
 
   static discardAttachmentsIfUnreferenced(attachments: MessageAttachment[]): Promise<void> {
-    return CharacterLearningService.discardAttachmentsIfUnreferenced(attachments);
+    return CharacterLearningService.discardAttachmentsIfUnreferenced(attachments, true);
   }
 
   static savePickedAttachments(
