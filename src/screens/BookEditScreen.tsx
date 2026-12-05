@@ -26,6 +26,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
 import { BookStorageService } from '../services/bookStorage';
+import { FileReferenceStorage } from '../services/fileReferenceStorage';
 import ImageGenerationService from '../services/imageGeneration';
 import { StoredBook, BookCard } from '../types';
 
@@ -41,7 +42,7 @@ interface Props {
 const cleanupGeneratedBookCover = async (uri?: string | null): Promise<void> => {
   const prefix = FileSystem.documentDirectory ? FileSystem.documentDirectory + 'generated_book_cover_' : '';
   if (!uri || !prefix || !uri.startsWith(prefix) || uri.slice(prefix.length).includes('/')) return;
-  try { await FileSystem.deleteAsync(uri, { idempotent: true }); } catch (error) {
+  try { await FileReferenceStorage.deleteIfUnreferenced(uri, FileSystem.documentDirectory); } catch (error) {
     console.warn('Generated book cover temporary cleanup failed:', error);
   }
 };
