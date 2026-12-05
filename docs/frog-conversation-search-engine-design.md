@@ -333,11 +333,12 @@ This is a version-selection finding from published metadata, not a claim that th
 
 ## 9.3 Character-private correction review — data-preserving design
 
-The current code confirms a stronger issue than a missing status flag alone:
+The current code confirms a destructive private-correction path:
 
 - In `ChatScreen.saveEditMessage`, editing an assistant reply with `replyScope === 'character'` calls `ReplyFactoryService.addCharacterReply` immediately, while the shared path creates a `pending_review` suggestion.
-- The current `CharacterLearnedReply` type has no review status or provenance fields.
-- `CharacterLearningService.saveCorrection` finds an existing record by normalized prompt and replaces that record's response immediately. A correction can therefore overwrite previously usable private knowledge before any review.
+- `ReplyFactoryService.addCharacterReply` writes to the active `character_private_replies_v1_<characterId>` store and replaces the matching entry's replies array. This can overwrite the previously usable private answer before review.
+- `CharacterLearningService` has a separate legacy `character_learned_replies_<characterId>` store and a `saveCorrection` method that also replaces a matching answer. It is not imported by the current `ChatScreen`; do not route new corrections into this second store or create a third source of truth.
+- The active private `FactoryReply` currently has no review status/provenance metadata, unlike shared factory replies.
 
 The safe design should not simply add `pending_review` to the existing private reply and risk changing legacy behavior. Use a separate character-scoped correction-proposal queue:
 
@@ -367,6 +368,94 @@ This design keeps old private replies readable and usable, prevents unreviewed c
 ## 11. Work deliberately not performed
 
 This document records design only. No application source code, storage schema, or user data was changed. No build, test, or runtime verification was run. Search-site compatibility, Android connectivity, WebView page extraction, and performance remain unverified and require separate explicit approval before any execution.
+
+
+
+## 12.1 Implementation blueprint — ordered, file-scoped, data-preserving
+
+This section converts the design into a concrete change sequence. It is a plan only; none of these source changes have been made.
+
+### Phase 0 — freeze and inventory the current behavior
+
+Files to inspect during authorized implementation:
+- `src/screens/ChatScreen.tsx`: send, edit, clear, character-switch, and teaching paths.
+- `src/services/replyFactory.ts`: shared/private storage keys, lookup eligibility, queue serialization, attachment copying and cleanup, shared proposal/review behavior.
+- `src/components/ReplyFactoryPanel.tsx`: existing shared review UI and navigation conventions.
+- `src/utils/storage.ts` and `src/types/index.ts`: settings persistence and backward-compatible types.
+- `package.json`, `package-lock.json`, `app.json`, and the existing Android network-security config plugin.
+
+Record the existing private/shared counts and representative legacy record shapes through a read-only inspection strategy before any migration. Never rewrite or normalize the entire store as a side effect of adding the feature. No source change should be bundled with a data migration.
+
+### Phase 1 — correction proposals, independent of online search
+
+1. Add a typed correction-proposal record and a character-scoped AsyncStorage key namespace. Keep it separate from approved private reply entries and separate from the shared review queue.
+2. Add service operations to create, list, approve, reject, and discard proposals. Serialize writes through the existing file-reference lock/queue discipline used by the reply factory.
+3. Creating a proposal must not replace, delete, disable, or alter the status of the currently approved private reply.
+4. On approval, re-read the current private entry inside the serialized write operation. Apply the approved correction as a new active reply, preserving the previous response and its metadata in the proposal audit record. If the target entry changed since proposal creation, show a conflict and require the user to review the latest state instead of silently overwriting it.
+5. On rejection/discard, remove only proposal-owned attachment references after checking that they are not referenced by messages, approved replies, or another proposal. Never delete the original transcript attachment.
+6. Update the character-private edit path in `ChatScreen.saveEditMessage` to create a proposal, not call `addCharacterReply` directly. Keep initial teaching behavior separate; do not change the current private first-teaching policy in this phase.
+7. Add a character-scoped review screen/section. It must always be clear which character's private proposals are being reviewed. Shared proposals remain in the existing shared review area.
+
+Important: legacy `character_private_replies_v1_<id>` records without status remain approved and readable. Do not migrate the separate legacy `character_learned_replies_<id>` store into the active factory as part of this work.
+
+### Phase 2 — explicit online-search preference and request contracts
+
+1. Extend `AppSettings` with an optional `onlineSearchEnabled?: boolean`. Missing value means disabled; preserve all existing settings fields and old settings migration behavior.
+2. Add a small settings control and first-use disclosure. Do not request browser navigation before the user enables the feature.
+3. Define request-local types for context snapshots, candidate passages, browser stages, and typed outcomes. Do not add page text, search URL, or context snapshot fields to persisted `Message`.
+4. Add cancellation/request identity handling. Each lookup is tied to both character ID and request ID. New send, clear chat, character switch, cancel, or unmount invalidates it.
+5. A canceled or stale lookup must discard its extracted text and candidate objects and must never post a late response into the chat.
+
+### Phase 3 — context-aware local resolution without changing matching rules
+
+1. Add a context resolver that receives the in-memory recent messages and derives topic, referents, dialogue function, requested register, and explicit speaker role.
+2. Bound the snapshot to the current message plus at most 4–6 relevant prior turns. No complete transcript, user profile, character card, or identifying information.
+3. Add a context-aware resolver wrapper that first calls the existing private/shared local lookup and evaluates candidate fit. Keep current normalization, negation, exact/contains/fuzzy thresholds, and legacy lookup APIs unchanged in this phase.
+4. If the current local lookup returns a candidate that is contextually wrong, abstain; do not mutate the factory or automatically send that candidate to the user.
+5. If ambiguity remains unresolved, return `ambiguous_needs_clarification`; do not search.
+
+The first iteration should not attempt a broad Arabic NLP rewrite. Existing normalization and negation protections are treated as frozen dependencies until separately reviewed.
+
+### Phase 4 — WebView browser controller and rendered-page reader
+
+1. Add the SDK-53-aligned `react-native-webview@13.13.5` dependency candidate and reconcile the root package version mismatch (manifest 1.1.0, lockfile root 1.0.0) in one deliberate dependency update.
+2. Keep the current HTTPS-only network-security boundary and localhost-only cleartext exception. Do not widen cleartext access.
+3. Build the WebView as an internal, compact browser surface. Use ordinary public search pages; no search API, API key, SDK search provider, hosted crawler, proxy, or separate native article HTTP fetch.
+4. Allow ordinary page JavaScript only within WebView's browser sandbox when needed for page rendering. The injected reader is app-owned and narrowly extracts visible DOM text/title/URL; never evaluate page-provided text as code or instructions.
+5. Enforce HTTPS-only top-level navigation, revalidate redirects, reject non-web schemes, localhost/private/link-local destinations, file access, popups, and mixed content. Validate every bridge message shape, size, and originating navigation context.
+6. Respect login, CAPTCHA, paywall, anti-bot and blocked-site boundaries; stop rather than bypass them.
+7. Bound candidate text size and lookup duration. Do not persist DOM, HTML, page text, search result lists, or extracted passages.
+
+### Phase 5 — search orchestration and chat UI
+
+1. Run local/context resolution first. Only a genuine unresolved conversational gap may reach the browser.
+2. Compose the minimum non-identifying query in the requested dialect/register.
+3. Navigate results and candidate pages through the same WebView, with bounded query/page/time budgets.
+4. Evaluate candidates against all mandatory gates. First passing candidate stops retrieval; no candidate means the existing teaching/clarification fallback.
+5. Show the compact in-chat stage and cancel control. Show only a short accepted continuation and, where available, a temporary source link.
+6. Search disabled, offline, blocked, timeout, cancel, and no-candidate paths must not block local chat or lose the user message.
+
+### Phase 6 — release gate and rollback plan
+
+Before release, review the exact diff and the storage compatibility plan. Only after separate explicit authorization may the project run tests/build or device checks.
+
+Rollback boundaries:
+- The online-search setting can be switched off without touching factory data.
+- Removing the WebView integration must leave local replies, teaching, and chat history fully usable.
+- Pending private proposals can be retained or discarded without changing approved private replies.
+- No migration should rewrite legacy private/shared records in bulk.
+- If proposal approval fails midway, the old approved private reply remains intact; use a single serialized write and a recoverable proposal state rather than deleting first.
+- If dependency integration is rolled back, revert only the WebView dependency/config/UI commits; do not revert unrelated reply-factory data or chat history.
+
+### Change ownership map
+
+| Area | Planned files | Explicitly out of scope |
+|---|---|---|
+| Private correction review | `replyFactory.ts`, new proposal service/types, character review UI, `ChatScreen.tsx` | Bulk migration of legacy private stores; changing initial teaching |
+| Search preference | `types/index.ts`, `storage.ts`, settings screen | Rewriting all settings or provider configuration |
+| Context and resolver | New context/resolver modules, narrow `ChatScreen.tsx` integration | Replacing Arabic normalization or negation engine |
+| Browser | WebView component/controller/extractor, package manifests, Android security config only if required | Search APIs, hosted crawler, native article downloader |
+| Search UX | Chat activity component and small settings disclosure | Forcing Chrome or adding a persistent browser tab |
 
 
 ## 12. Implementation sequence (when implementation is explicitly authorized)
