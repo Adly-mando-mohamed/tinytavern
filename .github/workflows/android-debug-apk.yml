@@ -67,8 +67,8 @@ jobs:
 
       - name: Enable animated GIF support and embedded JavaScript bundle
         run: |
-          if ! grep -q '^expo\\.gif\\.enabled=' android/gradle.properties; then
-            printf '\\nexpo.gif.enabled=true\\n' >> android/gradle.properties
+          if ! grep -Fqx 'expo.gif.enabled=true' android/gradle.properties; then
+            printf '\nexpo.gif.enabled=true\n' >> android/gradle.properties
           fi
           node scripts/enable-debug-js-bundle.cjs
 
@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index\\.android\\.bundle$'
+          unzip -Z1 "$APK" | grep -Fx 'assets/index.android.bundle'
           unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/'
           if unzip -Z1 "$APK" | grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/'; then
             echo "::error::APK contains non-ARM64 native libraries; expected an ARM64-only build."
