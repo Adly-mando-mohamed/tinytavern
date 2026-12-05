@@ -65,13 +65,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const selectCharacter = async (character: StoredCharacter) => {
     try {
-      const settings = await StorageService.getSettings();
-      if (settings) {
-        await StorageService.saveSettings({
-          ...settings,
-          selectedCharacter: character.id,
-        });
-      }
+      await StorageService.updateSettings({ selectedCharacter: character.id });
       navigation.navigate('Chat', { characterId: character.id });
     } catch (error) {
       console.error('Error selecting character:', error);
@@ -80,14 +74,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const selectBook = async (book: StoredBook) => {
     try {
-      const settings = await StorageService.getSettings();
-      if (settings) {
-        await StorageService.saveSettings({
-          ...settings,
-          selectedBook: book.id,
-        });
+      const currentBook = await BookStorageService.selectBook(book.id);
+      if (!currentBook) return;
+      if (currentBook.story && currentBook.story.status !== 'ready') {
+        navigation.navigate('BookDetail', { bookId: currentBook.id });
+        return;
       }
-      navigation.navigate('BookChat');
+      navigation.navigate('BookChat', { bookId: currentBook.id });
     } catch (error) {
       console.error('Error selecting book:', error);
     }
