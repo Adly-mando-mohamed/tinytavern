@@ -139,7 +139,11 @@ export class StoryEngineService {
       : motifs.length > 0
         ? `في تفاصيل المشهد ظهرت إشارات مرتبطة بـ ${motifs.join('، ')}.`
         : '';
+    const seedImage = book.story.seedImageUri
+      ? `![صورة البداية المرجعية](${book.story.seedImageUri})`
+      : '';
     const content = [
+      seedImage,
       opening,
       researchLine,
       beat,
