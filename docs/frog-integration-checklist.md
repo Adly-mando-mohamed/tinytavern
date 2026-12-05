@@ -75,14 +75,15 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [x] Confirmed current integration branch pauses interactive story continuation.
 - [x] Confirmed the story branch cannot be copied wholesale because required story metadata/storage APIs are absent.
 - [x] Recorded the no-server WebView architecture and privacy boundaries.
-- [ ] Extract and integrate a reusable WebView research bridge for chat and stories (the current WebView remains scoped to story preparation).
+- [x] Add a reusable direct WebView research bridge for factual chat questions; the story preparation screen continues using its original visible WebView workflow.
 - [ ] Integrate contextual image/GIF search and remote-only rendering.
 - [x] Restore story metadata/storage primitives while retaining deletion tombstones and the shared file-reference lock.
 - [x] Port local story engine, research hint extraction, and preparation lifecycle services (UI not yet connected).
 - [x] Restore story creation and WebView preparation navigation.
 - [x] Restore local interactive story continuation, restart, and continuity reconciliation for edited/deleted story turns.
 - [ ] Complete device-level review of story preparation/navigation and continuity (no execution checks run).
-- [ ] Build a reusable WebView research bridge for ordinary chat replies (current WebView is connected to story preparation only).
+- [x] Connect factual chat questions to the hidden, direct WebView research bridge with a local reply formatter and source URL.
+- [ ] Review the question-intent heuristic, source allowlist, and device WebView behavior after separately authorized checks.
 - [ ] Complete selective branch-by-branch audit and device test matrix.
 - [ ] Request separate authorization before any build/tests/type-check/APK/Actions.
 
