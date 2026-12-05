@@ -199,7 +199,11 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
   const handleWebMessage = (event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
+      const messageUrl = safePublicHttpsUrl(event.nativeEvent.url || '');
+      if (!messageUrl) return;
+
       if (data.type === 'search_results') {
+        if (!SEARCH_HOSTS.includes(messageUrl.hostname.toLowerCase())) return;
         const safeResults = (Array.isArray(data.results) ? data.results : [])
           .map((item: any) => ({
             title: String(item.title || '').trim().slice(0, 180),
@@ -225,6 +229,8 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
           finishPreparation(StoryResearchService.extractHints(book?.story?.intention || ''), 'local');
         }
       } else if (data.type === 'article_content') {
+        const selectedSource = safePublicHttpsUrl(selectedSourceRef.current || '');
+        if (!selectedSource || messageUrl.hostname.toLowerCase() !== selectedSource.hostname.toLowerCase()) return;
         const text = String(data.text || '').slice(0, 6000);
         const sourceHints = StoryResearchService.extractHints(text);
         const intentionHints = StoryResearchService.extractHints(book?.story?.intention || '');
