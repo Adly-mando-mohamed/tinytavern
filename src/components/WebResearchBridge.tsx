@@ -90,6 +90,15 @@ const searchExtractionScript = `
         snippet: snippetNode ? (snippetNode.innerText || snippetNode.textContent || '').trim().slice(0, 360) : ''
       };
     }).filter(function (item) { return item.title && item.url; });
+    if (!results.length) {
+      results = Array.prototype.slice.call(document.querySelectorAll('a[href^="https://"]'))
+        .filter(function (anchor) {
+          var title = (anchor.innerText || anchor.textContent || '').trim();
+          return title.length > 18 && !/duckduckgo\\.com/i.test(anchor.href);
+        }).slice(0, 8).map(function (anchor) {
+          return { title: (anchor.innerText || anchor.textContent || '').trim().slice(0, 180), url: anchor.href, snippet: '' };
+        });
+    }
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'search_results', results: results }));
   } catch (_) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'search_results', results: [] }));
