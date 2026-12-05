@@ -992,7 +992,7 @@ This section records the implementation work on `work/frog-story-mode-implementa
 - Added optional, versioned story-preparation and continuity metadata to `StoredBook`; existing imported-book fields remain unchanged.
 - Added a separate app-owned directory for each story's starting image. The seed image is copied into app storage, size-limited, and kept distinct from the book cover and generated illustrations.
 - Added a focused new-story creation path in `BookEditScreen`: one starting image plus a short intention. Existing book editing remains on its prior form.
-- Added a browser-based preparation screen using the existing WebView dependency. It searches public HTTPS pages, presents bounded candidate results, extracts only short-lived narrative hints, and offers local-only continuation or cancellation.
+- Added a browser-based preparation screen using the existing WebView dependency. It searches public HTTPS pages, automatically opens the first safe search-ranked candidate while keeping alternatives available, extracts only short-lived narrative hints, and falls back locally on empty results, navigation errors, or the 20-second budget; cancellation remains available.
 - Added a deterministic local story engine for opening scenes and subsequent user-directed turns. The starting image is displayed as a visual reference in the opening message; no image understanding is claimed.
 - Added per-book preparation state, attempt IDs, an idempotent opening-message ID, and conditional completion updates so stale preparation attempts cannot mark a newer attempt ready.
 - Added preparation status and retry entry points on the book detail screen.
