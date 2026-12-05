@@ -186,7 +186,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
       }
       await StoryPreparationService.prepare(book.id, hints, source, attemptIdRef.current || undefined);
       finishedRef.current = true;
-      function contentReplacement(){return "navigation.replace('BookChat', { bookId: book.id });";}
+      if (screenActiveRef.current) navigation.replace('BookChat', { bookId: book.id });
     } catch (error) {
       completedRef.current = false;
       if (screenActiveRef.current) {
