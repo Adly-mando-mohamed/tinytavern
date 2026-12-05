@@ -76,10 +76,15 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   useEffect(() => {
     loadUserProfile();
-    StorageService.getSettings()
-      .then(settings => setOnlineSearchEnabled(settings?.onlineConversationSearch?.enabled === true))
-      .catch(error => console.error('Error loading online search preference:', error));
-  }, []);
+    const loadOnlineSearchPreference = () => {
+      StorageService.getSettings()
+        .then(settings => setOnlineSearchEnabled(settings?.onlineConversationSearch?.enabled === true))
+        .catch(error => console.error('Error loading online search preference:', error));
+    };
+    loadOnlineSearchPreference();
+    const unsubscribe = navigation.addListener?.('focus', loadOnlineSearchPreference);
+    return () => unsubscribe?.();
+  }, [navigation]);
 
   // Ignore stale asynchronous loads so a fast character switch cannot show another character's chat.
   useEffect(() => {
