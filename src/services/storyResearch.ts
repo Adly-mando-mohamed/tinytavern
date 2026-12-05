@@ -51,6 +51,14 @@ const motifRules = [
   { pattern: /mystery|secret|لغز|سر/i, motif: 'تفصيلة تكشف سرًا', setting: 'مكان هادئ يخفي دليلًا' },
 ];
 
+const narrativePatternRules = [
+  { pattern: /["“«][^"”»]{8,}["”»]/, value: 'حوار قصير يكشف معلومة جديدة بالتدريج' },
+  { pattern: /لكن|غير أن|however|although|unexpected/i, value: 'تفصيلة غير متوقعة تغيّر اتجاه الموقف' },
+  { pattern: /discover|found|اكتشف|وجد|ظهر دليل|انكشف/i, value: 'اكتشاف تدريجي يقود إلى سؤال جديد' },
+  { pattern: /journey|road|رحلة|طريق|سفر/i, value: 'تقدم الأحداث من خلال رحلة واختيارات متتابعة' },
+  { pattern: /promise|وعد|عهْد|اتفاق/i, value: 'وعد قديم يختبر الثقة بين الشخصيات' },
+];
+
 export class StoryResearchService {
   static buildQuery(intention: string): string {
     const tone = StoryEngineService.classifyTone(intention);
@@ -75,6 +83,7 @@ export class StoryResearchService {
     return {
       setting: matched[0]?.setting,
       motifs: matched.map(rule => rule.motif),
+      narrativePattern: narrativePatternRules.find(rule => rule.pattern.test(text))?.value,
     };
   }
 }
