@@ -462,6 +462,8 @@ Rollback boundaries:
 
 Keep the change incremental and preserve all current factory data.
 
+The more detailed Phase 0–6 blueprint in Section 12.1 is authoritative for implementation ordering and rollback; this shorter checklist is retained as a feature-level summary.
+
 ### Step A — context-aware local resolution
 - Add a small context snapshot built from recent `Message[]` turns.
 - Evaluate local private/shared candidates against topic, polarity, dialogue function, and the previous turn before accepting a match.
@@ -482,11 +484,12 @@ Keep the change incremental and preserve all current factory data.
 - If no candidate passes, return to the current teaching prompt; never fabricate a result.
 
 ### Step D — correction review for both scopes
-- Extend the private reply schema with optional status/review metadata.
-- Preserve old private replies with absent status as approved legacy content.
-- Save every new correction as `pending_review`, whether shared or character-private.
+- Keep shared corrections in the existing shared `pending_review` queue.
+- Keep character-private corrections in a separate character-scoped proposal queue; do not add pending proposals to the active private reply list.
+- Preserve existing approved private replies and their attachments until an explicit approval atomically replaces the matching active reply.
+- Preserve legacy private replies with absent status as approved; do not bulk-migrate the separate legacy `character_learned_replies` store.
 - Add a private review view scoped to the selected character; shared review remains shared.
-- Store a compact context classification (topic key, dialogue function, and relation to prior turn), not the raw fetched page or full private conversation.
+- Store compact context classification and a previous-response snapshot for conflict-safe approval, not raw fetched page text or the full private conversation.
 
 ### Step E — ChatScreen integration
 - Run local context-aware resolution first, then online continuation, then the existing teaching fallback.
