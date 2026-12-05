@@ -207,7 +207,7 @@ These fixtures define expected behavior only. They are not evidence of search qu
 - `ConversationFitEvaluator`: scores context, dialect, function, completeness, contradiction, duplication, and safety.
 - `OnlineContinuationService`: orchestrates the bounded search loop and returns a temporary candidate or a no-result outcome.
 
-The service should return a typed result such as `matched`, `no_match`, `timeout`, `offline`, `blocked`, or `navigation_error`. It must not write to persistent storage.
+The service should return one of these explicit outcomes: `local_match`, `online_candidate`, `ambiguous_needs_clarification`, `no_candidate`, `blocked_by_site`, `canceled`, `timeout`, `offline`, or `navigation_error`. Each outcome is request-local and must not write to persistent storage. `local_match` bypasses the browser entirely; `online_candidate` carries only the selected short candidate and a temporary source URL; all other outcomes return to the existing clarification/teaching path without fabricating an answer.
 
 ## 9.1 Integration map and pre-implementation gaps
 
@@ -254,6 +254,85 @@ Use a compact, user-visible browser activity state inside the conversation rathe
 The current edit flow saves a character-private correction directly through `addCharacterReply`, while shared corrections are saved as `pending_review`. This conflicts with the approved policy that every new correction, including character-private corrections, must require explicit review. The private correction path must be brought into alignment before online replies are connected to the correction workflow. Do not alter legacy approved private replies.
 
 No code or database files are changed by this integration map. It is a design review only.
+
+
+## 9.2 Resolved UX, consent, context, and request lifecycle
+
+The following choices resolve the pre-implementation decisions above.
+
+### Online-search consent
+
+- Online search is **off by default**. The user must explicitly enable it in Frog settings.
+- Before the first lookup after enabling it, show a concise disclosure: Frog sends a minimized search phrase to a public search engine and opens public websites; the phrase and normal connection metadata leave the phone. The full conversation, character card, names, contact details, and precise location are not sent.
+- The user can disable online search at any time. A per-request cancel action is also always visible while a lookup is active.
+- If search is disabled, unavailable, or canceled, the local factory and existing teaching/clarification flow continue normally.
+- Enabling the setting is not permission to search every message: only a genuine conversational gap that passes the local/context checks may trigger a lookup.
+
+### In-chat browser activity
+
+Use a compact activity row/panel inside the current chat, not a permanently hidden WebView and not a forced jump to Chrome. It reports one current stage at a time:
+
+1. Preparing a minimal search phrase.
+2. Viewing public search results.
+3. Reading a candidate page.
+4. Checking whether the passage fits the conversation.
+
+Show a cancel control throughout. Do not display or persist the full extracted page body. When a candidate is accepted, show a small temporary source link with the reply where practical; the source URL is discarded with the request and is not stored in the factory or transcript metadata. If the user cancels, immediately discard request-local page text and candidates.
+
+### Context snapshot and ambiguity policy
+
+- Include the current user message and no more than 4–6 recent relevant turns. Prefer fewer turns when they are sufficient.
+- Derive only: current topic key, unresolved references, dialogue function, requested dialect/register, and speaker/relationship role where explicit.
+- Keep raw excerpts minimal. Do not include unrelated old turns, character-card lore, user profile fields, or the complete transcript.
+- Remove personal identifiers before composing the query. If a meaningful query cannot be formed without private information, ask the user instead.
+- A pronoun, demonstrative, or short follow-up that remains ambiguous after context resolution must not trigger search.
+- A newer message, character switch, conversation clear, or explicit cancel invalidates the active request. Check the request ID and character ID after every asynchronous navigation/extraction/evaluation boundary; stale results are discarded.
+
+### Candidate scoring and acceptance contract
+
+The evaluator must treat these as separate dimensions, not collapse them into keyword similarity:
+
+- topic and referent coherence;
+- conversational function (answer, empathy, apology, question, transition, story dialogue, etc.);
+- fit with the immediately preceding turns;
+- requested dialect/register authenticity;
+- speaker and relationship fit without inventing relationship facts;
+- naturalness and completeness as a usable next turn;
+- contradiction, repetition, and local-factory duplication;
+- safety and respect for personal boundaries.
+
+A candidate must pass every mandatory gate (meaning, function, dialect/register, safety, and non-contradiction). A high average score cannot compensate for failing one of those gates. Do not rewrite a formal Arabic result into Egyptian and label it authentic. The first passing candidate ends the search.
+
+### Typed outcomes and fallback behavior
+
+| Outcome | Meaning | Chat behavior |
+|---|---|---|
+| `local_match` | Existing approved local reply fits the context | Reply locally; no browser navigation |
+| `online_candidate` | A web passage passed all acceptance gates | Use a short conversational continuation; show temporary source link when available |
+| `ambiguous_needs_clarification` | The referent or intended function is unclear | Ask one focused clarification; do not search |
+| `no_candidate` | No candidate passed within the request budget | Existing teaching/clarification fallback |
+| `blocked_by_site` | Consent wall, CAPTCHA, login, paywall, anti-bot block, or prohibited destination | Stop; never bypass; use fallback or ask for user interaction |
+| `canceled` | User canceled or request was invalidated | Discard transient data; no assistant continuation from the canceled lookup |
+| `timeout` / `offline` / `navigation_error` | Lookup could not complete | Preserve the user message and return to the existing fallback |
+
+### WebView dependency compatibility finding
+
+The repository currently pins Expo `~53.0.12` and React Native `0.79.4`. Expo SDK 53's own bundled native-module manifest (for Expo 53.0.13) maps `react-native-webview` to **13.13.5**. This is a much stronger compatibility reference than copying the current Expo docs' latest recommendation, which now reflects a newer SDK. Therefore, the implementation plan should use the SDK-53-aligned `13.13.5` candidate and confirm the exact installed Expo patch/lockfile resolution during the authorized dependency change. Do not use WebView 14/16/17 as an unreviewed upgrade: the current upstream project documents newer React Native requirements for newer major versions.
+
+Sources checked for this design decision:
+- Expo 53 bundled module map: https://app.unpkg.com/expo%4053.0.13/files/bundledNativeModules.json
+- Expo SDK 53 / React Native mapping: https://docs.expo.dev/versions/v55.0.0/
+- Current WebView release requirements: https://github.com/react-native-webview/react-native-webview/releases
+
+This is a version-selection finding from published metadata, not a claim that the dependency has been installed or that a build has succeeded.
+
+### Dependency and metadata housekeeping
+
+- Keep the package.json / lockfile project-version mismatch (1.1.0 vs 1.0.0) as a separate, explicit metadata reconciliation item in the same dependency-change review.
+- Do not regenerate or rewrite the lockfile as part of a documentation-only change.
+- Before implementation, inspect the lockfile's root package entry and the existing package-manager format; then make one intentional dependency/metadata change, not an incidental broad dependency refresh.
+- react-native-webview is native code. Adding it requires a native app rebuild; Expo Go support does not prove that the project's custom native configuration or Android device behavior is correct.
+
 
 ## 10. Integration points and safeguards
 
