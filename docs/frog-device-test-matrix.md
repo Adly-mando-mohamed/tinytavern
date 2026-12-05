@@ -147,3 +147,15 @@ Do not describe the APK as device-tested. Do not merge this branch to `main`. Be
 - Delete the book while a cover copy is in flight; confirm the later metadata update fails and the copied cover is deleted only if unreferenced.
 - Save multiple generated illustrations concurrently; confirm each file has a unique path and every gallery metadata append preserves prior entries.
 - These checks remain pending. Changes were reviewed statically only; no build, automated tests, runtime, or device verification was performed.
+
+### Book deletion and selection/settings race checks
+
+- Start selecting a book, then delete it before the selection operation reaches the shared lock; confirm selection returns unavailable and `selectedBook` is not written.
+- Select a book, then delete it; confirm the setting is cleared only if it still points to that deleted ID.
+- Delete book A while selecting book B; confirm the deletion cleanup for A does not clear B's newer selection.
+- Save Settings from a screen holding an older settings snapshot after selecting a different book; confirm the current selection is preserved and the rest of the settings are updated.
+- Attempt a legacy full-object settings save containing a deleted book ID; confirm validation removes the stale selection.
+- Open BookChat with an explicit route ID that was deleted before load; confirm it does not silently open another book.
+- Open BookChat with a stale saved selection but no explicit route ID; confirm it falls back only to a currently stored book, or shows the empty state when none remain.
+- Delete the selected book from another screen, return to the still-mounted BookChat route, and confirm focus revalidation clears or replaces the stale selection safely.
+- These checks remain pending. Changes were reviewed statically only; no build, automated tests, runtime, or device verification was performed.
