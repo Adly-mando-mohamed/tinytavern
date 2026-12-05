@@ -172,13 +172,19 @@ export class ImageStorageService {
   static async clearAllImages(): Promise<void> {
     return this.enqueueMetadata(async () => {
       try {
-        // Remove the gallery index first, then delete only files that no other
-        // persisted feature (books, chats, learning, legacy data) still references.
+        // Capture only gallery-owned paths before removing the index. Clean each
+        // known path after the metadata write; leave staged files and unrelated files
+        // in the directory untouched.
+        const images = await this.getAllImages();
         await AsyncStorage.removeItem(this.STORAGE_KEY);
-        const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
-        if (!dirInfo.exists) return;
-
-        await FileReferenceStorage.deleteUnreferencedDirectChildren(this.IMAGES_DIR);
+        for (const image of images) {
+          try {
+            await FileReferenceStorage.deleteIfUnreferenced(image.uri, this.IMAGES_DIR);
+          } catch (fileError) {
+            // A failed reference scan means the file must be preserved.
+            console.warn('Gallery image cleanup was skipped:', fileError);
+          }
+        }
       } catch (error) {
         console.error('Error clearing all images:', error);
         throw new Error('Failed to clear all images');
