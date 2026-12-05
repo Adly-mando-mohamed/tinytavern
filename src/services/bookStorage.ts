@@ -33,11 +33,25 @@ export class BookStorageService {
     await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
   }
 
-  private static async appendBook(book: StoredBook): Promise<void> {
+  private static createUniqueBookId(books: StoredBook[]): string {
+    let id: string;
+    do {
+      id = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    } while (books.some(book => book.id === id));
+    return id;
+  }
+
+  private static async appendBook(book: StoredBook): Promise<StoredBook> {
     return this.enqueue(async () => {
       const books = await this.readBooks();
-      books.push(book);
+      // Imports copy media before this transaction. Resolve the unlikely ID
+      // collision here, against the latest list, before persisting the record.
+      const bookToAppend = books.some(item => item.id === book.id)
+        ? { ...book, id: this.createUniqueBookId(books) }
+        : book;
+      books.push(bookToAppend);
       await this.writeBooks(books);
+      return bookToAppend;
     });
   }
   
@@ -103,7 +117,7 @@ export class BookStorageService {
         const books = await this.readBooks();
         const now = new Date();
         const newBook: StoredBook = {
-          id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          id: this.createUniqueBookId(books),
           title: bookData.title,
           card: bookData.card,
           cover: bookData.cover,
@@ -141,8 +155,19 @@ export class BookStorageService {
     const safeExtension = /^[a-z0-9]{1,5}$/.test(extension) ? extension : 'jpg';
     const fileName = `story_${storyId}_seed_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${safeExtension}`;
     const destinationUri = `${STORY_SEED_IMAGES_DIR}${fileName}`;
-    await FileSystem.copyAsync({ from: imageUri, to: destinationUri });
-    return destinationUri;
+    try {
+      await FileSystem.copyAsync({ from: imageUri, to: destinationUri });
+      return destinationUri;
+    } catch (error) {
+      // A failed copy can leave a partial destination. Remove it only after
+      // the shared reference scanner confirms that no stored data uses it.
+      try {
+        await FileReferenceStorage.deleteIfUnreferenced(destinationUri, STORY_SEED_IMAGES_DIR);
+      } catch {
+        // Preserve uncertain files if reference scanning or cleanup fails.
+      }
+      throw error;
+    }
   }
 
   private static ownsStorySeed(uri: string): boolean {
@@ -351,12 +376,22 @@ export class BookStorageService {
       const fileName = `book_${bookId}_cover_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
       const destinationUri = `${BOOK_IMAGES_DIR}${fileName}`;
       
-      await FileSystem.copyAsync({
-        from: imageUri,
-        to: destinationUri,
-      });
-
-      return destinationUri;
+      try {
+        await FileSystem.copyAsync({
+          from: imageUri,
+          to: destinationUri,
+        });
+        return destinationUri;
+      } catch (error) {
+        // The caller cannot roll back a URI that was never returned. Clean a
+        // possible partial copy here, but only after the global reference scan.
+        try {
+          await FileReferenceStorage.deleteIfUnreferenced(destinationUri, BOOK_IMAGES_DIR);
+        } catch {
+          // Preserve uncertain files if reference scanning or cleanup fails.
+        }
+        throw error;
+      }
     } catch (error) {
       console.error('Error saving book cover:', error);
       throw error;
@@ -408,8 +443,7 @@ export class BookStorageService {
       };
 
       try {
-        await this.appendBook(newBook);
-        return newBook;
+        return await this.appendBook(newBook);
       } catch (saveError) {
         try { await FileReferenceStorage.deleteIfUnreferenced(coverUri, BOOK_IMAGES_DIR); } catch { /* preserve uncertain files */ }
         throw saveError;
@@ -434,7 +468,7 @@ export class BookStorageService {
         bookCard = cardData as BookCard;
       }
       
-      const bookId = Date.now().toString();
+      const bookId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       const coverUri = await this.saveBookCover(bookId, imageUri);
       
       const newBook: StoredBook = {
@@ -447,8 +481,7 @@ export class BookStorageService {
       };
 
       try {
-        await this.appendBook(newBook);
-        return newBook;
+        return await this.appendBook(newBook);
       } catch (saveError) {
         try { await FileReferenceStorage.deleteIfUnreferenced(coverUri, BOOK_IMAGES_DIR); } catch { /* preserve uncertain files */ }
         throw saveError;
