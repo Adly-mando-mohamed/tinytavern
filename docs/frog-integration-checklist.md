@@ -100,3 +100,15 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - Never introduce a server, paid API, cloud AI, or Termux runtime.
 - Never remove existing Character Cards, private learning, messages, covers, images, or user data.
 - Do not implement future publisher/episode/version ideas in this integration scope.
+
+
+## Image/GIF presentation decision (2026-12-05)
+
+- A found image/GIF must appear directly inside a normal assistant message bubble, with the selected character's identity/avatar. Never show a raw URL, source link, search-result card, or “open link” UI to the user.
+- Remote media is display-only: load from an approved HTTPS URL; never download, cache intentionally, copy to gallery, or store it in app-owned media folders.
+- Do not put remote results in Message.attachments. That type is currently part of persistent transcript and attachment ownership/cleanup. Use a separate volatile assistant-media presentation state/component that is excluded from all message-save, edit, delete, learning, and correction flows.
+- Transient media disappears on reload, cancel, character switch, or chat clear. Existing user-picked attachments, saved character media, story covers, seed images, and legacy gallery assets remain unchanged.
+- Keep explicit “show me this image” requests separate from optional, infrequent non-explicit conversational accompaniment. Adult/romantic text alone never starts an image search.
+- GIF playback support on the actual Android renderer is a source-review/device-verification item; do not assume remote GIF animation works merely because a URI can be rendered.
+- A failed or unsafe media result leaves the normal text reply intact and shows no link as fallback.
+- Security gate remains: no automated image scraping/navigation implementation until the WebView bridge-origin and network-isolation design is demonstrably safe. This documentation update does not authorize build, tests, type checks, APK generation, or Actions.
