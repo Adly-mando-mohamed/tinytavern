@@ -376,6 +376,14 @@ export class ReplyFactoryService {
     ];
     const values = await AsyncStorage.multiGet(keys);
     const attachments: MessageAttachment[] = [];
+    const addAttachments = (value: unknown) => {
+      if (!Array.isArray(value)) return;
+      for (const item of value) {
+        if (item && typeof item === 'object' && typeof (item as { uri?: unknown }).uri === 'string') {
+          attachments.push(item as MessageAttachment);
+        }
+      }
+    };
 
     for (const [key, raw] of values) {
       if (!raw || key === this.PENDING_PREFIX + characterId ||
@@ -385,7 +393,7 @@ export class ReplyFactoryService {
         if (!Array.isArray(parsed)) throw new Error('بيانات ردود الشخصية غير صالحة؛ لم يتم حذفها.');
         for (const entry of parsed as FactoryEntry[]) {
           for (const reply of Array.isArray(entry?.replies) ? entry.replies : []) {
-            if (Array.isArray(reply?.attachments)) attachments.push(...reply.attachments);
+            addAttachments(reply?.attachments);
           }
         }
       } else if (key === mediaKey) {
@@ -393,12 +401,12 @@ export class ReplyFactoryService {
           throw new Error('تخصيصات صور الشخصية غير صالحة؛ لم يتم حذفها.');
         }
         for (const value of Object.values(parsed as Record<string, { attachments?: MessageAttachment[] }>)) {
-          if (Array.isArray(value?.attachments)) attachments.push(...value.attachments);
+          addAttachments(value?.attachments);
         }
       } else if (key === legacyKey) {
         if (!Array.isArray(parsed)) throw new Error('ذاكرة التعلم القديمة غير صالحة؛ لم يتم حذفها.');
         for (const reply of parsed as Array<{ attachments?: MessageAttachment[] }>) {
-          if (Array.isArray(reply?.attachments)) attachments.push(...reply.attachments);
+          addAttachments(reply?.attachments);
         }
       }
     }
