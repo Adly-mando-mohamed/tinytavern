@@ -33,13 +33,32 @@ Any future deletion implementation must:
 7. Keep cleanup failure separate from primary record deletion failure and report the resulting state accurately.
 8. Preserve legacy data until a retention policy is explicitly implemented; do not silently cascade-delete transcripts or learned knowledge.
 
+## Implemented conservative deletion guard
+
+The integration branch now uses src/services/entityDeletionStorage.ts to persist versioned, type-scoped deletion markers for character and book IDs.
+
+- Character and book reads filter IDs with deletion markers, so a process interruption after the marker is written cannot make the entity reappear in normal lists.
+- The marker is written before the primary list is updated. If the list write fails, the marker remains authoritative and subsequent reads still hide the entity; the operation may report an error, but it does not expose the deleted entity again.
+- Book list writes also filter marked IDs, preventing a stale full-list write from restoring a deleted book.
+- Per-entity chat-history writes check both character and book markers while holding the shared reference lock, preventing delayed chat saves from recreating history after deletion.
+- Private transcripts, learned replies, reply-factory data, and learning attachments are deliberately retained. They are not cascaded or physically deleted. This preserves recoverability but currently leaves private records orphaned after deletion.
+- Avatar/cover cleanup remains reference-aware and occurs only after the primary deletion path. Shared files remain protected by the existing reference scan and lock.
+- Markers are intentionally retained. IDs are generated uniquely; no marker compaction or ID reuse is implemented.
+
+## Remaining limits
+
+- The marker guards cover the character/book primary stores and the shared chat-history save path. They do not yet provide a complete lifecycle guard for every private reply-factory mutation or every stale screen action. Those writes can at worst leave orphaned private data under the deleted ID; they must not be treated as cleanup or data erasure.
+- clearAllCharacters is a debug/maintenance path and is not converted into per-ID tombstoning by this change.
+- No transactional guarantee is claimed for AsyncStorage. The marker is a durable logical deletion barrier, not a multi-key database transaction.
+- Physical deletion of private history/learning data remains a separate opt-in retention decision and is not implemented.
+
 ## Current decision
 
-Do not integrate the private branch's character-deletion sequence or its complete story-coupled book-storage service. Keep the existing conservative deletion behavior for now and leave associated private records intact. Implementing a retry-safe cleanup transaction requires a separate focused code change and corresponding failure-path coverage.
+Do not integrate the private branch's character-deletion sequence or its complete story-coupled book-storage service. The conservative marker-based logical deletion guard is implemented; associated private records remain untouched until a separately designed retention/recovery workflow is approved.
 
 ## Verification status
 
 - Static source review: completed for the current integration and private-review deletion paths.
-- Code changes to deletion services: none.
+- Code changes: marker service, character/book filtering, book stale-list filtering, and chat-history save guard.
 - Build/tests/device checks: not run.
 - GitHub Actions: not triggered.
