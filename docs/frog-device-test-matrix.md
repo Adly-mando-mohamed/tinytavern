@@ -6,12 +6,12 @@ Current integration scope: preserve Frog's local conversation, learning, story, 
 
 ## Runtime contract
 
-- Ordinary character chat uses the built-in reply, conversation-question, teaching-question, and shared conversation-library systems. It must not call OpenAI, OpenRouter, Ollama, or a local language-model endpoint.
+- Ordinary character chat uses the built-in reply, conversation-question, teaching-question, and shared conversation-library systems. Its source contains no model-provider connection path.
 - New stories are created from a local starting image plus a short intention. Saving starts preparation automatically; BookChat opens only after a locally composed opening scene is saved.
 - Story research uses a visible WebView on an HTTPS host allowlist. It reviews a safe search-ranked candidate, extracts only bounded transient hints, and falls back locally on empty results, errors, or the 20-second limit. It must not call a search API or send the full user intention or image to a service.
 - BookChat story continuation uses the deterministic local story engine. Per-story history and continuity remain isolated; imported legacy books keep their `first_page` behavior.
 - Provider credentials, model endpoints, image-generator configuration, and Termux model-control integration are removed from app settings and source. Existing app preferences are migrated while preserving the selected character and book.
-- Remote image generation and its active navigation paths have been removed. Existing saved illustrations remain viewable; Gallery is local-only and book covers use local image selection.
+- Image-generation workflows are not part of Frog. Existing saved illustrations remain viewable; Gallery is local-only and book covers use local image selection.
 - Remote character-card browsing is removed. Local Character Card PNG import/export remains supported.
 - The old ImageGeneration screen/modal/service were removed; StoryPreparation is a new route.
 
