@@ -93,7 +93,8 @@ export const buildConversationSearchUrl = (query: string): string | null => {
  */
 export const resolveConversationSearchResultUrl = (value: string): string => {
   const parsed = parseSafePublicHttpsUrl(value);
-  if (!parsed || parsed.hostname.toLowerCase() !== CONVERSATION_SEARCH_HOST) return value;
+  const redirectHost = parsed?.hostname.toLowerCase();
+  if (!parsed || !['html.duckduckgo.com', 'duckduckgo.com', 'www.duckduckgo.com'].includes(redirectHost || '')) return value;
 
   const destination = parsed.searchParams.get('uddg');
   if (!destination) return value;
