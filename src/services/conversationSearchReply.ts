@@ -60,7 +60,6 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
   const hostname = clean(input.hostname, 120);
   const excerpt = clean(input.excerpt, 900);
   const question = clean(input.userMessage, 240);
-  const character = clean(input.characterName, 60) || (input.botGender === 'female' ? 'أنا' : 'أنا');
   const source = hostname ? `\\n\\nالمصدر: ${hostname}` : '';
   const reference = excerpt
     ? `راجعت صفحة "${title || 'المرجع'}"، ودي الخلاصة اللي قدرت أستخرجها: ${excerpt}`
