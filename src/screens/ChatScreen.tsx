@@ -395,7 +395,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
     await appendConversationSearchMessage(
       requestId,
       characterId,
-      response + (match && sourceHostname ? `\\n\\nالمصدر: ${sourceHostname}` : '')
+      response + (match && sourceHostname ? `\n\nالمصدر: ${sourceHostname}` : '')
     );
   };
 
