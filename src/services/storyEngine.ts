@@ -175,8 +175,11 @@ export class StoryEngineService {
     const action = choiceResponses[choice][stableIndex(seed + ':choice', choiceResponses[choice].length)];
     const character = characterBeats[tone][stableIndex(seed + ':character', characterBeats[tone].length)];
     const next = nextBeats[tone][stableIndex(seed + ':next', nextBeats[tone].length)];
+    const previousChoice = safeHint(previousState?.lastChoice, 80);
     const continuity = previousState?.unresolvedHook
-      ? 'أثر اللحظة اللي فاتت لسه موجود، والتفصيلة اللي اتفتحت قبل كده بدأت تغيّر شكل الموقف.'
+      ? previousChoice
+        ? `اختيارك السابق («${previousChoice}») لسه مأثر على الموقف، والتفصيلة اللي اتفتحت قبل كده بدأت تغيّر شكله.`
+        : 'أثر اللحظة اللي فاتت لسه موجود، والتفصيلة اللي اتفتحت قبل كده بدأت تغيّر شكل الموقف.'
       : '';
     const message: Message = {
       id: `story_scene_${book.id}_${(previousState?.sceneNumber || 1) + 1}_${Date.now()}`,
