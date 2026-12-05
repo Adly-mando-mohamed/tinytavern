@@ -61,7 +61,7 @@ export class ImageStorageService {
         return imageData;
       } catch (error) {
         if (createdFilePath) {
-          try { await FileSystem.deleteAsync(createdFilePath, { idempotent: true }); } catch { /* best-effort rollback */ }
+          try { await FileReferenceStorage.deleteIfUnreferenced(createdFilePath, this.IMAGES_DIR); } catch { /* preserve uncertain files */ }
         }
         console.error('Error saving image:', error);
         throw new Error('Failed to save image');
