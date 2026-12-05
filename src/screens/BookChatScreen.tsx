@@ -50,8 +50,23 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const bookLoadRequestRef = useRef(0);
   const storyInProgressRef = useRef(false);
 
+  const selectionLoadRequestRef = useRef(0);
+
   useEffect(() => {
-    loadSettings();
+    const requestId = ++selectionLoadRequestRef.current;
+    // Clear the previous book immediately so its messages cannot remain
+    // actionable while a different route parameter is being resolved.
+    setSelectedBook(null);
+    setMessages([]);
+    setCurrentPage(1);
+    setLoading(false);
+    loadSettings(requestId);
+    return () => {
+      selectionLoadRequestRef.current += 1;
+    };
+  }, [route?.params?.bookId]);
+
+  useEffect(() => {
     loadUserProfile();
   }, []);
 
@@ -122,15 +137,22 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const loadSettings = async () => {
+  const loadSettings = async (requestId: number) => {
     try {
       const savedSettings = await StorageService.getSettings();
+      if (requestId !== selectionLoadRequestRef.current) return;
+
       const requestedBookId = route?.params?.bookId || savedSettings?.selectedBook;
       let book = requestedBookId ? await BookStorageService.getBookById(requestedBookId) : null;
+      if (requestId !== selectionLoadRequestRef.current) return;
+
       if (!book) {
         const allBooks = await BookStorageService.getAllBooks();
+        if (requestId !== selectionLoadRequestRef.current) return;
         book = allBooks[0] || null;
       }
+      if (requestId !== selectionLoadRequestRef.current) return;
+
       if (!book) {
         setSelectedBook(null);
         return;
@@ -139,12 +161,15 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
         navigation.replace('BookDetail', { bookId: book.id });
         return;
       }
+
       setSelectedBook(book);
       if (savedSettings && savedSettings.selectedBook !== book.id) {
         await StorageService.saveSettings({ ...savedSettings, selectedBook: book.id });
       }
     } catch (error) {
-      console.error('Error loading selected book:', error);
+      if (requestId === selectionLoadRequestRef.current) {
+        console.error('Error loading selected book:', error);
+      }
     }
   };
 
