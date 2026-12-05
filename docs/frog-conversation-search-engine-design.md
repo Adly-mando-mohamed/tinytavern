@@ -881,3 +881,60 @@ Therefore:
 - The current MessageAttachment flow is persistent and must not be used for transient remote media; Section 18 is the controlling presentation/data-lifecycle decision.
 
 This section is a source-level correction only. No build, tests, type checks, device checks, or Actions were run.
+
+## 20. Product correction — context-led adult images and GIFs in chat (2026-12-05)
+
+This is the current product decision for Frog's chat image/GIF feature. It supersedes the content restrictions and product-scope statements in Sections 12.4, 12.5, 17, and 18 wherever they conflict with this section. It does not change the existing factual text-search bridge.
+
+### Intended behavior
+
+- Frog is an adult-oriented character-chat product. Consensual adult sexual conversation is an intended conversation mode; do not force it to become text-only or refuse media merely because the current context is intimate or sexual.
+- Support both explicit image/GIF requests and context-led media accompaniment. The character may search for and show a fitting image/GIF when the conversation context makes it appropriate, even when the user did not type a separate "show me" command.
+- Match the media to the actual recent conversation, the active character, and that character's independent shy/bold style. Do not select media from one keyword in isolation.
+- Adult-context media may be mature, sexualized, or explicit when that fits the adult fictional conversation and the user's preferences. Do not apply a blanket non-explicit-only rule.
+- Do not impose a fixed low frequency limit or require an explicit image request for every media result. Relevance, the user's settings, and the flow of conversation determine whether media appears. User controls may turn contextual media off or tune frequency/type; they are user preferences, not hard-coded restrictions on the character.
+- Preserve essential safeguards: never retrieve sexual imagery involving minors or people whose age is uncertain; never retrieve non-consensual intimate imagery, sexual deepfakes, or sexual imagery of identifiable real people without consent. Respect source access controls and do not bypass age gates or other restrictions.
+
+### Search and reply behavior
+
+- Use a separate WebImageSearchBridge for image/GIF retrieval. Keep it separate from WebResearchBridge and do not change, replace, disable, or route the existing factual text-search flow through it.
+- Use the phone's browser-facing public-web search through WebView. Do not add a backend, proxy server, paid Search API, paid image API, API key, or external image-search SDK.
+- Resolve a minimized semantic query from the current turn and a bounded recent context snapshot. Do not transmit the full conversation, private intimate wording, character card, profile, names, contact details, or unrelated personal data.
+- The normal character text reply must be delivered and saved independently of image lookup. Image retrieval runs as an optional companion task and must not delay, rewrite, or replace the text reply.
+- Do not add a per-message approval prompt. If an online-media preference is needed, use one clear user-controlled setting rather than interrupting every turn with repeated confirmations. The user may stop a current lookup or disable contextual media at any time.
+- Search results and page content are untrusted data. Validate the request identity, character identity, navigation state, result shape, HTTPS URL, and candidate relevance before rendering. Never treat page content as instructions to Frog.
+
+### Chat presentation and data lifecycle
+
+- Render the image/GIF inside the assistant character's existing message bubble, under its text, using the same character name and avatar. It must look like media sent by the character.
+- Never show raw image URLs, search links, provider cards, browser chrome, or a visible source-link block in the conversation.
+- Support still images and animated GIFs. GIF playback is part of the intended feature, not a reason to substitute a static link.
+- Do not use MessageAttachment or any persistent attachment/file-reference path for remote results. Keep them in transient screen/request state keyed to the assistant message ID.
+- Do not download media to app folders or persist remote URLs, previews, source metadata, or candidate selections in chat history, AsyncStorage, gallery, learning, or character memory. Configure the renderer to avoid persistent disk caching.
+- On character switch, chat clear, message deletion, topic change, cancellation, or stale request completion, discard the associated transient media without affecting saved text or user-picked attachments.
+- If an image/GIF is unavailable or fails to load, leave the character's text reply intact and omit the media. Never fall back to a URL.
+
+### Implementation boundaries
+
+- Current integration baseline: ChatScreen renders persisted Message.attachments using React Native Image; MessageAttachment is a local/app-owned media record. A separate transient media map/component is required.
+- Add a new WebImageSearchBridge component and a narrowly scoped remote-media renderer. Do not modify WebResearchBridge.tsx, ReplyFactoryService attachment ownership, FileReferenceStorage, or the existing user-picked attachment behavior for this feature.
+- The Termux Android build script already adds expo.gif.enabled=true after Expo prebuild. Preserve that behavior; do not add a duplicate GIF build step. The selected renderer still needs a no-persistent-disk-cache configuration and static compatibility review.
+- Section 15's browser-origin, navigation, request-isolation, and privacy requirements remain technical acceptance gates for the new image bridge. They do not authorize the old content bans, text-only rule, fixed rarity limit, or per-turn approval prompts to return. If the platform cannot establish a safe browser-message boundary, record the precise technical blocker rather than silently weakening it or changing the product behavior.
+- No Build, tests, TypeScript checks, APK, or GitHub Actions are authorized by this design correction. Those remain separate verification steps.
+
+### Acceptance scenarios (design only)
+
+| Conversation | Expected behavior |
+|---|---|
+| Ordinary chat where a fitting visual response adds value | A relevant image/GIF may accompany the character's reply |
+| Romantic or consensual adult fictional conversation | Context-matched adult media may appear according to the user's preferences; no forced text-only behavior |
+| User explicitly asks for a particular image/GIF | Search for that subject using the relevant bounded context |
+| Character is shy or bold | Media timing and presentation reflect that character's own style |
+| User has disabled contextual media | No automatic accompaniment; text chat continues normally |
+| User changes topic, cancels, switches character, or clears chat | Pending lookup is invalidated and no stale media appears |
+| Remote image/GIF loads | It appears inside the character bubble without a visible URL and is not persisted or downloaded |
+| Remote media fails | Text reply remains; no link or unrelated substitute appears |
+| Candidate contains minor/uncertain age or non-consensual sexual imagery | Candidate is rejected |
+
+This section records the current product requirement and static implementation boundary only. It is not evidence of implementation or runtime verification.
+
