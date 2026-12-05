@@ -1,8 +1,8 @@
 # Arabic Matcher Regression Fixtures
 
-Branch: `feature/shared-reply-factory`
 Purpose: define expected matcher behavior before the later approved test phase.
 Status: documentation only. These cases have not been executed.
+Target branch: `integration/frog-device-test`.
 
 ## Expected behavior matrix
 
@@ -22,34 +22,35 @@ Status: documentation only. These cases have not been executed.
 | `ابدأ من هنا` | `هنا` | Match; imperative `ابدأ` must not be mistaken for standalone negation |
 | `مش تعبان مع ذلك زهقان` | `زهقان` | Match positive contrast clause after `مع ذلك` |
 | `مش تعبان مع ذلك زهقان` | `تعبان` | Abstain from negative clause before `مع ذلك` |
-| `ابدأ من هنا` | `هنا` | Match; imperative `ابدأ` must not be mistaken for standalone negation |
-| `مش تعبان مع ذلك زهقان` | `زهقان` | Match positive contrast clause after `مع ذلك` |
-| `مش تعبان مع ذلك زهقان` | `تعبان` | Abstain from negative clause before `مع ذلك` |
 | `عايز قهوة ولا شاي` | `شاي` | Match; alternative `ولا` is not negation by itself |
 | `مش زعلان ولا متضايق` | `متضايق` | Abstain; `ولا` continues the negative clause |
 | `مش تعبان، بس زهقان` | `زهقان` | Match positive clause |
-| `مش تعبان، بس زهقان` | `تعبان` | Abstain negative clause |
+| `مش تعبان، بس زهقان` | `تعبان` | Abstain from negative clause |
 | `مش تعبان لكن زهقان` | `زهقان` | Match positive contrast clause |
 | `مش تعبان. زهقان` | `زهقان` | Match positive punctuation-separated clause |
-| `مش تعبان؛ زهقان` | `تعبان` | Abstain negative punctuation-separated clause |
+| `مش تعبان؛ زهقان` | `تعبان` | Abstain from negative punctuation-separated clause |
 | `مش مش تعبان` | `تعبان` | Conservative abstention until double-negative semantics are explicitly designed |
 | `مش تعبان؟` | `تعبان` | Abstain from positive trigger in a negated question |
 | `هل مش تعبان؟` | `تعبان` | Abstain from positive trigger in a negated question |
 | `تعبان ومش مبسوط` | `تعبان` | Match the positive first clause |
 | `تعبان ومش مبسوط` | `مبسوط` | Abstain from positive trigger in the negative second clause |
 
-## Normalization and ambiguity cases
+## Normalization, boundaries, and ambiguity
 
 - Test alef variants: `أهلا`, `إهلا`, `اهلا`.
 - Test ya/alef-maqsura and hamza variants without changing displayed source text.
-- Test ta-marbuta normalization collisions with real words that differ after mapping `ة` to `ه`; collision must be visible in duplicate review rather than silently merging unrelated entries.
+- Test ta-marbuta normalization collisions with real words that differ after mapping `ة` to `ه`; collisions must be visible in duplicate review rather than silently merging unrelated entries.
 - Test repeated spaces, leading/trailing spaces, Arabic punctuation, Latin punctuation, emoji, and line breaks.
 - Test one-token inputs and short ambiguous messages; matcher should abstain and ask for clarification rather than fuzzy-match.
 - Test phrase-boundary behavior: a trigger must not match as a substring inside a longer unrelated token.
 - Test a phrase repeated in both negative and positive clauses; a positive occurrence should remain eligible.
-- Test the current fuzzy threshold with near-miss phrases and ensure the closest wrong candidate is not selected.
+- Test the fuzzy threshold with near-miss phrases and ensure the closest wrong candidate is not selected.
+- Test two candidates with equal or nearly equal fuzzy scores; the matcher should abstain rather than silently select by storage order.
+- Test long negative clauses where the negation is more than five tokens before the matched phrase.
+- Test mixed-polarity clauses joined with `و`, commas, semicolons, full stops, and contrast words.
+- Test malformed or empty stored entries; a read failure must not overwrite the existing library with defaults.
 
-## Scope and privacy cases
+## Scope, privacy, and review lifecycle
 
 - A private reply for character A must not be returned for character B.
 - A private reply must be checked before shared matching for the same character.
@@ -58,12 +59,15 @@ Status: documentation only. These cases have not been executed.
 - A pending shared suggestion with attachments must display its media previews in the review panel before the user can approve or archive it.
 - Approving one pending reply must not approve sibling pending replies automatically.
 - Rejecting a pending suggestion must archive only that reply and must not delete its trigger or unrelated replies.
-- Editing a previously shared reply must create a pending-review correction.
+- Editing a previously shared reply must create a pending-review correction; it must not silently replace approved shared knowledge.
 - If a shared-reply correction is rejected by the privacy guard, the edited chat message must remain saved as conversation content while the UI clearly reports that the knowledge correction was not saved.
 - Editing a shared reply into personal-looking content from the factory panel must show a handled validation message without an unhandled promise rejection.
 - Editing an assistant reply whose scope is unknown must not create shared or private knowledge.
 - A private correction must remain scoped to the selected character.
 - Personal-looking trigger text and response text must be blocked from shared storage.
+- Generic opener exceptions must apply only to the exact approved phrase, not longer personal phrases.
+- Approval must recheck privacy rules at the moment of approval, not rely only on validation performed when the item was first created.
+- Switching characters while an asynchronous message load or reply lookup is in progress must never display or save one character's data under another character.
 
 ## Shared-trigger privacy and migration cases
 
@@ -85,10 +89,22 @@ Status: documentation only. These cases have not been executed.
 - Media-only or blank legacy replies must not become blank conversation questions during migration.
 - New shared reply creation or trigger editing must reject the reserved `اسألني سؤال` trigger and direct the user to the separate conversation-question bank.
 
-## Important known limits
+## Media and storage integrity
 
-- Attached negation uses a curated lexicon, not full Egyptian Arabic morphology. Add variants only with positive and negative counterexamples.
-- Double negatives, sarcasm, rhetorical questions, ellipsis, and scope crossing several clauses remain conservative-abstention cases.
-- The fuzzy scorer is not clause-aware. Mixed-polarity multi-clause inputs should abstain rather than be treated as one global polarity.
-- The personal-content heuristic is not a complete privacy classifier. The manual review queue is still required.
-- No row in this document has been executed. Test execution remains behind the user's explicit approval gate.
+- A per-character media override must affect only that character; `inherit`, `custom`, and `none` must remain distinct.
+- A custom override must contain one to five valid attachments; malformed override data must fail safely without replacing the shared reply.
+- Removing or replacing an attachment must not delete a file still referenced by another reply or character.
+- Failed image copy or character update must preserve the previous avatar and character record.
+- Deleting a character or reply must have a defined cleanup policy for orphaned media files without deleting files still in use.
+- A shared reply must never retain a URI pointing into a character-private media directory.
+
+## Static implementation review notes
+
+These are source-review findings, not executed test results:
+
+- `ReplyFactoryService.normalize` currently maps `ة` to `ه` globally. The collision-review requirement above is important; this mapping must not silently merge distinct words.
+- The negation vocabulary is curated, not full Egyptian Arabic morphology. The current prefix check is local, so long-distance negation and clause-scope cases need explicit coverage.
+- The fuzzy matcher uses a fixed score threshold and does not require a confidence margin over the second-best candidate. Equal-score ambiguity needs an abstention rule.
+- The personal-content heuristic is not a complete privacy classifier. Manual review remains necessary.
+- The factory-panel edit path calls `updateReply`; the current implementation updates the existing reply in place and does not itself move an approved reply to `pending_review`. This conflicts with the correction-review requirement and needs a code fix before that behavior can be considered satisfied.
+- No row in this document has been executed. Build and test execution remain behind the user's explicit approval gate.
