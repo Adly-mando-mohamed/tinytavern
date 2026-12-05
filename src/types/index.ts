@@ -237,20 +237,6 @@ export interface StoredBook {
 // Image Generation Interfaces
 export type ImageOrientation = 'vertical' | 'horizontal';
 
-export interface ImageGenerationRequest {
-  prompt: string;
-  width: number;
-  height: number;
-  steps?: number;
-  cfg_scale?: number;
-  sampler_index?: string;
-  restore_faces?: boolean;
-}
-
-export interface ImageGenerationResponse {
-  images: string[];
-}
-
 export interface GeneratedImage {
   id: string;
   filename: string;
