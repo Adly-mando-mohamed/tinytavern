@@ -3,7 +3,6 @@ import { ConversationSupportCategory } from './conversationSupportIntent';
 export interface ConversationSearchReplyInput {
   userMessage: string;
   recentMessages: Array<{ role: 'user' | 'assistant'; content: string }>;
-  characterName: string;
   style: 'shy' | 'bold';
   botGender: 'female' | 'male';
   title: string;
