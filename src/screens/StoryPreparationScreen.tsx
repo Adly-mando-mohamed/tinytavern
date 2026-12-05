@@ -131,16 +131,33 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         if (!loaded?.story) throw new Error('بيانات القصة الجديدة مش موجودة.');
         const attemptId = `attempt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         attemptIdRef.current = attemptId;
-        const updated = await BookStorageService.updateBook(bookId, {
-          story: {
+        const updated = await BookStorageService.beginStoryPreparationAttempt(
+          bookId,
+          loaded.story.attemptId,
+          {
             ...loaded.story,
             status: 'researching',
             attemptId,
             startedAt: new Date().toISOString(),
             lastErrorCode: undefined,
-          },
-        });
-        if (!active) return;
+          }
+        );
+        if (!updated) throw new Error('محاولة تجهيز أحدث بدأت بالفعل؛ افتح حالة القصة الحالية.');
+        // The screen may have been left while the atomic claim was queued.
+        // Retire the attempt after it commits so it cannot remain researching.
+        if (!active) {
+          await BookStorageService.updateStoryPreparationForAttempt(
+            bookId,
+            attemptId,
+            {
+              ...updated.story!,
+              status: 'needs_help',
+              attemptId: `abandoned_${Date.now()}`,
+              lastErrorCode: 'NAVIGATION_CANCELED',
+            }
+          );
+          return;
+        }
         setBook(updated);
         const query = StoryResearchService.buildQuery(updated.story!.intention);
         setSearchUrl(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
