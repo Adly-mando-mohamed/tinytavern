@@ -105,24 +105,8 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const showImageSourceChoice = () => {
-    Alert.alert(
-      'Choose Image Source',
-      'How would you like to add an avatar for this character?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Generate Image',
-           const showImageSourceChoice = () => {
-    void pickAvatarFromGallery();
-  };
-
-;
-      }
-
+  const pickAvatarFromGallery = async () => {
+    try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -139,6 +123,10 @@ export const CharacterEditScreen: React.FC<Props> = ({ navigation, route }) => {
       console.error('Error picking avatar:', error);
       Alert.alert('Error', 'Failed to pick avatar');
     }
+  };
+
+  const showImageSourceChoice = () => {
+    void pickAvatarFromGallery();
   };
 
   const saveCharacter = async () => {
