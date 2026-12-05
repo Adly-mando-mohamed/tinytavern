@@ -24,36 +24,31 @@ import {
 import { StorageService } from '../utils/storage';
 import { BookStorageService } from '../services/bookStorage';
 import { replaceBookVariables } from '../utils/variableReplacement';
-import { Message, AppSettings, StoredBook } from '../types';
+import { Message, StoredBook } from '../types';
 import { BookColors, BookTypography } from '../styles/theme';
-import { IllustrationGenerationModal } from '../components/IllustrationGenerationModal';
 import { ImageStorageService } from '../services/imageStorage';
-import ImageGenerationService from '../services/imageGeneration';
+import { StoryEngineService } from '../services/storyEngine';
+import { StoryPreparationService } from '../services/storyPreparation';
 
 interface Props {
   navigation: any;
+  route?: { params?: { bookId?: string } };
 }
 
-export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
+export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
-  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [selectedBook, setSelectedBook] = useState<StoredBook | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [messageMenuVisible, setMessageMenuVisible] = useState<string | null>(null);
   const [editingMessage, setEditingMessage] = useState<{ id: string; content: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [illustrationModalVisible, setIllustrationModalVisible] = useState(false);
-  const [currentMessageForIllustration, setCurrentMessageForIllustration] = useState<string | null>(null);
   const [illustrationMenuVisible, setIllustrationMenuVisible] = useState<string | null>(null);
-  const [regenerateModalVisible, setRegenerateModalVisible] = useState(false);
-  const [regenerateImageUri, setRegenerateImageUri] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const bookLoadRequestRef = useRef(0);
   const storyInProgressRef = useRef(false);
-  const illustrationContextRef = useRef<{ bookId: string | undefined; requestId: number } | null>(null);
 
   useEffect(() => {
     loadSettings();
@@ -64,11 +59,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   useEffect(() => {
     const requestId = ++bookLoadRequestRef.current;
     setLoading(false);
-    illustrationContextRef.current = null;
-    setIllustrationModalVisible(false);
-    setRegenerateModalVisible(false);
-    setCurrentMessageForIllustration(null);
-    setRegenerateImageUri(null);
     if (selectedBook) {
       loadMessagesWithFirstPage(selectedBook, requestId);
     } else {
@@ -87,22 +77,34 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
       fallbackMessages = savedMessages;
       if (requestId !== bookLoadRequestRef.current) return;
 
-      // If no saved messages and the selected book has a first page, persist it once.
-      if (savedMessages.length === 0 && book.card.data.first_page) {
-        const firstPageMessage: Message = {
-          id: 'first_page',
-          role: 'assistant',
-          content: book.card.data.first_page,
-          timestamp: new Date(),
-        };
-        await StorageService.saveMessages([firstPageMessage], book.id);
-        if (requestId !== bookLoadRequestRef.current) return;
-        setMessages([firstPageMessage]);
-        setCurrentPage(1);
-      } else {
-        setMessages(savedMessages);
-        setCurrentPage(savedMessages.length > 0 ? Math.ceil(savedMessages.length / 2) : 1);
+      if (savedMessages.length === 0) {
+        if (book.story?.status === 'ready') {
+          const openingMessage = StoryPreparationService.getOpeningMessage(book);
+          if (openingMessage) {
+            await StorageService.saveMessages([openingMessage], book.id);
+            if (requestId !== bookLoadRequestRef.current) return;
+            setMessages([openingMessage]);
+            setCurrentPage(1);
+            return;
+          }
+        }
+        if (!book.story && book.card.data.first_page) {
+          const firstPageMessage: Message = {
+            id: 'first_page',
+            role: 'assistant',
+            content: book.card.data.first_page,
+            timestamp: new Date(),
+          };
+          await StorageService.saveMessages([firstPageMessage], book.id);
+          if (requestId !== bookLoadRequestRef.current) return;
+          setMessages([firstPageMessage]);
+          setCurrentPage(1);
+          return;
+        }
       }
+
+      setMessages(savedMessages);
+      setCurrentPage(savedMessages.length > 0 ? Math.ceil(savedMessages.length / 2) : 1);
     } catch (error) {
       console.error('Error loading messages with first page:', error);
       if (requestId === bookLoadRequestRef.current) setMessages(fallbackMessages);
@@ -121,34 +123,26 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
   const loadSettings = async () => {
     try {
       const savedSettings = await StorageService.getSettings();
-      if (!savedSettings) {
-        Alert.alert(
-          'Settings Required',
-          'Please configure your API key and model first.',
-          [{ text: 'OK', onPress: () => navigation.navigate('Settings') }]
-        );
+      const requestedBookId = route?.params?.bookId || savedSettings?.selectedBook;
+      let book = requestedBookId ? await BookStorageService.getBookById(requestedBookId) : null;
+      if (!book) {
+        const allBooks = await BookStorageService.getAllBooks();
+        book = allBooks[0] || null;
+      }
+      if (!book) {
+        setSelectedBook(null);
         return;
       }
-      setSettings(savedSettings);
-      
-      // Load selected book if any
-      if (savedSettings.selectedBook) {
-        const book = await BookStorageService.getBookById(savedSettings.selectedBook);
-        setSelectedBook(book);
-      } else {
-        // If no book is selected, try to select the first available book
-        const allBooks = await BookStorageService.getAllBooks();
-        if (allBooks.length > 0) {
-          setSelectedBook(allBooks[0]);
-          // Update settings to remember this selection
-          await StorageService.saveSettings({
-            ...savedSettings,
-            selectedBook: allBooks[0].id,
-          });
-        }
+      if (book.story && book.story.status !== 'ready') {
+        navigation.replace('BookDetail', { bookId: book.id });
+        return;
+      }
+      setSelectedBook(book);
+      if (savedSettings && savedSettings.selectedBook !== book.id) {
+        await StorageService.saveSettings({ ...savedSettings, selectedBook: book.id });
       }
     } catch (error) {
-      console.error('Error loading settings:', error);
+      console.error('Error loading selected book:', error);
     }
   };
 
@@ -161,13 +155,43 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  // Story continuation is intentionally paused in the current Frog build.
-  // Book screens, saved chapters, reading history, and illustration tools remain available.
   const continueStory = async () => {
-    Alert.alert(
-      'Story development is paused',
-      'Your books and saved story progress are still available. Interactive story continuation will return in a later Frog update.'
-    );
+    const choice = inputText.trim();
+    const bookAtStart = selectedBook;
+    const bookId = bookAtStart?.id;
+    const requestId = bookLoadRequestRef.current;
+    if (!choice || !bookAtStart || loading || storyInProgressRef.current) return;
+    if (bookAtStart.story && bookAtStart.story.status !== 'ready') {
+      Alert.alert('القصة لسه بتتجهز', 'ارجع لتفاصيل القصة علشان تتابع حالة التجهيز.');
+      return;
+    }
+
+    storyInProgressRef.current = true;
+    setLoading(true);
+    const userMessage: Message = {
+      id: `story_choice_${Date.now()}`,
+      role: 'user',
+      content: choice,
+      timestamp: new Date(),
+    };
+    try {
+      const result = StoryEngineService.continueStory(bookAtStart, bookAtStart.storyState, choice);
+      const updatedMessages = [...messages, userMessage, result.message];
+      await saveMessages(updatedMessages, bookId);
+      if (bookAtStart.story) {
+        await BookStorageService.updateBook(bookAtStart.id, { storyState: result.state });
+      }
+      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
+        setMessages(updatedMessages);
+        setInputText('');
+        setCurrentPage(Math.ceil(updatedMessages.length / 2) || 1);
+      }
+    } catch (error) {
+      Alert.alert('تعذر متابعة القصة', error instanceof Error ? error.message : 'المشهد الجديد ما اتحفظش.');
+    } finally {
+      storyInProgressRef.current = false;
+      setLoading(false);
+    }
   };
 
   const clearStory = async () => {
@@ -393,13 +417,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
                   >
                     <Menu.Item
                       onPress={() => {
-                        if (part.messageId && part.uri) regenerateIllustration(part.messageId, part.uri);
-                      }}
-                      title="Regenerate"
-                      leadingIcon="refresh"
-                    />
-                    <Menu.Item
-                      onPress={() => {
                         if (part.messageId && part.uri) deleteIllustration(part.messageId, part.uri);
                       }}
                       title="Delete"
@@ -414,84 +431,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         })}
       </View>
     );
-  };
-
-  const openIllustrationModal = async (messageId: string) => {
-    try {
-      const isConfigured = await ImageGenerationService.isConfigured();
-      
-      if (!isConfigured) {
-        Alert.alert(
-          'Image Generator Not Configured',
-          'To use AI illustration generation, please configure your image generator service in Settings.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Configure', onPress: () => navigation.navigate('Settings') }
-          ]
-        );
-        return;
-      }
-      
-      illustrationContextRef.current = {
-        bookId: selectedBook?.id,
-        requestId: bookLoadRequestRef.current,
-      };
-      setCurrentMessageForIllustration(messageId);
-      setIllustrationModalVisible(true);
-    } catch (error) {
-      console.error('Error checking image generator configuration:', error);
-      Alert.alert(
-        'Configuration Error',
-        'Unable to check image generator configuration. Please try again.',
-        [{ text: 'OK' }]
-      );
-    }
-  };
-
-  const closeIllustrationModal = () => {
-    setIllustrationModalVisible(false);
-    setCurrentMessageForIllustration(null);
-    illustrationContextRef.current = null;
-  };
-
-  const handleIllustrationGenerated = async (base64Image: string) => {
-    const messageId = currentMessageForIllustration;
-    const context = illustrationContextRef.current;
-    if (!messageId || !context) return;
-    const { bookId, requestId } = context;
-    if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-    const messageSnapshot = messages;
-    let savedImageUri: string | null = null;
-
-    try {
-      const savedImage = await ImageStorageService.saveImage(
-        base64Image,
-        'Story illustration',
-        'horizontal'
-      );
-      savedImageUri = savedImage.uri;
-
-      const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
-      if (!targetMessage) {
-        await ImageStorageService.deleteImageByUri(savedImage.uri);
-        return;
-      }
-      const imageMarkdown = `\n\n![Story Illustration](${savedImage.uri})`;
-      const updatedMessages = messageSnapshot.map(msg =>
-        msg.id === messageId ? { ...msg, content: msg.content + imageMarkdown } : msg
-      );
-
-      await saveMessages(updatedMessages, bookId);
-      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
-        setMessages(updatedMessages);
-      }
-    } catch (error) {
-      if (savedImageUri) {
-        try { await ImageStorageService.deleteImageByUri(savedImageUri); } catch { /* best-effort orphan cleanup */ }
-      }
-      console.error('Error adding illustration to message:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to add illustration to story');
-    }
   };
 
   const deleteIllustration = async (messageId: string, imageUri: string) => {
@@ -543,71 +482,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
         },
       ]
     );
-  };
-
-  const regenerateIllustration = (messageId: string, imageUri: string) => {
-    illustrationContextRef.current = {
-      bookId: selectedBook?.id,
-      requestId: bookLoadRequestRef.current,
-    };
-    setCurrentMessageForIllustration(messageId);
-    setRegenerateImageUri(imageUri);
-    setRegenerateModalVisible(true);
-    setIllustrationMenuVisible(null);
-  };
-
-  const handleRegeneratedIllustration = async (base64Image: string) => {
-    if (!currentMessageForIllustration || !regenerateImageUri) return;
-    const context = illustrationContextRef.current;
-    if (!context) return;
-    const messageId = currentMessageForIllustration;
-    const oldImageUri = regenerateImageUri;
-    const { bookId, requestId } = context;
-    if (requestId !== bookLoadRequestRef.current || selectedBook?.id !== bookId) return;
-    const messageSnapshot = messages;
-    let newImageUri: string | null = null;
-
-    try {
-      const savedImage = await ImageStorageService.saveImage(
-        base64Image,
-        'Story illustration',
-        'horizontal'
-      );
-      newImageUri = savedImage.uri;
-
-      const targetMessage = messageSnapshot.find(msg => msg.id === messageId);
-      if (!targetMessage) {
-        await ImageStorageService.deleteImageByUri(savedImage.uri);
-        return;
-      }
-      const oldImageMarkdown = `![Story Illustration](${oldImageUri})`;
-      const newImageMarkdown = `![Story Illustration](${savedImage.uri})`;
-      const updatedMessages = messageSnapshot.map(msg =>
-        msg.id === messageId
-          ? { ...msg, content: msg.content.replace(oldImageMarkdown, newImageMarkdown) }
-          : msg
-      );
-
-      await saveMessages(updatedMessages, bookId);
-      if (requestId === bookLoadRequestRef.current && selectedBook?.id === bookId) {
-        setMessages(updatedMessages);
-      }
-
-      // Delete the old image file
-      try {
-        await ImageStorageService.deleteImageByUri(oldImageUri);
-      } catch (error) {
-        console.warn('Failed to delete old image file:', error);
-      }
-
-      setRegenerateImageUri(null);
-    } catch (error) {
-      if (newImageUri) {
-        try { await ImageStorageService.deleteImageByUri(newImageUri); } catch { /* best-effort orphan cleanup */ }
-      }
-      console.error('Error regenerating illustration:', error);
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to regenerate illustration');
-    }
   };
 
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
@@ -681,14 +555,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
                     }}
                     title="Edit"
                     leadingIcon="pencil"
-                  />
-                  <Menu.Item
-                    onPress={() => {
-                      setMessageMenuVisible(null);
-                      openIllustrationModal(item.id);
-                    }}
-                    title="Insert Illustration"
-                    leadingIcon="image-plus"
                   />
                   <Menu.Item
                     onPress={() => {
@@ -877,7 +743,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
             )}
             
             <Paragraph style={styles.modelInfo}>
-              Interactive story continuation is temporarily paused in this Frog version. Your saved book and reading progress are preserved.
+              اكتب ردّك أو اختيارك، والقصة هتكمل من نفس أحداثها المحفوظة.
             </Paragraph>
           </View>
         ) : (
@@ -902,14 +768,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
             style={styles.textInput}
             multiline
             onSubmitEditing={continueStory}
-            disabled={true}
-            placeholder="Story continuation is temporarily paused in this version..."
+            disabled={!selectedBook || loading || (!!selectedBook.story && selectedBook.story.status !== 'ready')}
+            placeholder="اكتب ردّك أو اختيارك…"
           />
           <IconButton
             icon={loading ? "loading" : "arrow-right"}
             mode="contained"
             onPress={continueStory}
-            disabled={true}
+            disabled={!inputText.trim() || !selectedBook || loading || (!!selectedBook.story && selectedBook.story.status !== 'ready')}
             style={styles.continueButton}
             iconColor="#fff"
             containerColor="#2196f3"
@@ -925,27 +791,6 @@ export const BookChatScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         )}
 
-        <IllustrationGenerationModal
-          visible={illustrationModalVisible}
-          onClose={closeIllustrationModal}
-          onImageGenerated={handleIllustrationGenerated}
-          messageContent={currentMessageForIllustration ? 
-            messages.find(msg => msg.id === currentMessageForIllustration)?.content : undefined}
-        />
-
-        {/* Regenerate Illustration Modal */}
-        <IllustrationGenerationModal
-          visible={regenerateModalVisible}
-          onClose={() => {
-            setRegenerateModalVisible(false);
-            setCurrentMessageForIllustration(null);
-            setRegenerateImageUri(null);
-            illustrationContextRef.current = null;
-          }}
-          onImageGenerated={handleRegeneratedIllustration}
-          messageContent={currentMessageForIllustration ? 
-            messages.find(msg => msg.id === currentMessageForIllustration)?.content : undefined}
-        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
