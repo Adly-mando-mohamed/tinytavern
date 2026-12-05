@@ -48,6 +48,7 @@ const focusRules = [
 ];
 
 const motifRules = [
+  { pattern: /romance|romantic|love|longing|relationship|حب|شوق|حنين|رومان/i, motif: 'مشاعر متبادلة تحتاج إلى وضوح', setting: 'مكان هادئ يجمع الشخصيات بعد غياب' },
   { pattern: /rain|مطر|شتاء/i, motif: 'مطر ولقاء غير متوقع', setting: 'شارع هادئ بعد المطر' },
   { pattern: /letter|رسالة|جواب/i, motif: 'رسالة تحمل سرًا', setting: 'غرفة فيها أوراق قديمة' },
   { pattern: /station|train|محطة|قطار/i, motif: 'انتظار في محطة قديمة', setting: 'محطة قطار هادئة' },
@@ -111,6 +112,24 @@ export class StoryResearchService {
       .slice(0, 2)
       .map(item => item.query);
     return ['site:gutenberg.org OR site:americanliterature.com OR site:shortstoryproject.com OR site:en.wikipedia.org OR site:ar.wikipedia.org', base[tone], ...matched].join(' ').slice(0, 260);
+  }
+
+  static isRelevantSource(intention: string, candidateText: string): boolean {
+    const normalizedIntention = normalizeArabic(intention);
+    const normalizedCandidate = normalizeArabic(candidateText);
+    if (!normalizedIntention || !normalizedCandidate) return false;
+
+    const intendedMotifs = motifRules
+      .filter(rule => rule.pattern.test(normalizedIntention))
+      .map(rule => rule.motif);
+    if (intendedMotifs.length === 0) return false;
+
+    const candidateMotifs = new Set(
+      motifRules
+        .filter(rule => rule.pattern.test(normalizedCandidate))
+        .map(rule => rule.motif)
+    );
+    return intendedMotifs.some(motif => candidateMotifs.has(motif));
   }
 
   static extractHints(pageText: string): StoryResearchHints {
