@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
