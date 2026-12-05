@@ -69,7 +69,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           </Card.Content></Card>
           <Card style={styles.sectionCard}><Card.Content>
             <Title style={styles.sectionName}>ذاكرة كل شخصية</Title>
-            <Paragraph style={styles.sectionDescription}>أي رد تحفظه في نطاق شخصية معينة يظل في مساحة تخزين مستقلة مرتبطة بمعرّف الشخصية، ولا يظهر في مكتبة الشخصيات الأخرى.</Paragraph>
+            <Paragraph style={styles.sectionDescription}>أي رد تعلّمه لشخصية يدخل مراجعة مستقلة، وبعد اعتماده يظل في مساحة تخزين مرتبطة بمعرّفها ولا يظهر في مكتبة الشخصيات الأخرى.</Paragraph>
           </Card.Content></Card>
           <Card style={styles.sectionCard}><Card.Content>
             <Title style={styles.sectionName}>هوية الشخصية</Title>
@@ -77,7 +77,7 @@ export const FactoryScreen: React.FC<Props> = ({ navigation }) => {
           </Card.Content></Card>
           <Card style={styles.sectionCard}><Card.Content>
             <Title style={styles.sectionName}>مراجعة المقترحات</Title>
-            <Paragraph style={styles.sectionDescription}>الرد الذي تعلّمه لشخصية واحدة يبقى خاصًا بها. أما ما تختار مشاركته فيدخل قائمة المراجعة ولا يصبح مشتركًا إلا بعد اعتمادك.</Paragraph>
+            <Paragraph style={styles.sectionDescription}>كل ما تتعلمه شخصية يدخل قائمة المراجعة أولًا. بعد الاعتماد يظل خاصًا بها؛ أما الاقتراحات المشتركة فلا تستخدمها أي شخصية إلا بعد اعتمادها في المكتبة المشتركة.</Paragraph>
           </Card.Content></Card>
         </ScrollView>
       ) : (
