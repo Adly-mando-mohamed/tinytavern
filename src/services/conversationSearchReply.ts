@@ -125,7 +125,7 @@ export const composeConversationSearchReply = (input: ConversationSearchReplyInp
   const isFollowUp = /^(?:طب|طيب|وده|ودي|ده|دي|يعني|وبالنسبه|كمان|هل ده|هل دي)/i.test(question);
   const continuity = isFollowUp && previousUserMessage
     ? `وبما إننا كنا بنتكلم عن "${previousUserMessage}"، فدي المعلومة المرتبطة بسؤالك الجديد.`
-    : 'دي المعلومة المتاحة من المصدر، ونقدر نفصّلها سوا.';
+    : 'دي المعلومة المتاحة، ونقدر نفصّلها سوا.';
   const addressedQuestion = question ? `بالنسبة لسؤالك: "${question}"، ` : '';
   return `${opening} ${addressedQuestion}${reference} ${continuity}`;
 };
