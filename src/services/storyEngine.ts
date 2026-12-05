@@ -116,6 +116,26 @@ const safeHint = (value: string | undefined, maxLength: number): string | undefi
 };
 
 export class StoryEngineService {
+  static rebuildContinuity(book: StoredBook, messages: Message[]): StoryContinuityState {
+    const opening = book.story?.openingScene || '';
+    let state: StoryContinuityState = {
+      version: 1,
+      sceneNumber: 1,
+      tone: this.classifyTone(book.story?.intention || book.card.data.description || ''),
+      unresolvedHook: opening.slice(-240) || undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    for (let index = 0; index < messages.length - 1; index += 1) {
+      const choice = messages[index];
+      const scene = messages[index + 1];
+      if (choice.role !== 'user' || scene.role !== 'assistant' || !scene.id.startsWith('story_scene_')) continue;
+      state = this.continueStory(book, state, choice.content).state;
+      index += 1;
+    }
+    return state;
+  }
+
   static classifyTone(intention: string): StoryTone {
     const value = normalize(intention);
     let bestTone: StoryTone = 'general';
