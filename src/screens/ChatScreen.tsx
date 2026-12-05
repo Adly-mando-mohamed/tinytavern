@@ -44,7 +44,7 @@ import {
   makeTransientReferenceExcerpt,
 } from '../services/conversationSearchEvaluation';
 import { classifyConversationSearchIntent } from '../services/conversationSearchIntent';
-import { classifyConversationSupportIntent, ConversationSupportCategory } from '../services/conversationSupportIntent';
+import { classifyConversationSupportIntent, containsRelevantConversationSupportGuidance, ConversationSupportCategory } from '../services/conversationSupportIntent';
 
 type ChatConversationSearchState = {
   requestId: number;
@@ -438,6 +438,9 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
       const supportCategory = searchSupportCategoryRef.current;
       if (supportCategory) {
+        const safePageText = makeTransientReferenceExcerpt(message.text);
+        const hasGuidanceSignal = Boolean(safePageText) &&
+          containsRelevantConversationSupportGuidance(supportCategory, safePageText);
         void (async () => {
           const triggerByCategory: Record<ConversationSupportCategory, string> = {
             stress: 'قلقان',
@@ -448,11 +451,13 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             encouragement: 'محتاج تشجيع',
           };
           const style = selectedCharacter?.card.data.conversationStyle === 'bold' ? 'bold' : 'shy';
-          const match = await ReplyFactoryService.findReply(
-            characterId,
-            triggerByCategory[supportCategory],
-            style
-          );
+          const match = hasGuidanceSignal
+            ? await ReplyFactoryService.findReply(
+                characterId,
+                triggerByCategory[supportCategory],
+                style
+              )
+            : null;
           if (requestId !== searchRequestRef.current || selectedCharacter?.id !== characterId) return;
           const response = match
             ? replaceCharacterVariables(
@@ -462,11 +467,11 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 selectedCharacter?.card.data.botGender || 'female',
                 selectedCharacter?.card.data.userAddressGender || 'neutral'
               )
-            : 'فهمت إن الموقف ممكن يكون محتاج دعم، بس مش عايزة أفترض تفاصيل مش واضحة. تحب تحكيلي أكتر؟';
+            : 'مش لاقية في الصفحة مرجع واضح يساعدني أختار رد مناسب، ومش عايزة أفترض إحساسك أو تفاصيل الموقف. تحب تحكيلي أكتر؟';
           await appendConversationSearchMessage(
             requestId,
             characterId,
-            response + `\n\nالمصدر: ${candidate.hostname}`
+            response + (hasGuidanceSignal ? `\n\nالمصدر: ${candidate.hostname}` : '')
           );
         })();
         return;
