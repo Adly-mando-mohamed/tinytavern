@@ -55,7 +55,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         onlineConversationSearch: { enabled: onlineSearchEnabled },
       } as AppSettings;
       await StorageService.saveSettings(nextSettings);
-      Alert.alert('Saved', 'Character Cards Library settings were saved.');
+      Alert.alert('Saved', 'Settings were saved.');
     } catch (error) {
       Alert.alert('Save failed', error instanceof Error ? error.message : 'Could not save settings.');
     }
