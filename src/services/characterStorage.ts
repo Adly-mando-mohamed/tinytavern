@@ -194,7 +194,7 @@ export class CharacterStorageService {
         });
       } catch (saveError) {
         if (avatarPath) {
-          try { await FileSystem.deleteAsync(avatarPath, { idempotent: true }); } catch { /* best-effort rollback */ }
+          try { await FileReferenceStorage.deleteIfUnreferenced(avatarPath, CHARACTER_IMAGES_DIR); } catch { /* preserve uncertain files */ }
         }
         throw saveError;
       }
