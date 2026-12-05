@@ -27,7 +27,7 @@ export type ConversationSearchPageMessage =
   | { type: 'article_content'; text: string };
 
 const isBlockedHostname = (hostname: string): boolean => {
-  const host = hostname.toLowerCase().replace(/\\.$/, '');
+  const host = hostname.toLowerCase().replace(/\.$/, '');
 
   if (
     !host ||
@@ -46,8 +46,8 @@ const isBlockedHostname = (hostname: string): boolean => {
   // Reject IP literals entirely. This intentionally trades compatibility for
   // a smaller attack surface; DNS names are still subject to DNS rebinding and
   // private-address resolution limitations documented by the caller.
-  if (host.startsWith('[') || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)) return true;
-  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(host)) return true;
+  if (host.startsWith('[') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true;
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host)) return true;
 
   return false;
 };
@@ -81,7 +81,7 @@ export const parseSafePublicHttpsUrl = (value: string): URL | null => {
 };
 
 export const buildConversationSearchUrl = (query: string): string | null => {
-  const normalized = typeof query === 'string' ? query.trim().replace(/\\s+/g, ' ') : '';
+  const normalized = typeof query === 'string' ? query.trim().replace(/\s+/g, ' ') : '';
   if (!normalized || normalized.length > CONVERSATION_SEARCH_MAX_QUERY_LENGTH) return null;
 
   return `https://${CONVERSATION_SEARCH_HOST}/html/?q=${encodeURIComponent(normalized)}`;
@@ -121,7 +121,7 @@ export const isAllowedConversationSearchNavigation = (
 
 const safeText = (value: unknown, maxLength: number): string =>
   typeof value === 'string'
-    ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, '').trim().slice(0, maxLength)
+    ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLength)
     : '';
 
 /**
@@ -163,7 +163,7 @@ export const parseConversationSearchPageMessage = (
     if (record.type === 'article_content') {
       return {
         type: 'article_content',
-        text: safeText(record.text, CONVERSATION_SEARCH_MAX_ARTICLE_TEXT).replace(/\\s+/g, ' '),
+        text: safeText(record.text, CONVERSATION_SEARCH_MAX_ARTICLE_TEXT).replace(/\s+/g, ' '),
       };
     }
 
