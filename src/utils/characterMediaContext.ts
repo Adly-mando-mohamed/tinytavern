@@ -26,7 +26,7 @@ const VISUAL_CONTEXTS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\b(sad|sadness)\b|حزين|زعلان|حزن/i, label: 'melancholic mood' },
   { pattern: /\b(happy|happiness)\b|فرحان|مبسوط|سعادة/i, label: 'joyful mood' },
   { pattern: /\b(angry|anger)\b|غضبان|غضب|عصبي/i, label: 'dramatic mood' },
-  { pattern: /\b(intimate|intimacy)\b|حميمي|حميمية|علاقة حميمة|جريء|جريئة/i, label: 'adult romantic atmosphere' },
+  { pattern: /\b(intimate|intimacy|erotic|sensual|sexy|seductive|passionate)\b|حميمي|حميمية|علاقة حميمة|جريء|جريئة|إثارة|مثير|شهوة|جنس|سكس|اغراء|إغراء|مغرية|لمس/i, label: 'adult sensual atmosphere' },
 ];
 
 const hasExplicitMediaIntent = (value: string): boolean =>
