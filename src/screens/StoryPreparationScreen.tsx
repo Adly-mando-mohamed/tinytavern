@@ -221,7 +221,7 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
           motifs: [...(sourceHints.motifs || []), ...(intentionHints.motifs || [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 3),
           narrativePattern: sourceHints.narrativePattern || intentionHints.narrativePattern,
         };
-        const hasHints = !!sourceHints.setting || !!sourceHints.motifs?.length;
+        const hasHints = !!sourceHints.setting || !!sourceHints.motifs?.length || !!sourceHints.narrativePattern;
         finishPreparation(hints, hasHints ? 'browser' : 'local');
       }
     } catch {
