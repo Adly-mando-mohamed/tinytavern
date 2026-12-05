@@ -649,6 +649,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                       icon="dots-vertical"
                       size={20}
                       iconColor="#999"
+                      accessibilityLabel="خيارات الرسالة"
                       onPress={() => setMessageMenuVisible(item.id)}
                       style={styles.messageMenuButton}
                     />
@@ -699,12 +700,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <IconButton
                     icon="close"
                     mode="outlined"
+                    accessibilityLabel="إلغاء تعديل الرسالة"
                     onPress={cancelEditMessage}
                     style={styles.editActionButton}
                   />
                   <IconButton
                     icon="check"
                     mode="contained"
+                    accessibilityLabel="حفظ تعديل الرسالة"
                     onPress={saveEditMessage}
                     disabled={!editingMessage.content.trim()}
                     style={styles.editActionButton}
@@ -733,6 +736,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <IconButton
               icon="chevron-left"
               size={24}
+              accessibilityLabel="العودة إلى الكتب"
               onPress={() => navigation.navigate('Books')}
               style={styles.chevronButton}
             />
@@ -757,6 +761,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 <IconButton
                   icon="menu"
                   size={24}
+                  accessibilityLabel="قائمة المحادثة"
                   onPress={() => setMenuVisible(true)}
                 />
               }
@@ -867,11 +872,12 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
         <View style={styles.inputContainer}>
           <TextInput
+            accessibilityLabel={selectedBook?.story ? "اكتب اختيارك أو ردك لمتابعة القصة" : "What happens next?"}
             label="What happens next?"
             value={inputText}
             onChangeText={setInputText}
             mode="outlined"
-            style={styles.textInput}
+            style={[styles.textInput, selectedBook?.story ? styles.storyInputText : null]}
             multiline
             onSubmitEditing={continueStory}
             disabled={!selectedBook || loading || (!!selectedBook.story && selectedBook.story.status !== 'ready')}
@@ -879,6 +885,7 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
           />
           <IconButton
             icon={loading ? "loading" : "arrow-right"}
+            accessibilityLabel="إرسال الاختيار ومتابعة القصة"
             mode="contained"
             onPress={continueStory}
             disabled={!inputText.trim() || !selectedBook || loading || (!!selectedBook.story && selectedBook.story.status !== 'ready')}
@@ -1143,6 +1150,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
     maxHeight: 100,
   },
+  storyInputText: {
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
   continueButton: {
     borderRadius: 24,
     alignSelf: 'flex-end',
@@ -1166,8 +1177,8 @@ const styles = StyleSheet.create({
   },
   messageMenuButton: {
     margin: 0,
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
   },
   editContainer: {
     width: '100%',
@@ -1183,8 +1194,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   editActionButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   illustrationContainer: {
     marginVertical: 16,
