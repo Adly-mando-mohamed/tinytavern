@@ -222,8 +222,9 @@ export const StoryPreparationScreen: React.FC<Props> = ({ navigation, route }) =
         const sourceHints = StoryResearchService.extractHints(text);
         const intentionHints = StoryResearchService.extractHints(book?.story?.intention || '');
         const hints: StoryResearchHints = {
+          focus: intentionHints.focus || sourceHints.focus,
           setting: sourceHints.setting || intentionHints.setting,
-          motifs: [...(sourceHints.motifs || []), ...(intentionHints.motifs || [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 3),
+          motifs: [...(intentionHints.motifs || []), ...(sourceHints.motifs || [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 3),
           narrativePattern: sourceHints.narrativePattern || intentionHints.narrativePattern,
         };
         const hasHints = !!sourceHints.setting || !!sourceHints.motifs?.length || !!sourceHints.narrativePattern;
