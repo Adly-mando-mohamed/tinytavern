@@ -64,25 +64,28 @@ export const WebImageSearchBridge: React.FC<Props> = ({ request, onResult }) => 
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
 
   requestRef.current = request;
+  const onResultRef = useRef(onResult);
+  onResultRef.current = onResult;
+
+  const finish = (result: RemoteCharacterMedia | null) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onResultRef.current(requestRef.current.id, result);
+    setSearchUrl(null);
+  };
 
   useEffect(() => {
     finishedRef.current = false;
     const query = request.query.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
     if (query.length < 4) {
-      onResult(request.id, null);
+      finish(null);
       return;
     }
-    setSearchUrl(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&qft=+filterui:adult-true`);
+    setSearchUrl(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&adlt=off`);
     const timeout = setTimeout(() => finish(null), 18000);
     return () => clearTimeout(timeout);
   }, [request.id, request.query]);
 
-  const finish = (result: RemoteCharacterMedia | null) => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    onResult(requestRef.current.id, result);
-    setSearchUrl(null);
-  };
 
   const handleMessage = (event: WebViewMessageEvent) => {
     if (finishedRef.current) return;
