@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { StoredBook, BookCard, CharacterCard } from '../types';
 import { FileReferenceStorage } from './fileReferenceStorage';
+import { StorageService } from '../utils/storage';
 
 const BOOKS_KEY = 'stored_books';
 const BOOK_IMAGES_DIR = `${FileSystem.documentDirectory}book_images/`;
@@ -291,25 +292,30 @@ export class BookStorageService {
     });
   }
 
-  // Delete book
+  // Delete book and its isolated per-book conversation history.
   static async deleteBook(bookId: string): Promise<void> {
-    return this.enqueue(async () => {
-      try {
-        const books = await this.readBooks();
-        const book = books.find(item => item.id === bookId);
-        if (!book) return;
-        await this.writeBooks(books.filter(item => item.id !== bookId));
+    let deletedBook: StoredBook | null = null;
+    await this.enqueue(async () => {
+      const books = await this.readBooks();
+      const book = books.find(item => item.id === bookId);
+      if (!book) return;
+      deletedBook = book;
+      await this.writeBooks(books.filter(item => item.id !== bookId));
+    });
 
-        const remainingBooks = books.filter(item => item.id !== bookId);
-        if (book.cover) {
-          await this.deleteCoverIfUnreferenced(book.cover, remainingBooks);
-        }
-        if (book.story?.seedImageUri) {
-          await this.deleteStorySeedIfUnreferenced(book.story.seedImageUri, remainingBooks);
-        }
-      } catch (error) {
-        console.error('Error deleting book:', error);
-        throw error;
+    if (!deletedBook) return;
+
+    // Clear history outside the book-storage lock to avoid recursively acquiring
+    // the shared FileReferenceStorage lock.
+    await StorageService.clearMessages(bookId);
+
+    await this.enqueue(async () => {
+      const remainingBooks = await this.readBooks();
+      if (deletedBook?.cover) {
+        await this.deleteCoverIfUnreferenced(deletedBook.cover, remainingBooks);
+      }
+      if (deletedBook?.story?.seedImageUri) {
+        await this.deleteStorySeedIfUnreferenced(deletedBook.story.seedImageUri, remainingBooks);
       }
     });
   }
