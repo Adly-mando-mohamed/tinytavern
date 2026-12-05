@@ -195,6 +195,10 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const selectBook = async (book: StoredBook) => {
+    if (book.story && book.story.status !== 'ready') {
+      navigation.navigate('BookDetail', { bookId: book.id });
+      return;
+    }
     try {
       // Save selected book to settings
       const { StorageService } = require('../utils/storage');
@@ -207,7 +211,7 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
       }
       
       Alert.alert('Book Selected', `"${book.title}" is now active for reading!`, [
-        { text: 'OK', onPress: () => navigation.navigate('BookChat') }
+        { text: 'OK', onPress: () => navigation.navigate('BookChat', { bookId: book.id }) }
       ]);
     } catch (error) {
       Alert.alert('Error', 'Failed to select book');
@@ -236,6 +240,11 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
             </Paragraph>
             {item.card.data.genre && (
               <Paragraph style={styles.bookGenre}>Genre: {item.card.data.genre}</Paragraph>
+            )}
+            {item.story && (
+              <Chip style={styles.storyStatusChip} textStyle={styles.storyStatusText}>
+                {item.story.status === 'ready' ? 'جاهزة للقراءة' : item.story.status === 'researching' ? 'قيد التجهيز' : item.story.status === 'needs_help' ? 'تحتاج إعادة تجهيز' : 'مسودة'}
+              </Chip>
             )}
           </View>
         </View>
@@ -391,6 +400,8 @@ export const BookManagementScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  storyStatusChip: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: BookColors.surfaceVariant },
+  storyStatusText: { color: BookColors.onSurfaceVariant },
   container: {
     flex: 1,
     backgroundColor: BookColors.surface,
