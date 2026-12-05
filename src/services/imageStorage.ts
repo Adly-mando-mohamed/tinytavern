@@ -178,16 +178,7 @@ export class ImageStorageService {
         const dirInfo = await FileSystem.getInfoAsync(this.IMAGES_DIR);
         if (!dirInfo.exists) return;
 
-        const filenames = await FileSystem.readDirectoryAsync(this.IMAGES_DIR);
-        for (const filename of filenames) {
-          const uri = `${this.IMAGES_DIR}${filename}`;
-          try {
-            await FileReferenceStorage.deleteIfUnreferenced(uri, this.IMAGES_DIR);
-          } catch (fileError) {
-            // Preserve uncertain files; cleanup can be retried later.
-            console.warn('Generated image was retained because safe cleanup failed:', fileError);
-          }
-        }
+        await FileReferenceStorage.deleteUnreferencedDirectChildren(this.IMAGES_DIR);
       } catch (error) {
         console.error('Error clearing all images:', error);
         throw new Error('Failed to clear all images');
