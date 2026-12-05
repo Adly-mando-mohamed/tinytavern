@@ -1,6 +1,7 @@
 import { Message, StoredBook, StoryContinuityState } from '../types';
 
 export interface StoryResearchHints {
+  focus?: string;
   setting?: string;
   motifs?: string[];
   narrativePattern?: string;
@@ -129,6 +130,7 @@ export class StoryEngineService {
     if (!book.story?.intention?.trim()) throw new Error('Story intention is required.');
     const tone = this.classifyTone(book.story.intention);
     const seed = book.id + ':' + book.story.intention;
+    const focus = safeHint(hints.focus, 140);
     const setting = safeHint(hints.setting, 100);
     const motifs = (hints.motifs || []).slice(0, 3).map(item => safeHint(item, 48)).filter(Boolean) as string[];
     const opening = openingScenes[tone][stableIndex(seed + ':opening', openingScenes[tone].length)];
@@ -142,12 +144,14 @@ export class StoryEngineService {
     const patternLine = safeHint(hints.narrativePattern, 100)
       ? `إيقاع الحكاية بيميل إلى ${safeHint(hints.narrativePattern, 100)}.`
       : '';
+    const focusLine = focus ? `محور الحكاية هنا ${focus}، لكن تفاصيله هتتكشف من خلال اختياراتك.` : '';
     const seedImage = book.story.seedImageUri
       ? `![صورة البداية المرجعية](${book.story.seedImageUri})`
       : '';
     const content = [
       seedImage,
       opening,
+      focusLine,
       researchLine,
       patternLine,
       beat,
