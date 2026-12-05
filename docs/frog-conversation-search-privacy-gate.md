@@ -84,3 +84,30 @@ after a blocked navigation, and forwards only bounded parsed message shapes.
 It disables cookies, DOM storage, cache, file access, universal file access,
 mixed content, and automatic window opening. It receives no conversation or
 character context. It is not mounted by any screen in this stage.
+
+
+## Stage 4: deterministic result evaluation
+
+`src/services/conversationSearchEvaluation.ts` evaluates at most five bounded
+search candidates using simple local token overlap:
+
+- URLs are parsed again with the HTTPS/public-looking URL policy.
+- Titles and snippets are control-character-cleaned and length-limited.
+- Results with no usable text, weak query overlap, or instruction-like text
+  aimed at an AI assistant are rejected.
+- Accepted items are only labelled `candidate`; this is a relevance heuristic,
+  not a fact check, source endorsement, or proof of accuracy.
+- Page excerpts are transient, bounded to 1,200 characters, and rejected if
+  they contain recognized instruction-like patterns.
+- The module has no storage, character, chat, memory, or ReplyFactory imports.
+  It cannot approve or persist a result.
+
+The evaluator does not execute, obey, or convert page instructions into Frog
+instructions. A malicious page can still disguise instructions as ordinary
+prose or present false facts; keyword filtering cannot solve semantic prompt
+injection or verify truth. Any future UI must render excerpts as inert text,
+show the source hostname, and require explicit user teaching/review before
+content can become durable knowledge.
+
+This stage does not wire the evaluator into the browser component, ChatScreen,
+or story flow. No builds, tests, workflow runs, or merges were performed.
