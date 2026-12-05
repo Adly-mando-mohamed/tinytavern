@@ -133,6 +133,57 @@ A candidate is acceptable only when it is:
 
 Use a bounded per-message retrieval budget to avoid hanging the chat, draining battery/data, or repeatedly hitting a provider. Initial design ceiling: at most 3 query formulations, at most 5 candidate pages, and a total retrieval window around 20 seconds. These are guardrails to be tuned later, not measured performance claims. A good candidate ends the search immediately. If the budget expires without a good candidate, return to the existing teaching/clarification path.
 
+## 7.1 Required language and dialogue coverage
+
+WebView is only the browsing and page-reading surface. It does not understand Arabic, generate dialogue, or guarantee that search results are natural. Those responsibilities belong to query composition, candidate extraction, and the conversation-fit evaluator.
+
+Before treating online retrieval as suitable for Frog, evaluate it across separate content families:
+
+### A. Egyptian colloquial romantic dialogue
+- affection, flirting, admiration, and expressing love;
+- longing, missing someone, reassurance, and emotional support;
+- apology, reconciliation, hurt feelings, jealousy, and respectful disagreement;
+- natural short replies between two people, including follow-up turns rather than isolated quotes.
+
+### B. Egyptian colloquial everyday dialogue
+- greetings, checking in, thanks, requests, and polite refusals;
+- asking for clarification, agreeing, disagreeing, and changing the subject;
+- ordinary family, friendship, and daily-life exchanges;
+- short informal expressions whose meaning depends on the preceding turn.
+
+### C. Arabic dialogue and stories
+- ordinary Modern Standard Arabic dialogue when that style is requested or appropriate;
+- short narrative passages and story dialogue, while distinguishing narration from a character's spoken reply;
+- mixed Arabic content, which must not be mislabeled as Egyptian colloquial Arabic.
+
+### D. Context and quality checks
+For each family, assess:
+- dialect authenticity separately from grammatical correctness;
+- whether the candidate performs the needed conversational function;
+- whether it follows the speaker, relationship, tone, and preceding turn without inventing facts;
+- whether it is a complete usable continuation rather than a title, article excerpt, keyword match, or unrelated quotation;
+- whether the candidate is respectful, non-coercive, non-explicit where not requested, and safe for the selected context;
+- whether the same candidate would still make sense when read with the preceding message.
+
+A formal-Arabic passage must not be rewritten or presented as Egyptian colloquial dialogue merely because the query was Egyptian. If Egyptian wording is required and no authentic suitable candidate is found, the evaluator must reject the formal result and continue within the search budget or use the existing fallback.
+
+### Illustrative scenario fixtures (design-level; not executed tests)
+
+| Family | Conversation need | Expected acceptance behavior |
+|---|---|---|
+| Romantic affection | A natural response to an affectionate statement | Accept only a reply that sounds like a real Egyptian conversational turn and fits the relationship context |
+| Longing and reassurance | Responding to “وحشتني” in a warm exchange | Reject generic definitions or unrelated romantic quotes |
+| Apology and reconciliation | Continuing after “أنا زعلانة منك” | Prefer an empathetic, accountable response; reject blame-shifting or a disconnected love phrase |
+| Jealousy and boundaries | Responding to a concern without escalating it | Require respectful wording and context fit; reject controlling or threatening language |
+| Everyday greeting | Continuing “إزيك؟ عامل إيه؟” | Accept a natural colloquial reply, not an article about greetings |
+| Ambiguous short turn | Resolving “طب أعمل إيه؟” from recent messages | Use the recent context; ask for clarification if the referent remains unclear |
+| Topic transition | Moving naturally from one subject to another | Accept only a transition that connects the two turns coherently |
+| Story dialogue | Extracting a character's spoken line from a story | Distinguish dialogue from narration and preserve enough context to avoid misattribution |
+| Formal Arabic request | User explicitly wants ordinary formal Arabic | Accept suitable formal Arabic; do not force Egyptian dialect |
+| Dialect mismatch | Egyptian colloquial requested, but result is formal Arabic | Reject it rather than silently converting it or claiming it is colloquial |
+
+These fixtures define expected behavior only. They are not evidence of search quality or runtime compatibility. No build, tests, or live browsing should be run without separate explicit authorization.
+
 ## 8. No-persistence rule and correction workflow
 
 - Do not cache search results or page text in AsyncStorage or the Reply Factory.
