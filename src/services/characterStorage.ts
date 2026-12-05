@@ -281,9 +281,21 @@ export class CharacterStorageService {
   static async clearAllCharacters(): Promise<void> {
     return this.enqueue(async () => {
       try {
+        // Clear character metadata first, then preserve any avatar still referenced
+        // by chats, learning records, profiles, or legacy storage keys.
         await AsyncStorage.removeItem(CHARACTERS_KEY);
         const dirInfo = await FileSystem.getInfoAsync(CHARACTER_IMAGES_DIR);
-        if (dirInfo.exists) await FileSystem.deleteAsync(CHARACTER_IMAGES_DIR);
+        if (!dirInfo.exists) return;
+
+        const filenames = await FileSystem.readDirectoryAsync(CHARACTER_IMAGES_DIR);
+        for (const filename of filenames) {
+          const uri = `${CHARACTER_IMAGES_DIR}${filename}`;
+          try {
+            await FileReferenceStorage.deleteIfUnreferenced(uri, CHARACTER_IMAGES_DIR);
+          } catch (cleanupError) {
+            console.warn('Character avatar was retained because safe cleanup failed:', cleanupError);
+          }
+        }
       } catch (error) {
         console.error('Error clearing characters:', error);
         throw error;
