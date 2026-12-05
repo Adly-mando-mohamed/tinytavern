@@ -334,6 +334,30 @@ This is a version-selection finding from published metadata, not a claim that th
 - react-native-webview is native code. Adding it requires a native app rebuild; Expo Go support does not prove that the project's custom native configuration or Android device behavior is correct.
 
 
+
+## 9.3 Character-private correction review — data-preserving design
+
+The current code confirms a stronger issue than a missing status flag alone:
+
+- In `ChatScreen.saveEditMessage`, editing an assistant reply with `replyScope === 'character'` calls `ReplyFactoryService.addCharacterReply` immediately, while the shared path creates a `pending_review` suggestion.
+- The current `CharacterLearnedReply` type has no review status or provenance fields.
+- `CharacterLearningService.saveCorrection` finds an existing record by normalized prompt and replaces that record's response immediately. A correction can therefore overwrite previously usable private knowledge before any review.
+
+The safe design should not simply add `pending_review` to the existing private reply and risk changing legacy behavior. Use a separate character-scoped correction-proposal queue:
+
+1. When a user edits an assistant reply, create a proposal containing: proposal ID, character ID (as queue scope), original user prompt, normalized prompt, previous assistant response snapshot, corrected response, minimal context classification (topic key and dialogue function), optional attachment references, created time, and pending status.
+2. Do not modify the existing approved `CharacterLearnedReply` when creating the proposal. If a matching approved reply exists, it remains active while the proposal is pending.
+3. `CharacterLearningService.findReply` must never read from or return pending proposals. It continues to read only approved private learned replies, including legacy records with no status field.
+4. The private review screen lists proposals only for the currently selected character. It must not expose another character's private suggestions or mix them into the shared review queue.
+5. On explicit approval, apply the proposal to private learned knowledge and record the review decision. If it replaces a matching approved prompt, preserve the prior response in the proposal/audit history. On rejection or discard, leave the approved reply and original transcript unchanged.
+6. Attachment ownership follows the same reference-lock and unreferenced-file safeguards already used by `CharacterLearningService`; rejecting a proposal may delete only proposal-owned files proven unreferenced.
+7. A proposal created from an online reply stores neither the fetched page body nor extracted web text. It may retain only the user's correction and compact context metadata. A source URL remains transient.
+
+The existing teaching flow that creates a first private reply is distinct from correcting an existing assistant response. This review requirement applies to corrections; do not silently change the initial-teaching policy as part of this search feature.
+
+This design keeps old private replies readable and usable, prevents unreviewed corrections from becoming active, and avoids destructive in-place replacement before approval. It requires a focused implementation change to the private correction path and a character-scoped review UI; it does not justify a broad migration of all private reply records.
+
+
 ## 10. Integration points and safeguards
 
 - Insert the online continuation step after local factory lookup fails and before the teaching prompt is shown.
