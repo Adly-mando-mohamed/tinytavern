@@ -142,9 +142,18 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const savedSettings = await StorageService.getSettings();
       if (requestId !== selectionLoadRequestRef.current) return;
 
-      const requestedBookId = route?.params?.bookId || savedSettings?.selectedBook;
+      const routeBookId = route?.params?.bookId;
+      const requestedBookId = routeBookId ?? savedSettings?.selectedBook;
       let book = requestedBookId ? await BookStorageService.getBookById(requestedBookId) : null;
       if (requestId !== selectionLoadRequestRef.current) return;
+
+      // An explicit navigation target must never silently fall back to a
+      // different book if it was deleted while the screen was opening.
+      if (!book && routeBookId) {
+        await StorageService.clearSelectedBookIfMatches(routeBookId);
+        if (requestId === selectionLoadRequestRef.current) setSelectedBook(null);
+        return;
+      }
 
       if (!book) {
         const allBooks = await BookStorageService.getAllBooks();
@@ -154,7 +163,8 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
       if (requestId !== selectionLoadRequestRef.current) return;
 
       if (!book) {
-        setSelectedBook(null);
+        if (requestedBookId) await StorageService.clearSelectedBookIfMatches(requestedBookId);
+        if (requestId === selectionLoadRequestRef.current) setSelectedBook(null);
         return;
       }
       if (book.story && book.story.status !== 'ready') {
@@ -162,10 +172,14 @@ export const BookChatScreen: React.FC<Props> = ({ navigation, route }) => {
         return;
       }
 
-      setSelectedBook(book);
-      if (savedSettings && savedSettings.selectedBook !== book.id) {
-        await StorageService.saveSettings({ ...savedSettings, selectedBook: book.id });
+      // Revalidate and persist the choice atomically with book deletion.
+      const selected = await BookStorageService.selectBook(book.id);
+      if (requestId !== selectionLoadRequestRef.current) return;
+      if (!selected) {
+        setSelectedBook(null);
+        return;
       }
+      setSelectedBook(selected);
     } catch (error) {
       if (requestId === selectionLoadRequestRef.current) {
         console.error('Error loading selected book:', error);
