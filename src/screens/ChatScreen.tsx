@@ -131,6 +131,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
       characterLoadRequestRef.current += 1;
       searchRequestRef.current += 1;
       searchStageRef.current = 'idle';
+      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
     };
   }, [selectedCharacter]);
 
@@ -517,7 +519,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
             requestId
           );
           if (searchStarted) {
-            responseContent = 'مش لاقية الإجابة في معلوماتي المحلية، فبدورلك على مصدر عام موثوق نسبيًا. لحظة بس.';
+            responseContent = 'مش لاقية الإجابة في معلوماتي المحلية، فبدورلك على معلومة عامة من صفحة ويب. لحظة بس.';
             if (requestId === characterLoadRequestRef.current) setUnknownPrompt(null);
             if (requestId === characterLoadRequestRef.current) setTeachingMessageId(null);
             if (requestId === characterLoadRequestRef.current) setTeachingScope(null);
@@ -1329,7 +1331,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
           {conversationSearch.title ? (
             <Paragraph style={styles.conversationSearchSource}>{conversationSearch.title}</Paragraph>
           ) : null}
-          {(conversationSearch.status === 'searching' || conversationSearch.status === 'reading') && (
+          {!loading && (conversationSearch.status === 'searching' || conversationSearch.status === 'reading') && (
             <View style={styles.conversationSearchBrowser}>
               <ConversationSearchBrowser
                 key={`${conversationSearch.requestId}:${conversationSearch.status}`}
