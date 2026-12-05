@@ -9,7 +9,7 @@ This is a selective integration plan. It is not permission to run builds, tests,
 
 - The integration branch contains the current local chat/reply infrastructure, character-specific reply lookup, private learning, character style (shy/bold), Character Cards browser, book management, and safe deletion tombstones.
 - The integration branch currently pauses interactive story continuation in `src/screens/BookChatScreen.tsx`.
-- The integration branch does not contain `StoryPreparationScreen.tsx`, `storyEngine.ts`, `storyPreparation.ts`, or `storyResearch.ts`.
+- The integration branch now contains the WebView story-preparation screen, local story engine/research/preparation services, story creation screen, and story metadata/storage support.
 - The story implementation branch contains a working design for browser-based story research using React Native WebView. Its `StoryPreparationScreen` opens DuckDuckGo directly in a WebView, extracts search result links/snippets, opens an allowlisted public HTTPS source, extracts a bounded article text excerpt, and converts it into story hints.
 - This WebView path is direct device-to-website browsing. Do not replace it with a backend server, Termux runtime, hosted proxy, paid search API, or external AI API.
 - The current story WebView implementation is limited: it is a preparation-screen workflow, not yet a reusable chat research bridge, not a complete general-purpose answer engine, and not an image/GIF search pipeline.
@@ -79,7 +79,10 @@ This is a selective integration plan. It is not permission to run builds, tests,
 - [ ] Integrate contextual image/GIF search and remote-only rendering.
 - [x] Restore story metadata/storage primitives while retaining deletion tombstones and the shared file-reference lock.
 - [x] Port local story engine, research hint extraction, and preparation lifecycle services (UI not yet connected).
-- [ ] Restore story preparation/navigation and adapt continuity to the current local reply engine.
+- [x] Restore story creation and WebView preparation navigation.
+- [x] Restore local interactive story continuation, restart, and continuity reconciliation for edited/deleted story turns.
+- [ ] Complete device-level review of story preparation/navigation and continuity (no execution checks run).
+- [ ] Build a reusable WebView research bridge for ordinary chat replies (current WebView is connected to story preparation only).
 - [ ] Complete selective branch-by-branch audit and device test matrix.
 - [ ] Request separate authorization before any build/tests/type-check/APK/Actions.
 
