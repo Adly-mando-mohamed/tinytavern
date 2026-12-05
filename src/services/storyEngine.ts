@@ -208,6 +208,7 @@ export class StoryEngineService {
 
   private static classifyChoice(value: string): ChoiceKind {
     const text = normalize(value);
+    if (/(مش\s*(?:بحبك|بحب|مشتاق|معجب)|مبحبش|مش\s*عايز\s*(?:اقرب|اكمل))/.test(text)) return 'refuse';
     if (/(بحبك|بحب|وحشتني|وحشتك|معجب|مشتاق|بحس ناحيتك|احبك|احب)/.test(text)) return 'express';
     if (/(اسف|آسف|معلش|سامحني|اعتذر|حقك علي)/.test(text)) return 'apologize';
     if (/(واجه|الحقيقه|كدب|كذب|اعترف|انت السبب|ليه عملت|مش مصدق)/.test(text)) return 'confront';
