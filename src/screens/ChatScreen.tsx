@@ -89,6 +89,8 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [imageSearchRequests, setImageSearchRequests] = useState<CharacterMediaRequest[]>([]);
   const [remoteCharacterMedia, setRemoteCharacterMedia] = useState<Record<string, RemoteCharacterMedia>>({});
   const [characterMediaSearchEnabled, setCharacterMediaSearchEnabled] = useState(false);
+  const characterMediaSearchEnabledRef = useRef(false);
+  characterMediaSearchEnabledRef.current = characterMediaSearchEnabled;
   const mediaGenerationRef = useRef(0);
   const mediaRequestGenerationRef = useRef<Record<string, number>>({});
   const flatListRef = useRef<FlatList>(null);
@@ -711,7 +713,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
         const finalMessages = [...newMessages, assistantMessage];
         if (requestId === characterLoadRequestRef.current) setMessages(finalMessages);
         await saveMessages(finalMessages, characterId);
-        if (characterMediaSearchEnabled && requestId === characterLoadRequestRef.current && selectedCharacter?.id === characterId) {
+        if (characterMediaSearchEnabledRef.current && requestId === characterLoadRequestRef.current && selectedCharacter?.id === characterId) {
           const mediaQuery = buildCharacterMediaQuery(
             userMessage.content,
             responseContent,
