@@ -301,6 +301,11 @@ export const CharacterManagementScreen: React.FC<Props> = ({ navigation }) => {
             {item.lastMessage || item.card.data.description}
           </Paragraph>
         </View>
+        <IconButton
+          icon="pencil-outline"
+          accessibilityLabel={`تعديل ${item.name}`}
+          onPress={() => navigation.navigate('CharacterEdit', { characterId: item.id })}
+        />
       </View>
     </TouchableOpacity>
   );
