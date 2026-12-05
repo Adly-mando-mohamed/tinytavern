@@ -102,7 +102,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           selectedCharacter: character.id,
         });
       }
-      navigation.navigate('Chat');
+      navigation.navigate('Chat', { characterId: character.id });
     } catch (error) {
       console.error('Error selecting character:', error);
     }
