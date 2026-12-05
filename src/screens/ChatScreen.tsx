@@ -959,7 +959,7 @@ export const ChatScreen: React.FC<Props> = ({ navigation, route }) => {
                           maxLength={160}
                           style={styles.inlineTeachingInput}
                         />
-                        <Paragraph style={styles.replyCount}>المعاينة المحلية: {prepareManualSearchQuery(searchQuery).ok ? prepareManualSearchQuery(searchQuery).query : 'الاستعلام غير جاهز'}</Paragraph>
+                        <Paragraph style={styles.replyCount}>المعاينة المحلية: {searchQuery.replace(/\\s+/g, ' ').trim() || 'الاستعلام غير جاهز'}</Paragraph>
                         <Paragraph style={styles.searchPrivacyNote}>راجع النص واحذف أي أسماء أو بيانات شخصية أو تفاصيل خاصة. الموافقة هنا محلية فقط؛ لا يوجد اتصال بمحرك بحث حاليًا ولن يُرسل أي شيء.</Paragraph>
                         <Button
                           compact
