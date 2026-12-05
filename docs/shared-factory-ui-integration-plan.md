@@ -16,7 +16,7 @@ This is a source review and design plan only. No tests or APK build were run.
 
 ## Recommended navigation
 
-1. Keep the existing four-item bottom navigation unchanged.
+1. Keep the existing three-item bottom navigation unchanged.
 2. Use the dedicated Factory shortcut on Home as the clear entry point; do not add factory management to Settings or add a crowded bottom-nav item.
 3. Add a dedicated `Factory` stack route with a small factory dashboard.
 4. Keep `Settings` focused on concise app preferences. Factory and opening-message management are separate sections under the Factory route.
