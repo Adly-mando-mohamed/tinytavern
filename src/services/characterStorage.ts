@@ -3,6 +3,8 @@ import * as FileSystem from 'expo-file-system';
 import { StoredCharacter, CharacterCard } from '../types';
 import { CharacterCardService } from './characterCard';
 import { FileReferenceStorage } from './fileReferenceStorage';
+import { ReplyFactoryService } from './replyFactory';
+import { StorageService } from '../utils/storage';
 
 const CHARACTERS_KEY = 'stored_characters';
 const CHARACTER_IMAGES_DIR = `${FileSystem.documentDirectory}character_images/`;
@@ -129,6 +131,12 @@ export class CharacterStorageService {
         const characters = await this.readCharacters();
         const character = characters.find(char => char.id === id);
         if (!character) return false;
+
+        // The character write queue already holds the shared media lock.
+        // Remove only this character's private replies, learning, pending prompt,
+        // and media overrides before deleting its character record.
+        await ReplyFactoryService.deleteCharacterDataWhileLocked(id);
+        await StorageService.updateSettingsWhileLocked({ selectedCharacter: undefined });
 
         const updatedCharacters = characters.filter(char => char.id !== id);
         await AsyncStorage.setItem(CHARACTERS_KEY, JSON.stringify(updatedCharacters));
