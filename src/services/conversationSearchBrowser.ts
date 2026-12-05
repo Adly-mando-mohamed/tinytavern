@@ -98,11 +98,8 @@ export const resolveConversationSearchResultUrl = (value: string): string => {
   const destination = parsed.searchParams.get('uddg');
   if (!destination) return value;
 
-  try {
-    return decodeURIComponent(destination);
-  } catch {
-    return destination;
-  }
+  // URLSearchParams.get already percent-decodes the parameter exactly once.
+  return destination;
 };
 
 /**
