@@ -44,6 +44,10 @@ export class FileReferenceStorage {
    * snapshot. Directories and files referenced by any storage key are retained.
    */
   static async deleteUnreferencedDirectChildren(directory: string): Promise<number> {
+    return this.withReferenceLock(() => this.deleteUnreferencedDirectChildrenLocked(directory));
+  }
+
+  static async deleteUnreferencedDirectChildrenLocked(directory: string): Promise<number> {
     const dirInfo = await FileSystem.getInfoAsync(directory);
     if (!dirInfo.exists || !dirInfo.isDirectory) return 0;
 
